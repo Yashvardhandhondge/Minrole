@@ -38,7 +38,7 @@
         <div class="field"><label>Technology <span class="req">*</span></label><select class="select" id="a-tech"><option value="">Select technology</option><option>Java</option><option>PHP</option><option>.NET</option><option>COBOL</option></select></div>
         <div class="field"><label>Framework Version <span class="req">*</span></label><input class="input" id="a-framework" maxlength="40" placeholder="e.g. Java 8, .NET 6, PHP 7.2"></div>
         <div class="field"><label>Framework Support Status <span class="req">*</span></label><div class="radio-row" data-radio="support" id="a-support"></div></div>
-        <div class="field"><label>Application Age (years) <span class="req">*</span></label><input class="input" type="number" id="a-age" min="0" max="60"></div>
+        <div class="field"><label>Application Age (years) <span class="req">*</span></label><input class="input" type="number" id="a-age" min="0" max="50"></div>
         <div class="field"><label>Documentation Quality <span class="req">*</span></label><div class="radio-row" data-radio="doc" id="a-doc"></div></div>
         <div class="field"><label>Code Complexity <span class="req">*</span></label><div class="radio-row" data-radio="complexity" id="a-complexity"></div></div>
         <div class="field"><label>Lines of Code <span class="req">*</span></label><input class="input" type="number" id="a-loc" min="100" placeholder="e.g. 450000"></div>
@@ -65,7 +65,7 @@
       <ul>
         <li>Application name: 3-60 characters, unique inside the enterprise.</li>
         <li>Framework version: e.g. "Java 8" - support status tells if the vendor still supports it.</li>
-        <li>Age 0-60, security issues 0-999, compliance policies 0-10, lines of code 100 or more.</li>
+        <li>Age 0-50, security issues 0-999, compliance policies 0-10, lines of code 100 or more.</li>
         <li>Downtime tolerance <b>Low</b> means the business cannot accept downtime.</li>
         <li>Components (services, databases, APIs) are added on the Dependencies tab.</li>
       </ul>

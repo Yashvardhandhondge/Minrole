@@ -1,15 +1,19 @@
 /* =========================================================
    EMDT - classification.js  (modernization/classification.html?ent=...)
    Enterprise details -> validate -> EMSI score -> category -> pricing.
+   Reads : GET /api/enterprises (saved answers + EMSI result, SS.EM)
+   Writes: PUT /api/classifications/{enterpriseId} with the typed values; the server checks them with the
+           same rules (Total applications 1-10,000 like the database), calculates and stores the EMSI.
    ========================================================= */
 (function () {
   "use strict";
   if (!SS.session.current) return;
 
+  SS.EM.ready(["enterprises"]).then(function () {
   var C = SS.EMC;
-  var ents = SS.EM.load("enterprises");
   var id = SS.EM.entId();
-  var e = ents.filter(function (x) { return x.id === id; })[0];
+  var e = SS.EM.ent(id);
+  if (!e) { SS.ui.toast("Register an enterprise first", "alert"); return; }
 
   SS.EM.entPicker(SS.$("#ent-picker"));
   SS.$("#crumb-ent").textContent = e.name;
@@ -48,7 +52,8 @@
 
   function rules() {
     var r = [
-      { id: "c-totalApps", rule: function (v) { return SS.V.int(v, 1, 100000) ? "" : "Whole number from 1 to 100,000"; } },
+      // the database allows 1-10,000 applications (the server uses the same limit and message)
+      { id: "c-totalApps", rule: function (v) { return SS.V.int(v, 1, 10000) ? "" : "Whole number from 1 to 10,000"; } },
       { id: "c-deps", rule: function (v) { return SS.V.int(v, 0, 1000000) ? "" : "Whole number, 0 or more"; } },
       { id: "c-apis", rule: function (v) { return SS.V.int(v, 0, 100000) ? "" : "Whole number, 0 or more"; } },
       { id: "c-loc", rule: function (v) { return SS.V.int(v, 1000, 1000000000) ? "" : "Whole number from 1,000 to 1,000,000,000"; } },
@@ -71,12 +76,25 @@
     return r;
   }
 
+  /* the typed values as text: the server checks them with the same rules */
   function collect() {
-    var o = {};
-    NUM.forEach(function (k) { o[k] = Number(SS.$("#c-" + k).value); });
-    o.crit = {}; CRIT.forEach(function (k) { o.crit[k] = Number(SS.$("#c-crit-" + k).value); });
-    o.cloud = SS.$("#c-cloud").value; o.techs = checked("tech"); o.policies = checked("policy");
-    return o;
+    function v(sel) { return SS.$(sel).value.trim(); }
+    return {
+      totalApps: v("#c-totalApps"), deps: v("#c-deps"), apis: v("#c-apis"), loc: v("#c-loc"), dbs: v("#c-dbs"), storageGB: v("#c-storageGB"),
+      envs: v("#c-envs"), cloud: SS.$("#c-cloud").value, units: v("#c-units"), users: v("#c-users"), techs: checked("tech"), policies: checked("policy"),
+      critLow: v("#c-crit-low"), critMedium: v("#c-crit-medium"), critHigh: v("#c-crit-high"), critCritical: v("#c-crit-critical")
+    };
+  }
+  /* server field names -> inputs */
+  var FIELDS = { "Total applications": "c-totalApps", "Number of dependencies": "c-deps", "Number of APIs": "c-apis", "Lines of code": "c-loc",
+    "Databases": "c-dbs", "Storage (GB)": "c-storageGB", "Environments": "c-envs", "Cloud type": "c-cloud", "Business units": "c-units",
+    "Active users": "c-users", "Technologies": "c-techs", "Criticality Low": "c-crit-low", "Criticality Medium": "c-crit-medium",
+    "Criticality High": "c-crit-high", "Criticality Critical": "c-crit-critical" };
+
+  /* the server message starts with a header line ("... please fix these fields:"): the fields show it already */
+  function fieldLines(err) {
+    var lines = (err.errors && err.errors.length ? err.errors : [err.message]).filter(function (l) { return !/:s*$/.test(l); });
+    return { message: err.message, errors: lines.length ? lines : [err.message] };
   }
 
   function showResult(r) {
@@ -92,28 +110,39 @@
       '</div></div><div><div class="small muted">Annual (-10%)</div><div class="amt">₹' + SS.fmt(r.plan.annual) + "</div></div></div></div>";
   }
 
+  function focusFirstError(form) {
+    var first = SS.$(".invalid", form) || SS.$(".error-text", form) || SS.$(".form-alert", form);
+    if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   // every field is checked live while typing (red message below the field)
   SS.ui.live(SS.$("#cls-form"), rules);
 
   SS.$("#cls-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var ok = SS.ui.validate(this, rules());
+    var form = this;
+    SS.$$(".form-alert", form).forEach(function (b) { b.remove(); });
+    var ok = SS.ui.validate(form, rules());
     if (!ok) {
-      var first = SS.$(".invalid", this) || SS.$(".error-text", this);
-      if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+      focusFirstError(form);
       SS.ui.toast("EMSI not calculated - please fix the highlighted fields", "alert");
       return;
     }
-    e.classification = collect();
-    e.classifiedOn = SS.today();
-    SS.EM.save("enterprises", ents);
-    var r = C.emsi(e.classification);
-    SS.EM.log("Enterprise Classified", e.name, "EMSI " + r.score.toFixed(2) + " · " + r.category);
-    showResult(r);
-    SS.ui.toast("EMSI " + r.score.toFixed(2) + " - " + r.category + " category");
-    SS.$("#result-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    SS.api.busy(SS.$("#btn-calc"), SS.api.put("/api/classifications/" + e.enterpriseId, collect())).then(function (saved) {
+      e = saved;
+      var r = saved.emsi;
+      showResult(r);
+      SS.ui.toast("EMSI " + r.score.toFixed(2) + " - " + r.category + " category");
+      SS.$("#result-card").scrollIntoView({ behavior: "smooth", block: "start" });
+      return SS.EM.reload(["enterprises"]);
+    }).catch(function (err) {
+      SS.api.fieldErrors(form, fieldLines(err), FIELDS);
+      focusFirstError(form);
+      SS.ui.toast(err.status === 400 && /EMSI not calculated/.test(err.message) ? "EMSI not calculated - please fix the highlighted fields" : err.message, "alert");
+    });
   });
 
   showCritSum();
-  showResult(C.emsi(e.classification));
+  showResult(e.emsi || C.entEmsi(e));
+  }).catch(SS.api.toastError);
 })();

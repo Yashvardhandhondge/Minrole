@@ -1,14 +1,20 @@
 /* =========================================================
    EMDT - dependencies.js  (modernization/dependencies.html?ent=...)
    Components (Service/Database/API) + dependency links + scores.
+   Reads : GET /api/enterprises, /api/applications, /api/components, /api/dependencies (SS.EM)
+   Writes: POST /api/components, DELETE /api/components/{id},
+           POST /api/dependencies, PUT /api/dependencies/{id}, DELETE /api/dependencies/{id}
+           (source / target = codes "APP-001" / "N-05"; the server checks the same rules and writes the audit log)
    ========================================================= */
 (function () {
   "use strict";
   if (!SS.session.current) return;
 
+  SS.EM.ready(["enterprises", "apps", "nodes", "links"]).then(function () {
   var C = SS.EMC;
   var entId = SS.EM.entId();
   var ent = SS.EM.ent(entId);
+  if (!ent) { SS.ui.toast("Register an enterprise first", "alert"); return; }
   var allNodes = SS.EM.load("nodes");
   var allLinks = SS.EM.load("links");
   var apps = SS.EM.load("apps").filter(function (a) { return a.ent === entId; });
@@ -21,6 +27,7 @@
   function nodes() { return allNodes.filter(function (n) { return n.ent === entId; }); }
   function links() { return allLinks.filter(function (l) { return l.ent === entId; }); }
   function appName(id) { var a = apps.filter(function (x) { return x.id === id; })[0]; return a ? a.name : id; }
+  function appDbId(id) { var a = apps.filter(function (x) { return x.id === id; })[0]; return a ? a.applicationId : null; }
   function label(id) {
     var n = C.node(id);
     if (!n) return SS.esc(id);
@@ -39,7 +46,15 @@
     });
     return out;
   }
-  function save() { SS.EM.save("nodes", allNodes); SS.EM.save("links", allLinks); renderAll(); }
+  /* fresh data from the server after every change, then everything is drawn again */
+  function reload() {
+    return SS.EM.reload(["apps", "nodes", "links"]).then(function () {
+      allNodes = SS.EM.load("nodes");
+      allLinks = SS.EM.load("links");
+      apps = SS.EM.load("apps").filter(function (a) { return a.ent === entId; });
+      renderAll();
+    });
+  }
 
   function renderKpis() {
     var n = nodes(), l = links();
@@ -64,7 +79,9 @@
         if (used) { SS.ui.toast("Remove the " + used + " link(s) using this component first", "alert"); return; }
         var n = allNodes.filter(function (x) { return x.id === id; })[0];
         SS.ui.confirm({ title: "Delete component?", message: "Delete <b>" + SS.esc(n.name) + "</b>?", okLabel: "Delete",
-          onOk: function () { allNodes.splice(allNodes.indexOf(n), 1); SS.EM.log("Component Deleted", n.name, n.type); save(); SS.ui.toast("Component deleted"); } });
+          onOk: function () {
+            SS.api.del("/api/components/" + n.componentId).then(reload).then(function () { SS.ui.toast("Component deleted"); }).catch(SS.api.toastError);
+          } });
       });
     });
   } });
@@ -84,7 +101,9 @@
       b.addEventListener("click", function () {
         var l = findLink(b.getAttribute("data-del-link"));
         SS.ui.confirm({ title: "Delete dependency?", message: "Remove link <b>" + l.id + "</b>?", okLabel: "Delete",
-          onOk: function () { allLinks.splice(allLinks.indexOf(l), 1); SS.EM.log("Dependency Deleted", l.id, ""); save(); SS.ui.toast("Dependency deleted"); } });
+          onOk: function () {
+            SS.api.del("/api/dependencies/" + l.dependencyId).then(reload).then(function () { SS.ui.toast("Dependency deleted"); }).catch(SS.api.toastError);
+          } });
       });
     });
   } });
@@ -122,7 +141,7 @@
   /* ----- Add component ----- */
   SS.$("#btn-add-node").addEventListener("click", function () {
     if (!apps.length) { SS.ui.toast("Register an application first (Application Inventory)", "alert"); return; }
-    // Rules for this form: used live while typing (SS.ui.live) and again on submit
+    // Rules for this form: used live while typing (SS.ui.live) and again on submit (the server checks them again)
     function formRules1(root) {
       return [
       { id: "n-type", rule: function (v) { return v ? "" : "Select a type"; } },
@@ -144,11 +163,13 @@
       buttons: [{ label: "Cancel", cls: "btn-outline" }, { label: "Add Component", id: "n-submit", onClick: function (close, root) {
         var ok = SS.ui.validate(root, formRules1(root));
         if (!ok) return false;
-        var n = { id: SS.nextId(allNodes, "N-", 2), ent: entId, type: SS.$("#n-type", root).value, name: SS.$("#n-name", root).value.trim(), app: SS.$("#n-app", root).value };
-        allNodes.push(n);
-        SS.EM.log("Component Added", n.name, n.type + " · " + appName(n.app));
-        save();
-        SS.ui.toast(n.type + " " + n.name + " added");
+        var body = { enterpriseId: ent.enterpriseId, type: SS.$("#n-type", root).value, name: SS.$("#n-name", root).value.trim(), applicationId: appDbId(SS.$("#n-app", root).value) };
+        SS.api.busy(SS.$("#n-submit", root), SS.api.post("/api/components", body)).then(function (n) {
+          close();
+          SS.ui.toast(n.type + " " + n.name + " added");
+          return reload();
+        }).catch(function (err) { SS.api.fieldErrors(root, err, { Type: "n-type", "Parent Application": "n-app", "Component Name": "n-name" }); });
+        return false;
       } }]
     });
   });
@@ -156,7 +177,7 @@
   /* ----- Add / edit dependency link ----- */
   function linkForm(l) {
     var isEdit = !!l;
-    // Rules for this form: used live while typing (SS.ui.live) and again on submit
+    // Rules for this form: used live while typing (SS.ui.live) and again on submit (the server checks them again)
     function formRules2(root) {
       var src = SS.$("#l-source", root).value;
       var crit = SS.$('input[name="lcrit"]:checked', root);
@@ -169,7 +190,8 @@
         return allLinks.some(function (x) { return x !== l && x.source === src && x.target === v; }) ? "This link already exists" : "";
       } },
       { id: "l-crit", rule: function () { return crit ? "" : "Criticality is required"; } },
-      { id: "l-desc", rule: function (v) { return v.length <= 500 ? "" : "Max 500 characters"; } }
+      // the database allows 200 characters (the server uses the same limit and message)
+      { id: "l-desc", rule: function (v) { return v.length <= 200 ? "" : "Max 200 characters"; } }
     ];
     }
     SS.ui.modal({
@@ -181,28 +203,27 @@
         '<div class="field"><label>Dependency Type</label><input class="input" id="l-type" disabled placeholder="Set from the target"></div>' +
         '<div class="field"><label>Criticality <span class="req">*</span></label><div class="radio-row" id="l-crit">' +
           ["Low", "Medium", "High", "Critical"].map(function (c) { return '<label class="check"><input type="radio" name="lcrit" value="' + c + '"' + (l && l.criticality === c ? " checked" : "") + "> " + c + "</label>"; }).join("") + "</div></div>" +
-        '<div class="field full"><label>Description <span class="muted" style="font-weight:400">(optional, max 500)</span></label><textarea class="textarea" id="l-desc" maxlength="500">' + SS.esc(l ? l.desc : "") + "</textarea></div>" +
+        '<div class="field full"><label>Description <span class="muted" style="font-weight:400">(optional, max 200)</span></label><textarea class="textarea" id="l-desc" maxlength="200">' + SS.esc(l ? l.desc : "") + "</textarea></div>" +
         "</div>",
       buttons: [{ label: "Cancel", cls: "btn-outline" }, { label: isEdit ? "Update Dependency" : "Save Dependency", id: "l-submit", onClick: function (close, root) {
         var src = SS.$("#l-source", root).value, tgt = SS.$("#l-target", root).value;
         var crit = SS.$('input[name="lcrit"]:checked', root);
         var ok = SS.ui.validate(root, formRules2(root));
         if (!ok) return false;
-        var data = { source: src, target: tgt, criticality: crit.value, desc: SS.$("#l-desc", root).value.trim() };
-        if (isEdit) { Object.assign(l, data); SS.EM.log("Dependency Updated", l.id, ""); SS.ui.toast("Dependency " + l.id + " updated"); }
-        else {
-          data.id = SS.nextId(allLinks, "DEP-", 3); data.ent = entId;
-          allLinks.push(data);
-          SS.EM.log("Dependency Added", C.node(src).name + " → " + C.node(tgt).name, C.linkType(data));
-          SS.ui.toast("Dependency " + data.id + " saved");
-        }
-        save();
+        var body = { enterpriseId: ent.enterpriseId, source: src, target: tgt, criticality: crit ? crit.value : "", desc: SS.$("#l-desc", root).value.trim() };
+        var call = isEdit ? SS.api.put("/api/dependencies/" + l.dependencyId, body) : SS.api.post("/api/dependencies", body);
+        SS.api.busy(SS.$("#l-submit", root), call).then(function (saved) {
+          close();
+          SS.ui.toast("Dependency " + saved.id + (isEdit ? " updated" : " saved"));
+          return reload();
+        }).catch(function (err) { SS.api.fieldErrors(root, err, { Source: "l-source", Target: "l-target", Criticality: "l-crit", Description: "l-desc" }); });
+        return false;
       } }]
     });
     function preview() {
-      var tgt = SS.$("#l-target").value, crit = SS.$('input[name="lcrit"]:checked');
-      var t = tgt ? C.node(tgt).type : "";
-      SS.$("#l-type").value = t;
+      var tgt = SS.$("#l-target").value;
+      var n = tgt ? C.node(tgt) : null;
+      SS.$("#l-type").value = n ? n.type : "";
     }
     SS.$("#l-target").addEventListener("change", preview);
     SS.$$('input[name="lcrit"]').forEach(function (r) { r.addEventListener("change", preview); });
@@ -214,4 +235,5 @@
   });
 
   renderAll();
+  }).catch(SS.api.toastError);
 })();

@@ -2,12 +2,14 @@
    EMDT - digital-twin.js  (modernization/digital-twin.html?ent=...)
    Interactive SVG graph built from the enterprise data:
    nodes = applications + their components, edges = dependency links.
+   Reads : GET /api/enterprises, /api/applications, /api/components, /api/dependencies (SS.EM). Read-only page.
    ========================================================= */
 (function () {
   "use strict";
   var s = SS.session.current;
   if (!s) return;
 
+  SS.EM.ready(["enterprises", "apps", "nodes", "links"]).then(function () {
   var C = SS.EMC;
   var entId = SS.EM.entId();
   SS.$("#crumb-home").setAttribute("href", SS.root() + s.home);
@@ -156,5 +158,7 @@
   });
 
   if (SS.param("app")) selected = SS.param("app");
+  if (selected && !node(selected)) selected = null;   // an application of another enterprise
   render();
+  }).catch(SS.api.toastError);
 })();

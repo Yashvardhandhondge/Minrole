@@ -1,21 +1,24 @@
 /* =========================================================
    EMDT - enterprise.js  (modernization/enterprise.html?ent=ENT-001)
    One enterprise: registration details, EMSI category, pricing.
+   Reads : GET /api/enterprises (EMSI result of the server), /api/applications, /api/components, /api/dependencies (SS.EM)
+   Writes: PUT /api/enterprises/{id}  ("Edit Registration": city, contact, email, phone)
    ========================================================= */
 (function () {
   "use strict";
   if (!SS.session.current) return;
 
-  var ents = SS.EM.load("enterprises");
+  SS.EM.ready(["enterprises", "apps", "nodes", "links"]).then(function () {
   var id = SS.EM.entId();
-  var e = ents.filter(function (x) { return x.id === id; })[0];
+  var e = SS.EM.ent(id);
+  if (!e) { SS.$("#reg").innerHTML = '<p class="muted">No enterprise registered yet.</p>'; return; }
   var q = "?ent=" + e.id;
   ["#btn-classify", "#lnk-edit-class", "#go-apps", "#go-deps", "#go-twin"].forEach(function (s) {
     SS.$(s).setAttribute("href", SS.$(s).getAttribute("href").split("?")[0] + q);
   });
 
   function render() {
-    var r = SS.EMC.entEmsi(e);
+    var r = e.emsi || SS.EMC.entEmsi(e);   // EMSI as calculated and stored by the server
     var apps = SS.EM.load("apps").filter(function (a) { return a.ent === e.id; });
     var nodes = SS.EM.load("nodes").filter(function (n) { return n.ent === e.id; });
     var links = SS.EM.load("links").filter(function (l) { return l.ent === e.id; });
@@ -33,7 +36,7 @@
 
     SS.$("#reg").innerHTML = "<dt>Enterprise ID</dt><dd>" + e.id + "</dd><dt>Name</dt><dd>" + SS.esc(e.name) + "</dd><dt>Industry</dt><dd>" + SS.esc(e.industry) +
       "</dd><dt>Headquarters</dt><dd>" + SS.esc(e.city) + "</dd><dt>Contact Person</dt><dd>" + SS.esc(e.contact) + "</dd><dt>Email</dt><dd>" + SS.esc(e.email) +
-      "</dd><dt>Phone</dt><dd>" + SS.esc(e.phone) + "</dd><dt>Registered On</dt><dd>" + e.registered + "</dd><dt>Classified On</dt><dd>" + (e.classifiedOn || "-") + "</dd>";
+      "</dd><dt>Phone</dt><dd>" + SS.esc(e.phone) + "</dd><dt>Registered On</dt><dd>" + SS.esc(e.registered) + "</dd><dt>Classified On</dt><dd>" + SS.esc(e.classifiedOn || "-") + "</dd>";
 
     if (!r) {
       SS.$("#class-box").innerHTML = '<div class="center" style="padding:20px"><div class="modal-icon">' + SS.icon("target", "ic-lg") +
@@ -54,7 +57,7 @@
   }
 
   SS.$("#btn-edit-info").addEventListener("click", function () {
-    // Rules for this form: used live while typing (SS.ui.live) and again on submit
+    // Rules for this form: used live while typing (SS.ui.live) and again on submit (the server checks them again)
     function formRules1(root) {
       return [
       { id: "x-city", label: "City", rule: function (v) { return SS.V.name(v) ? "" : "Letters only, 3-50 characters"; } },
@@ -74,15 +77,23 @@
       buttons: [{ label: "Cancel", cls: "btn-outline" }, { label: "Save", id: "x-save", onClick: function (close, root) {
         var ok = SS.ui.validate(root, formRules1(root));
         if (!ok) return false;
-        e.city = SS.$("#x-city", root).value.trim(); e.contact = SS.$("#x-contact", root).value.trim();
-        e.email = SS.$("#x-email", root).value.trim(); e.phone = SS.$("#x-phone", root).value.trim();
-        SS.EM.save("enterprises", ents);
-        SS.EM.log("Enterprise Updated", e.name, e.id);
-        render();
-        SS.ui.toast("Registration details saved");
+        var body = { city: SS.$("#x-city", root).value.trim(), contact: SS.$("#x-contact", root).value.trim(),
+                     email: SS.$("#x-email", root).value.trim(), phone: SS.$("#x-phone", root).value.trim() };
+        SS.api.busy(SS.$("#x-save", root), SS.api.put("/api/enterprises/" + e.enterpriseId, body)).then(function () {
+          return SS.EM.reload(["enterprises", "apps", "nodes", "links"]);
+        }).then(function () {
+          close();
+          e = SS.EM.ent(id) || e;
+          render();
+          SS.ui.toast("Registration details saved");
+        }).catch(function (err) {
+          SS.api.fieldErrors(root, err, { "Headquarters City": "x-city", "Contact Person": "x-contact", "Contact Email": "x-email", "Contact Phone": "x-phone" });
+        });
+        return false;
       } }]
     });
   });
 
   render();
+  }).catch(SS.api.toastError);
 })();

@@ -1,18 +1,21 @@
 /* =========================================================
    EMDT - admin-dashboard.js
    List of enterprises + Register New Enterprise.
+   Reads : GET /api/enterprises (with the EMSI result of the server), GET /api/applications  (SS.EM)
+   Writes: POST /api/enterprises -> then classification.html?ent=<new code>
    ========================================================= */
 (function () {
   "use strict";
   if (!SS.session.current) return;
 
+  SS.EM.ready(["enterprises", "apps"]).then(function () {
   var ents = SS.EM.load("enterprises");
   var apps = SS.EM.load("apps");
 
   function appCount(id) { return apps.filter(function (a) { return a.ent === id; }).length; }
   function rows() {
     return ents.map(function (e) {
-      var r = SS.EMC.entEmsi(e);
+      var r = e.emsi || SS.EMC.entEmsi(e);   // EMSI as calculated and stored by the server
       return { id: e.id, name: e.name, industry: e.industry, city: e.city, apps: appCount(e.id),
                emsi: r ? r.score : null, category: r ? r.category : "Not classified", plan: r ? r.plan : null };
     });
@@ -29,7 +32,8 @@
     var cats = ["Foundation", "Growth", "Enterprise", "Strategic", "Not classified"].map(function (c) {
       return { label: c, value: r.filter(function (x) { return x.category === c; }).length };
     }).filter(function (x) { return x.value; });
-    SS.ui.donut(SS.$("#cat-donut"), cats, "Enterprises");
+    if (cats.length) SS.ui.donut(SS.$("#cat-donut"), cats, "Enterprises");
+    else SS.$("#cat-donut").innerHTML = '<p class="muted small">No enterprises registered yet.</p>';
   }
 
   var table = SS.ui.table({
@@ -60,7 +64,7 @@
 
   /* ----- Register New Enterprise ----- */
   SS.$("#btn-register").addEventListener("click", function () {
-    // Rules for this form: used live while typing (SS.ui.live) and again on submit
+    // Rules for this form: used live while typing (SS.ui.live) and again on submit (the server checks them again)
     function formRules1(root) {
       return [
       { id: "e-name", label: "Name", rule: function (v) {
@@ -89,19 +93,24 @@
       buttons: [{ label: "Cancel", cls: "btn-outline" }, { label: "Register Enterprise", id: "e-submit", onClick: function (close, root) {
         var ok = SS.ui.validate(root, formRules1(root));
         if (!ok) return false;
-        var e = { id: SS.nextId(ents, "ENT-", 3), name: SS.$("#e-name", root).value.trim(), industry: SS.$("#e-industry", root).value,
-                  city: SS.$("#e-city", root).value.trim(), contact: SS.$("#e-contact", root).value.trim(), email: SS.$("#e-email", root).value.trim(),
-                  phone: SS.$("#e-phone", root).value.trim(), registered: SS.today(), classifiedOn: "", classification: null };
-        ents.push(e);
-        SS.EM.save("enterprises", ents);
-        SS.EM.log("Enterprise Registered", e.name, e.id);
-        SS.store.set("em.currentEnt", e.id);
-        SS.ui.toast(e.name + " registered as " + e.id + ". Next: classification.");
-        setTimeout(function () { SS.go("modernization/classification.html?ent=" + e.id); }, 700);
+        var body = { name: SS.$("#e-name", root).value.trim(), industry: SS.$("#e-industry", root).value,
+                     city: SS.$("#e-city", root).value.trim(), contact: SS.$("#e-contact", root).value.trim(), email: SS.$("#e-email", root).value.trim(),
+                     phone: SS.$("#e-phone", root).value.trim() };
+        SS.api.busy(SS.$("#e-submit", root), SS.api.post("/api/enterprises", body)).then(function (e) {
+          close();
+          SS.store.set("em.currentEnt", e.id);
+          SS.ui.toast(e.name + " registered as " + e.id + ". Next: classification.");
+          setTimeout(function () { SS.go("modernization/classification.html?ent=" + e.id); }, 700);
+        }).catch(function (err) {
+          SS.api.fieldErrors(root, err, { "Enterprise Name": "e-name", Industry: "e-industry", "Headquarters City": "e-city",
+            "Contact Person": "e-contact", "Contact Email": "e-email", "Contact Phone": "e-phone" });
+        });
+        return false;
       } }]
     });
   });
 
   renderKpis();
   apply();
+  }).catch(SS.api.toastError);
 })();

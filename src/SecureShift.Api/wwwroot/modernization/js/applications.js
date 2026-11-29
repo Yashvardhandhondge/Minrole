@@ -2,22 +2,30 @@
    EMDT - applications.js  (modernization/applications.html?ent=...)
    Admin     : manage the inventory (register / edit / delete).
    Architect : read-only list to pick an app -> Assess -> Simulate.
+   Reads : GET /api/enterprises, /api/applications, /api/components, /api/dependencies, /api/assessments
+           (+ /api/plans for the Architect's "Submitted Plans")  (SS.EM)
+   Writes: DELETE /api/applications/{id} (Admin; its components and links go too; refused when it has assessments)
    ========================================================= */
 (function () {
   "use strict";
   var s = SS.session.current;
   if (!s) return;
 
-  var C = SS.EMC;
   var isAdmin = s.role === "admin";
+  var keys = ["enterprises", "apps", "nodes", "links", "assessments"].concat(isAdmin ? [] : ["plans"]);
+
+  SS.EM.ready(keys).then(function () {
+  var C = SS.EMC;
   var entId = SS.EM.entId();
   var ent = SS.EM.ent(entId);
   var allApps = SS.EM.load("apps");
-  var plans = SS.EM.load("plans");
+  var plans = isAdmin ? [] : SS.EM.load("plans");
+  if (!ent) { SS.$("#cat-strip").innerHTML = '<p class="muted">No enterprise registered yet.</p>'; return; }
 
   SS.EM.entPicker(SS.$("#ent-picker"));
   SS.$("#crumb-home").setAttribute("href", SS.root() + s.home);
   SS.$("#crumb-ent").textContent = ent.name;
+  SS.$("#btn-register").setAttribute("href", "register-application.html?ent=" + entId);
   if (!isAdmin) {
     SS.$("#btn-register").classList.add("hidden");
     SS.$("#page-sub").textContent = "Read-only list. Choose an application to assess, then simulate.";
@@ -28,7 +36,7 @@
 
   /* category data of the enterprise */
   function renderStrip() {
-    var r = C.entEmsi(ent);
+    var r = ent.emsi || C.entEmsi(ent);   // EMSI as calculated and stored by the server
     SS.$("#cat-strip").innerHTML = r
       ? '<div><div class="small muted">Enterprise</div><b>' + SS.esc(ent.name) + "</b></div>" +
         '<div><div class="small muted">EMSI</div><b>' + r.score.toFixed(2) + "</b></div>" +
@@ -55,7 +63,7 @@
 
   var adminCols = [
     { label: "Application", render: function (r) { return "<b>" + SS.esc(r.name) + '</b><div class="small muted">' + r.id + " · " + SS.esc(r.owner || "") + "</div>"; } },
-    { label: "Technology", render: function (r) { return r.tech + '<div class="small muted">' + SS.esc(r.framework) + " · " + r.support + "</div>"; } },
+    { label: "Technology", render: function (r) { return SS.esc(r.tech) + '<div class="small muted">' + SS.esc(r.framework) + " · " + SS.esc(r.support) + "</div>"; } },
     { label: "Criticality", render: function (r) { return SS.ui.badge(r.criticality); } },
     { label: "Deployment", key: "deployment" },
     { label: "Age", right: true, render: function (r) { return r.age + " yrs"; } },
@@ -94,12 +102,12 @@
     var asm = C.latestAssessment(a.id);
     SS.ui.modal({
       title: a.name + " (" + a.id + ")", wide: true,
-      body: '<div class="grid g-2"><dl class="kv" style="grid-template-columns:140px 1fr"><dt>Technology</dt><dd>' + a.tech + "</dd><dt>Framework</dt><dd>" + SS.esc(a.framework) +
-        "</dd><dt>Framework support</dt><dd>" + a.support + "</dd><dt>Age</dt><dd>" + a.age + " years</dd><dt>Deployment</dt><dd>" + a.deployment +
+      body: '<div class="grid g-2"><dl class="kv" style="grid-template-columns:140px 1fr"><dt>Technology</dt><dd>' + SS.esc(a.tech) + "</dd><dt>Framework</dt><dd>" + SS.esc(a.framework) +
+        "</dd><dt>Framework support</dt><dd>" + SS.esc(a.support) + "</dd><dt>Age</dt><dd>" + a.age + " years</dd><dt>Deployment</dt><dd>" + SS.esc(a.deployment) +
         "</dd><dt>Lines of code</dt><dd>" + SS.fmt(a.loc) + "</dd><dt>Business unit</dt><dd>" + SS.esc(a.unit || "-") + "</dd></dl>" +
-        '<dl class="kv" style="grid-template-columns:150px 1fr"><dt>Criticality</dt><dd>' + SS.ui.badge(a.criticality) + "</dd><dt>Sensitive data</dt><dd>" + a.sensitive +
-        "</dd><dt>Security issues</dt><dd>" + a.securityIssues + "</dd><dt>Downtime tolerance</dt><dd>" + a.downtime + "</dd><dt>Compliance policies</dt><dd>" + a.compliance +
-        "</dd><dt>Documentation</dt><dd>" + a.docQuality + "</dd><dt>Assessment</dt><dd>" + (asm ? "TD " + asm.td + " · GR " + asm.gr + " (" + asm.date + ")" : "Not assessed") + "</dd></dl></div>" +
+        '<dl class="kv" style="grid-template-columns:150px 1fr"><dt>Criticality</dt><dd>' + SS.ui.badge(a.criticality) + "</dd><dt>Sensitive data</dt><dd>" + SS.esc(a.sensitive) +
+        "</dd><dt>Security issues</dt><dd>" + a.securityIssues + "</dd><dt>Downtime tolerance</dt><dd>" + SS.esc(a.downtime) + "</dd><dt>Compliance policies</dt><dd>" + a.compliance +
+        "</dd><dt>Documentation</dt><dd>" + SS.esc(a.docQuality) + "</dd><dt>Assessment</dt><dd>" + (asm ? "TD " + asm.td + " · GR " + asm.gr + " (" + SS.esc(asm.date) + ")" : "Not assessed") + "</dd></dl></div>" +
         '<h3 class="mt-lg">Direct dependencies (' + aff.length + ")</h3>" +
         (aff.length ? '<div class="table-wrap mt"><table class="table"><thead><tr><th>System</th><th>Type</th><th>Criticality</th></tr></thead><tbody>' +
           aff.map(function (x) { return "<tr><td>" + SS.esc(x.name) + "</td><td>" + x.type + "</td><td>" + SS.ui.badge(x.criticality) + "</td></tr>"; }).join("") + "</tbody></table></div>"
@@ -115,18 +123,14 @@
     SS.ui.confirm({ title: "Delete application?", message: "Delete <b>" + SS.esc(a.name) + "</b> from the inventory?",
       note: used ? "Its " + used + " dependency link(s) and components will also be removed." : "This cannot be undone.", okLabel: "Delete",
       onOk: function () {
-        allApps.splice(allApps.indexOf(a), 1);
-        SS.EM.save("apps", allApps);
-        var nodes = SS.EM.load("nodes").filter(function (n) { return n.app !== a.id; });
-        var ids = {}; nodes.forEach(function (n) { ids[n.id] = 1; });
-        SS.EM.save("links", SS.EM.load("links").filter(function (l) {
-          var ok = function (x) { return x.indexOf("APP-") === 0 ? x !== a.id : !!ids[x]; };
-          return ok(l.source) && ok(l.target);
-        }));
-        SS.EM.save("nodes", nodes);
-        SS.EM.log("Application Deleted", a.name, a.id);
-        renderKpis(); apply(true);
-        SS.ui.toast(a.name + " deleted");
+        // the server removes its components + links too, and refuses when the application has assessments / simulations
+        SS.api.del("/api/applications/" + a.applicationId).then(function () {
+          return SS.EM.reload(["apps", "nodes", "links", "assessments"]);
+        }).then(function () {
+          allApps = SS.EM.load("apps");
+          renderKpis(); apply(true);
+          SS.ui.toast(a.name + " deleted");
+        }).catch(SS.api.toastError);
       } });
   }
 
@@ -144,4 +148,5 @@
   renderStrip();
   renderKpis();
   apply();
+  }).catch(SS.api.toastError);
 })();

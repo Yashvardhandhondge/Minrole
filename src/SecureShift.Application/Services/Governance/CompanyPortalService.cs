@@ -106,10 +106,12 @@ public sealed class CompanyPortalService(IDbContextFactory<SecureShiftDbContext>
         if (!accept && comment.Length < 5) throw new UserFacingException(RejectReasonMessage);
         if (comment.Length > 500) throw new UserFacingException("Max 500 characters");
 
+        int companyId;
         await using (var db = await NewDbAsync())
         await using (var tx = await db.Database.BeginTransactionAsync())
         {
             var company = await MyCompanyAsync(db, reviewerUserId);
+            companyId = company.CompanyId;
             var report = await GovernanceService.LockReportAsync(db, reportId);
             var companyOfReport = await db.Analyses.Where(a => a.AnalysisId == report.AnalysisId).Select(a => a.CompanyId).SingleAsync();
             if (companyOfReport != company.CompanyId || report.Status == ReportStatus.Draft) throw new UserFacingException(NotFound);
@@ -131,7 +133,8 @@ public sealed class CompanyPortalService(IDbContextFactory<SecureShiftDbContext>
             await db.SaveChangesAsync();
             await tx.CommitAsync();
         }
-        return (await ReportAsync(reviewerUserId, reportId)).Report;
+        await using var read = await NewDbAsync();   // fresh read of the decided report (one query)
+        return await MyReports(read, companyId).FirstAsync(r => r.ReportId == reportId);
     }
 
     private static string Cut(string text, int max) => text.Length <= max ? text : text[..(max - 1)] + "…";
