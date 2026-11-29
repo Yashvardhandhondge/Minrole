@@ -17,6 +17,24 @@ Work fully alone, write every decision here.
   create and drop their own `ss_t_*` databases. Start: see "Environment notes" below.
   Env var for tests: `ConnectionStrings__SecureShiftDb=Host=127.0.0.1;Port=5434;Database=fs_ci;Username=postgres;Password=<C:\SecureShiftTools\postgres-password.txt>`.
 
+### RESUME HERE (paused 2026-11-29 ~15:20 IST by the owner to free memory)
+
+Everything except the recording is done; PR #4 is open (CI green run 46246865592), NOT merged yet. Next session:
+1. Start the portable PostgreSQL: `powershell -File scripts\windows\setup-postgres-portable.ps1` (port 5434; nothing else of
+   ours runs). Check free RAM first (other apps on this laptop used most of it).
+2. Recording plan (not started, no files yet): `tests/web/record/record-web-demo.js` = Playwright video 1920x1080, slow typing
+   60 ms, 2 s pauses, injected cursor + caption overlay, chapters 1-7 (Super Admin; Cloud Admin onboards CareWell: add company,
+   company login, upload 3 files, analysis, results, generate + send; Company Reviewer: temp password change, review, reject
+   with reason -> Cloud Admin re-sends -> accept; Admin; Architect; Executive; Swagger tour). Chapter 0 (start the app: db status,
+   `dotnet run --project src\SecureShift.Api`) and chapter 8 (short console demo of the same flow) with VHS (C:\SecureShiftTools\vhs,
+   FontSize 25 / 1920x1080 / Padding 24, never show the DB password - set it in a Hide block). `assemble.js`: ffmpeg title cards
+   (2.5 s, drawtext expansion=none, fonts C:/Windows/Fonts/segoeui*.ttf), H.264 crf 26, FULL video + one per chapter/role,
+   CHAPTERS.md, .srt, split < 120 MB -> C:\Demo\output-fullstack\ -> release `fullstack-demo` (create after the merge, --target main).
+   Demo DB: `bash /c/SecureShiftWork/tools/fresh-db.sh fs_demo`; API: `bash /c/SecureShiftWork/tools/run-api.sh` (edit DB= to fs_demo;
+   republish C:\SecureShiftWork\api-main first: `dotnet publish src/SecureShift.Api -c Release -o /c/SecureShiftWork/api-main`).
+3. Check frames (contact sheets), commit the recording scripts, CI green, squash-merge PR #4, release, "Full-stack complete",
+   cleanup (stop PostgreSQL, `git worktree remove C:\SecureShiftWork\fullstack`, drop fs_* / web_* test databases).
+
 ### Checklist
 
 - [x] 1. Services moved Console -> SecureShift.Application (namespaces SecureShift.Application.Services[.Governance|.Modernization]),
