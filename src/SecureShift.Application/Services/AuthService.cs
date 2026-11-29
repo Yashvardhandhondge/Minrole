@@ -45,7 +45,8 @@ public sealed class AuthService(IDbContextFactory<SecureShiftDbContext> factory,
     public const string DeactivatedMidSession = "Your account is no longer active. You have been logged out.";
     public const string RoleChangedMidSession = "Your role was changed. Please log in again.";
 
-    public async Task<LoginResult> LoginAsync(string? emailInput, string? password)
+    /// <param name="channel">"Console" or "Web": written into the audit row ("Console session" / "Web session").</param>
+    public async Task<LoginResult> LoginAsync(string? emailInput, string? password, string channel = "Console")
     {
         var email = (emailInput ?? "").Trim().ToLowerInvariant();
         if (email.Length == 0 || string.IsNullOrEmpty(password)) return new(LoginStatus.MissingInput, MissingInputMessage);
@@ -79,21 +80,23 @@ public sealed class AuthService(IDbContextFactory<SecureShiftDbContext> factory,
         var upgraded = check == PasswordCheck.SuccessUpgrade;
         if (upgraded) user.PasswordHash = passwords.Hash(user, password);   // legacy SHA-256 -> Identity V3
         user.LastLoginAt = now;
-        Audit.Add(db, user.UserId, "Logged In", user.FullName, upgraded ? "Console session · password hash upgraded to V3" : "Console session", now);
+        Audit.Add(db, user.UserId, "Logged In", user.FullName, upgraded ? channel + " session · password hash upgraded to V3" : channel + " session", now);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
 
         return new(LoginStatus.Success, "", user.UserId, user.Role.RoleCode, user.MustChangePassword, upgraded);
     }
 
-    public async Task LogoutAsync(Session session)
+    public Task LogoutAsync(Session session) => LogoutAsync(session.UserId, "Console");
+
+    public async Task LogoutAsync(int userId, string channel)
     {
         await using var db = await NewDbAsync();
         await using var tx = await db.Database.BeginTransactionAsync();
-        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == session.UserId);
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.UserId == userId);
         if (user is not null)
         {
-            Audit.Add(db, user.UserId, "Logged Out", user.FullName, "Console session", UtcNow);
+            Audit.Add(db, user.UserId, "Logged Out", user.FullName, channel + " session", UtcNow);
             await db.SaveChangesAsync();
         }
         await tx.CommitAsync();
@@ -174,6 +177,6 @@ public sealed class AuthService(IDbContextFactory<SecureShiftDbContext> factory,
     public async Task<User?> GetUserAsync(int userId)
     {
         await using var db = await NewDbAsync();
-        return await db.Users.AsNoTracking().Include(u => u.Role).FirstOrDefaultAsync(u => u.UserId == userId);
+        return await db.Users.AsNoTracking().Include(u => u.Role).Include(u => u.Company).FirstOrDefaultAsync(u => u.UserId == userId);
     }
 }
