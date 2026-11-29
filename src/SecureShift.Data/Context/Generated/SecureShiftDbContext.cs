@@ -545,21 +545,35 @@ public partial class SecureShiftDbContext : DbContext
         {
             entity.ToTable("Reports", "dev");
 
+            entity.HasIndex(e => e.Status, "IX_Reports_Status");
+
             entity.HasIndex(e => e.Code, "UQ_Reports_Code").IsUnique();
 
             entity.Property(e => e.AvgScore).HasPrecision(5, 2);
             entity.Property(e => e.Code).HasMaxLength(20);
+            entity.Property(e => e.DecisionComment).HasMaxLength(500);
             entity.Property(e => e.GeneratedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.Status)
+                .HasMaxLength(10)
+                .HasDefaultValueSql("'Draft'::character varying");
 
             entity.HasOne(d => d.Analysis).WithMany(p => p.Reports)
                 .HasForeignKey(d => d.AnalysisId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Reports_Analyses");
 
-            entity.HasOne(d => d.GeneratedByNavigation).WithMany(p => p.Reports)
+            entity.HasOne(d => d.DecidedByNavigation).WithMany(p => p.ReportDecidedByNavigations)
+                .HasForeignKey(d => d.DecidedBy)
+                .HasConstraintName("FK_Reports_DecidedBy");
+
+            entity.HasOne(d => d.GeneratedByNavigation).WithMany(p => p.ReportGeneratedByNavigations)
                 .HasForeignKey(d => d.GeneratedBy)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Reports_Users");
+
+            entity.HasOne(d => d.SentByNavigation).WithMany(p => p.ReportSentByNavigations)
+                .HasForeignKey(d => d.SentBy)
+                .HasConstraintName("FK_Reports_SentBy");
         });
 
         modelBuilder.Entity<Role>(entity =>
@@ -638,6 +652,8 @@ public partial class SecureShiftDbContext : DbContext
         {
             entity.ToTable("Users", "dev");
 
+            entity.HasIndex(e => e.CompanyId, "IX_Users_Company");
+
             entity.HasIndex(e => e.RoleId, "IX_Users_Role");
 
             entity.HasIndex(e => e.Email, "UQ_Users_Email").IsUnique();
@@ -657,6 +673,10 @@ public partial class SecureShiftDbContext : DbContext
             entity.Property(e => e.Status)
                 .HasMaxLength(10)
                 .HasDefaultValueSql("'Active'::character varying");
+
+            entity.HasOne(d => d.Company).WithMany(p => p.Users)
+                .HasForeignKey(d => d.CompanyId)
+                .HasConstraintName("FK_Users_Companies");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.InverseCreatedByNavigation)
                 .HasForeignKey(d => d.CreatedBy)
