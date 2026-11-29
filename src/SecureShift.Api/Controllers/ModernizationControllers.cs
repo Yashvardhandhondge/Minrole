@@ -9,10 +9,10 @@ namespace SecureShift.Api.Controllers;
 
 using SecureShift.Data.Models.Generated;   // inside the namespace: "Application" = the entity
 
-/// <summary>Admin > Enterprises (admin-dashboard.js, enterprise.js). Admin and Architect can read; only the Admin registers / edits.</summary>
+/// <summary>Admin > Enterprises (admin-dashboard.js, enterprise.js). Admin, Architect and Executive can read; only the Admin registers / edits.</summary>
 [ApiController]
 [Route("api/enterprises")]
-[Authorize(Policy = Policies.Modernization)]
+[Authorize(Policy = Policies.ModernizationRead)]
 public sealed class EnterprisesController(ModernizationService emdt) : ControllerBase
 {
     [HttpGet]

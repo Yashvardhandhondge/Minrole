@@ -87,6 +87,11 @@ window.SS = window.SS || {};
   }
 
   /* ---------- requests ---------- */
+  // a request cut off because the user opens another page is not an error worth showing
+  var leaving = false;
+  window.addEventListener("beforeunload", function () { leaving = true; });
+  window.addEventListener("pagehide", function () { leaving = true; });
+
   function request(method, path, body, form) {
     var headers = { "Accept": "application/json" };
     var token = SS.session.token();
@@ -106,6 +111,7 @@ window.SS = window.SS || {};
         throw new ApiError(res.status, problem.detail || problem.title || ("Error " + res.status), problem);
       });
     }, function () {
+      if (leaving) return new Promise(function () { /* page is changing */ });
       throw new ApiError(0, "Cannot reach the SecureShift server. Is it running? (dotnet run --project src/SecureShift.Api)");
     });
   }

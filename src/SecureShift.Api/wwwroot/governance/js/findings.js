@@ -1,23 +1,20 @@
 /* =========================================================
-   Governance - findings.js  (governance/findings.html)
+   Governance - findings.js  (governance/findings.html[?analysis=ID | ?company=ID])
+   GET /api/findings : the unused high-risk permissions of one analysis (default: the newest),
+   counts per category; the filters and the CSV export work on the loaded rows.
    ========================================================= */
 (function () {
   "use strict";
   if (!SS.session.current) return;
 
-  var findings = SS.GOV.load("findings");
+  var findings = [];
+  var analysis = null;
 
-  var people = findings.map(function (f) { return f.identity; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
-  SS.$("#f-identity").innerHTML += people.map(function (p) {
-    var idt = SS.GOV.byId(p); return '<option value="' + SS.esc(p) + '">' + SS.esc(idt ? idt.name : p) + "</option>"; }).join("");
-
-  function renderCards() {
-    var open = findings.filter(function (f) { return f.status === "Open"; });
-    var count = function (c) { return open.filter(function (f) { return f.category === c; }).length; };
+  function renderCards(byCategory, total) {
     var cards = [
-      ["alert", "Total Findings", open.length, ""], ["trash", "Delete Actions", count("Delete"), "Delete"],
-      ["network", "Network (NSG)", count("Network"), "Network"], ["key", "Key Vault", count("Key Vault"), "Key Vault"],
-      ["users", "Role Assignment", count("Role Assignment"), "Role Assignment"]
+      ["alert", "Total Findings", total, ""], ["trash", "Delete Actions", byCategory["Delete"] || 0, "Delete"],
+      ["network", "Network (NSG)", byCategory["Network"] || 0, "Network"], ["key", "Key Vault", byCategory["Key Vault"] || 0, "Key Vault"],
+      ["users", "Role Assignment", byCategory["Role Assignment"] || 0, "Role Assignment"]
     ];
     SS.$("#summary-cards").innerHTML = cards.map(function (c) {
       return '<button class="card stat" data-cat="' + c[3] + '" style="cursor:pointer;text-align:left;font:inherit;width:100%"><div class="stat-icon">' + SS.icon(c[0]) +
@@ -31,22 +28,21 @@
   var table = SS.ui.table({
     el: "#f-table", rows: [], pageSize: 6, unit: "findings",
     columns: [
-      { label: "Identity", render: function (r) { var i = SS.GOV.byId(r.identity); return i ? SS.GOV.identityCell(i) : SS.esc(r.identity); } },
+      { label: "Identity", render: function (r) { return SS.GOV.identityCell({ displayName: r.identityName, userName: r.userName }); } },
       { label: "Unused High-Risk Action", render: function (r) { return '<span class="mono small">' + SS.esc(r.action) + "</span>"; } },
       { label: "Category", key: "category" },
       { label: "Last Used", key: "lastUsed" },
       { label: "Current Role", key: "role" },
       { label: "Severity", render: function (r) { return SS.ui.badge(r.severity); } },
       { label: "Action", render: function (r) {
-        return '<a class="btn btn-outline btn-sm" href="identity-detail.html?id=' + encodeURIComponent(r.identity) + '">View Identity</a>'; } }
+        return '<a class="btn btn-outline btn-sm" href="identity-detail.html?id=' + r.identityId + "&analysis=" + analysis.analysisId + '">View Identity</a>'; } }
     ]
   });
-
 
   function filtered() {
     var c = SS.$("#f-category").value, i = SS.$("#f-identity").value, s = SS.$("#f-severity").value;
     return findings.filter(function (f) {
-      return (!c || f.category === c) && (!i || f.identity === i) && (!s || f.severity === s);
+      return (!c || f.category === c) && (!i || String(f.identityId) === i) && (!s || f.severity === s);
     });
   }
   function apply() { table.update(filtered()); }
@@ -57,11 +53,20 @@
   });
   SS.$("#btn-export").addEventListener("click", function () {
     SS.ui.download("high-risk-findings.csv", SS.ui.csv(filtered(), [
-      { label: "Identity", key: "identity" }, { label: "Action", key: "action" }, { label: "Category", key: "category" },
+      { label: "Identity", key: "userName" }, { label: "Action", key: "action" }, { label: "Category", key: "category" },
       { label: "Last Used", key: "lastUsed" }, { label: "Role", key: "role" }, { label: "Severity", key: "severity" }
     ]), "text/csv");
   });
 
-  renderCards();
-  apply();
+  var a = SS.param("analysis"), c = SS.param("company");
+  SS.api.get("/api/findings" + SS.api.qs(a ? { analysisId: a } : c ? { companyId: c } : {})).then(function (r) {
+    analysis = r.analysis;
+    findings = r.items;
+    var sub = SS.$("h1") && SS.$("h1").nextElementSibling;
+    if (sub) sub.textContent = (sub.textContent || "").replace(/\s*·.*$/, "") + " · " + analysis.code + " · " + analysis.company;
+    SS.$("#f-identity").innerHTML = '<option value="">All</option>' + r.identities.map(function (p) {
+      return '<option value="' + p.identityId + '">' + SS.esc(p.displayName) + "</option>"; }).join("");
+    renderCards(r.byCategory, r.total);
+    apply();
+  }).catch(SS.api.toastError);
 })();

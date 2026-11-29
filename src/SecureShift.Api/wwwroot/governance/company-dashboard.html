@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Dashboard - Governance - SecureShift</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="css/governance.css">
+</head>
+<body data-root="../" data-product="governance" data-page="company-dashboard" data-roles="companyreviewer">
+
+<!-- Company Reviewer (migration V002): a person of the customer company. Only their own company's data. -->
+<main id="page" hidden>
+  <div class="page-head">
+    <div>
+      <h1 id="welcome">Welcome</h1>
+      <p id="sub">The access review SecureShift made for your company</p>
+    </div>
+    <div class="page-actions"><a class="btn" href="company-reports.html" id="btn-reports"><span data-i="report"></span>Open Reports</a></div>
+  </div>
+
+  <div class="card row" style="gap:14px" id="status-card">
+    <span data-i="shieldCheck" class="ic-lg"></span>
+    <div style="flex:1"><b id="status-title">Loading...</b><div class="muted small" id="status-sub"></div></div>
+    <a class="btn btn-outline btn-sm hidden" href="#" id="btn-open-latest">Review this report</a>
+  </div>
+
+  <div class="grid g-4 mt">
+    <div class="card stat"><div class="stat-icon" data-i="users"></div><div>
+      <div class="stat-label">Identities Analysed</div><div class="stat-value" id="k-total">-</div>
+      <div class="stat-foot">in the latest report</div></div></div>
+    <div class="card stat"><div class="stat-icon" data-i="target"></div><div>
+      <div class="stat-label">Average Over-Privilege Score</div><div class="stat-value" id="k-avg">-</div>
+      <div class="stat-foot">Lower is better. Goal: below 40</div></div></div>
+    <div class="card stat"><div class="stat-icon" data-i="alert"></div><div>
+      <div class="stat-label">High-Risk Unused Permissions</div><div class="stat-value" id="k-risk">-</div>
+      <div class="stat-foot">granted but never used</div></div></div>
+    <div class="card stat"><div class="stat-icon" data-i="clipboard"></div><div>
+      <div class="stat-label">Reports Waiting for You</div><div class="stat-value" id="k-waiting">-</div>
+      <div class="stat-foot"><a href="company-reports.html">Accept or reject &rarr;</a></div></div></div>
+  </div>
+
+  <div class="grid g-2-1 mt">
+    <div class="card">
+      <div class="card-head"><h2>Top 5 Identities to Fix</h2><span class="small muted" id="top-sub"></span></div>
+      <div id="top-table"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Risk Distribution</h2></div>
+      <div id="risk-donut"></div>
+      <div class="mt" style="border-top:1px solid var(--line-soft);padding-top:14px">
+        <dl class="kv" id="company-kv"></dl>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="../js/common/core.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/common/ui.js"></script>
+<script src="../js/common/governance.js"></script>
+<script src="../js/common/shell.js"></script>
+<script src="js/company-dashboard.js"></script>
+</body>
+</html>

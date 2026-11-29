@@ -28,6 +28,7 @@ public static class Policies
     public const string Architect = "Architect";
     public const string Executive = "Executive";
     public const string Modernization = "Modernization";     // Admin or Architect (enterprises, applications, twin)
+    public const string ModernizationRead = "ModernizationRead"; // + Executive: read the enterprise list (names on the approval pages)
     public const string Planning = "Planning";               // Architect or Executive (plans)
 
     public static readonly IReadOnlyDictionary<string, string[]> Roles = new Dictionary<string, string[]>
@@ -41,6 +42,7 @@ public static class Policies
         [Architect] = [RoleCodes.Architect],
         [Executive] = [RoleCodes.Executive],
         [Modernization] = [RoleCodes.Admin, RoleCodes.Architect],
+        [ModernizationRead] = [RoleCodes.Admin, RoleCodes.Architect, RoleCodes.Executive],
         [Planning] = [RoleCodes.Architect, RoleCodes.Executive],
     };
 }

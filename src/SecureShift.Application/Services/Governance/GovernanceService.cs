@@ -79,7 +79,8 @@ public sealed partial class GovernanceService(IDbContextFactory<SecureShiftDbCon
         return await db.Analyses.AsNoTracking().Include(a => a.Company).FirstOrDefaultAsync(a => a.AnalysisId == analysisId);
     }
 
-    public async Task<GovernanceDashboard> DashboardAsync()
+    /// <param name="trendCount">How many analyses of the company the score trend shows (6 on the console, 6 or 12 on the web page).</param>
+    public async Task<GovernanceDashboard> DashboardAsync(int trendCount = 6)
     {
         await using var db = await NewDbAsync();
         var latest = await db.Analyses.AsNoTracking().Include(a => a.Company).OrderByDescending(a => a.RunAt).ThenByDescending(a => a.AnalysisId).FirstOrDefaultAsync();
@@ -87,7 +88,7 @@ public sealed partial class GovernanceService(IDbContextFactory<SecureShiftDbCon
         var scores = await db.VwIdentityRisks.AsNoTracking().Where(v => v.AnalysisId == latest.AnalysisId).ToListAsync();
         var open = await db.Findings.CountAsync(f => f.AnalysisId == latest.AnalysisId && f.Status == "Open");
         var pending = await db.GeneratedRoles.CountAsync(r => r.AnalysisId == latest.AnalysisId && !r.IsReviewed);
-        var trend = await db.Analyses.AsNoTracking().Where(a => a.CompanyId == latest.CompanyId).OrderByDescending(a => a.RunAt).Take(6).ToListAsync();
+        var trend = await db.Analyses.AsNoTracking().Where(a => a.CompanyId == latest.CompanyId).OrderByDescending(a => a.RunAt).Take(Math.Clamp(trendCount, 1, 24)).ToListAsync();
         trend.Reverse();
         return new GovernanceDashboard(latest, open, pending,
             scores.Count(s => s.RiskScore >= 70), scores.Count(s => s.RiskScore is >= 40 and < 70), scores.Count(s => s.RiskScore < 40),

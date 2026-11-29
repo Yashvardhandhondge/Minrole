@@ -29,6 +29,11 @@
     <ProjectReference Include="..\SecureShift.Data\SecureShift.Data.csproj" />
   </ItemGroup>
 
+  <!-- The Governance sample input files (Northwind Traders, CareWell Hospitals, bad/) for the wizard's "Use sample" buttons -->
+  <ItemGroup>
+    <None Include="..\..\samples\governance\**\*.json" LinkBase="samples\governance" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
   <!-- appsettings.Local.json (real connection string / JWT key) is gitignored and optional -->
   <ItemGroup>
     <Content Update="appsettings.Local.json" CopyToPublishDirectory="PreserveNewest" CopyToOutputDirectory="PreserveNewest" />

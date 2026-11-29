@@ -97,3 +97,11 @@
 .pattern-row .btn { flex-shrink: 0; }
 /* Layout fix (v6): upload box buttons wrap on smaller screens */
 .upload .row-between, .upload .row { flex-wrap: wrap; gap: 6px; }
+
+/* web app: a failed check of the Analysis Wizard (the server's message is shown) */
+.check-row.fail { border-color: #fecaca; background: #fef2f2; }
+.check-row.fail .st { background: #b91c1c; border-color: #b91c1c; color: var(--white); }
+.check-row.fail .st .ic { width: 14px; height: 14px; }
+.check-row small { display: block; }
+.notif-item.unread { background: var(--bg); }
+.form-alert { margin-bottom: 12px; }

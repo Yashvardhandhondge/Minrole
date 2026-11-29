@@ -88,10 +88,11 @@ public sealed class AnalysesController(GovernanceService gov, AnalysisService an
     public async Task<AnalysisRow> Get(int id) => AnalysisRow.From(await gov.AnalysisAsync(id) ?? throw new UserFacingException("Analysis not found."));
 
     /// <summary>Governance dashboard: latest analysis, open findings, roles pending review, risk bands, top 5, score trend.</summary>
+    /// <param name="trend">Number of analyses in the score trend (6 or 12).</param>
     [HttpGet("dashboard")]
-    public async Task<GovernanceDashboardResponse> Dashboard()
+    public async Task<GovernanceDashboardResponse> Dashboard(int trend = 6)
     {
-        var d = await gov.DashboardAsync();
+        var d = await gov.DashboardAsync(trend);
         return new GovernanceDashboardResponse(d.Latest is null ? null : AnalysisRow.From(d.Latest), d.OpenFindings, d.PendingRoles, d.High, d.Medium, d.Low,
             d.Top5.Select(IdentityRow.From).ToList(), d.Trend.Select(t => new TrendPoint(t.Code, Fmt.Date(t.PeriodTo), t.AvgScore ?? 0)).ToList());
     }
@@ -135,6 +136,25 @@ public sealed class AnalysesController(GovernanceService gov, AnalysisService an
         {
             try { Directory.Delete(folder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
+    }
+
+    private static string SamplesFolder => Path.Combine(AppContext.BaseDirectory, "samples", "governance");
+
+    /// <summary>The sample input files that come with SecureShift (fictional companies): Northwind Traders, CareWell Hospitals, bad/ (error demo).</summary>
+    [HttpGet("samples")]
+    public IReadOnlyList<string> Samples() => !Directory.Exists(SamplesFolder) ? [] :
+        Directory.GetFiles(SamplesFolder, "*.json", SearchOption.AllDirectories)
+            .Select(f => Path.GetRelativePath(SamplesFolder, f).Replace('\\', '/')).OrderBy(f => f).ToList();
+
+    /// <summary>One sample file, e.g. carewell-hospitals/role-assignments.json (the page uploads it like a chosen file).</summary>
+    [HttpGet("samples/{**path}")]
+    public IActionResult Sample(string path)
+    {
+        var root = Path.GetFullPath(SamplesFolder) + Path.DirectorySeparatorChar;
+        var full = Path.GetFullPath(Path.Combine(root, path));
+        if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !full.EndsWith(".json", StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(full))
+            throw new UserFacingException("Sample file not found.");
+        return PhysicalFile(full, "application/json", Path.GetFileName(full));
     }
 
     private static async Task<string> SaveAsync(string folder, string sub, IFormFile? file, string title)
