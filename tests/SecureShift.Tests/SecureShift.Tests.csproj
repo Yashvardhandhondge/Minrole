@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.11" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="8.0.34" />
     <PackageReference Include="xunit" Version="2.5.3" />
@@ -25,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SecureShift.Console\SecureShift.Console.csproj" />
+    <ProjectReference Include="..\..\src\SecureShift.Api\SecureShift.Api.csproj" />
     <ProjectReference Include="..\..\src\SecureShift.Data\SecureShift.Data.csproj" />
   </ItemGroup>
 
