@@ -15,7 +15,9 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
     WebRootPath = WebRoot.Find(),
 });
 
-// Settings, later ones win: appsettings.json (placeholders) -> appsettings.Local.json (gitignored) -> environment variables
+// Settings, later ones win: appsettings.json (placeholders) -> appsettings.Local.json (gitignored) -> environment variables.
+// They are read next to the .exe too, so the app works from any current folder (CI, offline package, a shortcut).
+builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), optional: true, reloadOnChange: false);
 builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "appsettings.Local.json"), optional: true, reloadOnChange: false);
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables();
