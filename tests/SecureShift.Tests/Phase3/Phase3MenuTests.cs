@@ -57,7 +57,7 @@ public class Phase3MenuTests(FreshDatabase db) : IClassFixture<FreshDatabase>
             "8", "1", "50", "30", "30", "90 days", "3", "Yes",       // weights 110% -> refused
             "1", "60", "20", "20", "60 days", "5", "No", "0",        // valid -> saved
             "9", "A", "bad pattern!", "Microsoft.Sql/*/write", "0",  // invalid then valid pattern
-            "10", "G", "Fabrikam Logistics", "1", "n", "0",          // generate a report, preview it
+            "10", "G", "Fabrikam Logistics", "1", "0", "0",          // generate a report, preview it, back
             "2", "A", "Blue Yonder Retail", "0f1e2d3c-4b5a", "2", "0", // add a company
             "11", "y",                                               // notifications, mark all read
             .. Logout]);

@@ -21,8 +21,8 @@ Work fully alone, write every decision here.
 
 - [x] 1. Services moved Console -> SecureShift.Application (namespaces SecureShift.Application.Services[.Governance|.Modernization]),
         `services.AddSecureShiftApplication(configuration)`; console unchanged; 165/165 tests green locally
-- [ ] 2. Migration V002__company_reviewer.sql + scaffold workflow + generated classes + seed/verify/count updates
-- [ ] 3. Company Reviewer logic in services (company logins, send report, decide, company-scoped reads) + console menus + tests
+- [x] 2. Migration V002__company_reviewer.sql + scaffold workflow (run 46241073512) + generated classes + seed/verify/count updates (CI green)
+- [x] 3. Company Reviewer logic in services (company logins, send report, decide, company-scoped reads) + console menus + tests (177 tests, e2e phase7)
 - [ ] 4. SecureShift.Api (controllers, JWT, policies, ProblemDetails, Swagger, static files on :5080) + API integration tests
 - [ ] 5. Frontend: prototype copied to src/SecureShift.Api/wwwroot, js/api.js data layer, every page through the API,
         new Company Reviewer pages, Cloud Admin "Create company login" + "Send to company"
@@ -38,6 +38,23 @@ F1. Worktree + portable PostgreSQL instead of Docker (see above).
 F2. "Same folders": src/SecureShift.Application/Services/{.,Governance,Modernization}; ALL of the old Console/Services moved
     (also the db tooling: DbSettings, SqlScriptRunner, MigrationService, DatabaseInspector, SmokeService) - none of it uses Console.
     Files that use the entity `Application` put `using SecureShift.Data.Models.Generated;` INSIDE the namespace (CLAUDE.md gotcha).
+F3. V002 role id is FIXED (6): the CHECK "reviewers must have a CompanyId, others must not" is written as
+    (("RoleId" = 6) = ("CompanyId" IS NOT NULL)), because a CHECK cannot read dev."Roles". Ids 1-5 are the baseline roles.
+    If id 6 were taken on some DB the migration fails and rolls back completely (nothing half-done).
+F4. Extra report CHECKs besides the requested one: Sent/Accepted/Rejected need SentAt+SentBy; Accepted/Rejected need DecidedBy+DecidedAt.
+F5. Demo data in V002: reviewer Rohan Iyer (Northwind Traders, MustChangePassword = false) AND RPT-1110 already Sent to him
+    (+ 1 notification), so his first login shows a real report. Totals after V002: 572 rows (Roles 6, Users 26, Notifications 4), 49 FKs.
+F6. 01 and 02 stay the baseline (version 1, = what the faculty DB has). db setup = 01 + 02 + 04 + all migrations; db seed stays 02 only.
+    03 verify expects the NEWEST schema (49 FKs / 572 rows): before db migrate it says FAIL (fks=46, rows=569) - CI checks both.
+    CI now follows the faculty path: psql 01 + 02 -> db baseline -> db migrate (V002) -> verify -> tests.
+F7. A reviewer only sees reports with Status <> Draft (what was SENT). Draft reports, other companies and unknown ids all give
+    the same "Report not found." (no hint that the id exists). The company is always read from Users.CompanyId of the logged-in user.
+F8. Decision is final. "Re-send" after a rejection = a NEW report (next RPT number, latest analysis) sent at once; the rejected row
+    stays Rejected as history. Send refuses when the company has no ACTIVE company login. Accept comment optional (stored NULL when empty).
+F9. Notifications: on send -> every active reviewer of the company; on decision -> the Cloud Admin who sent it
+    ("Northwind Traders accepted RPT-1111" / "... rejected RPT-1111: <reason>").
+F10. Cloud Admin can also reset a company login's password and activate / deactivate it (same temp-password box, no email).
+    Company Reviewers are not in the Super Admin user list (that list is Modernization users only, decision 1).
 
 ## SPRINT 4 CONSOLE RUN (2026-11-22/23, finished)
 

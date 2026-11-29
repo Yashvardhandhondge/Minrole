@@ -55,6 +55,7 @@ public static class AppHost
         services.AddSingleton<AdminMenu>();
         services.AddSingleton<ArchitectMenu>();
         services.AddSingleton<ExecutiveMenu>();
+        services.AddSingleton<CompanyReviewerMenu>();
         services.AddSingleton<AppRunner>();
 
         services.AddSingleton<DbCommands>();

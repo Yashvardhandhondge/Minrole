@@ -100,14 +100,14 @@ public sealed class CloudAdminMenu(ConsoleUi ui, MenuRunner runner, ProfileMenu 
             page = p.Page;
             ui.Section($"Companies - {all.Count} companies analysed in this workspace");
             ui.WriteLine($"Search: {search ?? "(none)"} · Risk level: {risk ?? "All"}");
-            ui.Table(["#", "Company", "Identities", "Avg Score", "High-Risk Unused", "Last Analysis", "Risk Level"],
+            ui.Table(["#", "Company", "Identities", "Avg Score", "High-Risk Unused", "Last Analysis", "Risk Level", "Logins"],
                 p.Items.Select((c, i) =>
                 {
                     var l = LatestOf(c);
                     return (IReadOnlyList<string>)[(i + 1).ToString(), c.CompanyName, l is null ? "0" : (l.IdentityCount ?? 0).ToString(), l is null ? "0" : Fmt.Dec2(l.AvgScore ?? 0),
                         l is null ? "0" : (l.HighRiskCount ?? 0).ToString(), l is null ? "Not analysed" : Fmt.DateOf(l.RunAt),
-                        l is null ? "PENDING" : GovernanceScoring.RiskBand(l.AvgScore ?? 0)];
-                }).ToList(), 0, 2, 3, 4);
+                        l is null ? "PENDING" : GovernanceScoring.RiskBand(l.AvgScore ?? 0), Reviewers(c).ToString()];
+                }).ToList(), 0, 2, 3, 4, 7);
             ui.WriteLine(ListNav.Footer(p, "companies"));
             ui.WriteLine("Type a row number to open a company, or: A add company · S search · R risk filter · C clear · N next · P previous · 0 back");
             var answer = ui.Ask("Choose: ");
@@ -142,18 +142,100 @@ public sealed class CloudAdminMenu(ConsoleUi ui, MenuRunner runner, ProfileMenu 
             ("Identities", (l?.IdentityCount ?? 0).ToString()), ("Average Score", Fmt.Dec2(l?.AvgScore ?? 0)), ("High-Risk Unused", (l?.HighRiskCount ?? 0).ToString()),
             ("Last analysis", l is null ? "Not analysed" : $"{l.Code} on {Fmt.DateTime(l.RunAt)}"), ("Risk level", l is null ? "PENDING" : GovernanceScoring.RiskBand(l.AvgScore ?? 0)),
             ("Azure Tenant ID", c.TenantId ?? "-"), ("Subscriptions", c.Subscriptions.ToString()),
+            ("Company logins", $"{Reviewers(c)} Company Reviewer(s)"),
         ]);
         ui.WriteLine("  1. Run New Analysis");
         ui.WriteLine("  2. View Identities");
+        ui.WriteLine("  3. Company logins (create a login for a person of this company)");
         ui.WriteLine("  0. Back");
         switch (ui.Ask("Choose: "))
         {
             case "1": await WizardAsync(me, companyId); break;
+            case "3": await CompanyLoginsAsync(session, me, companyId); break;
             case "2":
                 if (l is null) throw new UserFacingException($"{c.CompanyName} has no analysis yet. Run the Analysis Wizard first.");
                 await IdentitiesAsync(session, me, l.AnalysisId);
                 break;
         }
+    }
+
+    private static int Reviewers(Company c) => c.Users.Count(u => u.Status == "Active");
+
+    /// <summary>Companies > company > Company logins: the Company Reviewers of that company (V002).</summary>
+    private async Task CompanyLoginsAsync(Session session, User me, int companyId)
+    {
+        while (true)
+        {
+            var c = await gov.CompanyAsync(companyId) ?? throw new UserFacingException("Company not found.");
+            var logins = await gov.CompanyLoginsAsync(companyId);
+            ui.Section($"Company logins - {c.CompanyName}");
+            ui.WriteLine($"A Company Reviewer is a person of {c.CompanyName} who logs in, reads the reports we send and accepts or rejects them.");
+            if (logins.Count == 0) ui.WriteLine("No company login yet. Create one before you send a report to this company.");
+            else
+                ui.Table(["#", "User ID", "Name", "Email (login)", "Phone", "Status", "Last login"],
+                    logins.Select((u, i) => (IReadOnlyList<string>)[(i + 1).ToString(), u.Code ?? "", u.FullName, u.Email, u.Phone ?? "-", u.Status,
+                        u.LastLoginAt is null ? (u.MustChangePassword ? "never (temporary password)" : "never") : Fmt.DateTime(u.LastLoginAt)]).ToList(), 0);
+            ui.WriteLine("Type a row number to reset the password or activate / deactivate, or: A create company login · 0 back");
+            var answer = ui.Ask("Choose: ");
+            if (answer == "0") return;
+            if (answer.Equals("A", StringComparison.OrdinalIgnoreCase))
+            {
+                await runner.SafeRunAsync(async () =>
+                {
+                    ui.Section($"Create company login - {c.CompanyName}");
+                    ui.WriteLine("Type 'cancel' at any question to go back. The person gets the Company Reviewer role for this company only.");
+                    var name = ui.AskValid("Full Name", Validation.Name);
+                    var email = ui.AskValid("Email", Validation.Email);
+                    var phone = ui.AskValid("Phone Number", Validation.Phone);
+                    var (created, temp) = await gov.CreateCompanyLoginAsync(companyId, name, email, phone, me.UserId);
+                    ui.Ok($"{created.FullName} created as {created.Code} (Company Reviewer, {c.CompanyName}).");
+                    LoginDetailsBox("Company Login Created", created, c.CompanyName, temp);
+                });
+                continue;
+            }
+            var row = ListNav.RowIndex(answer, logins.Count);
+            if (row < 0)
+            {
+                ui.Error("Unknown choice. Type a row number, A or 0.");
+                continue;
+            }
+            var u = logins[row];
+            ui.WriteLine($"  1. Reset password of {u.FullName}");
+            ui.WriteLine($"  2. {(u.Status == "Active" ? "Deactivate" : "Activate")} {u.FullName}");
+            ui.WriteLine("  0. Back");
+            switch (ui.Ask("Choose: "))
+            {
+                case "1":
+                    await runner.SafeRunAsync(async () =>
+                    {
+                        var (user, temp) = await gov.ResetCompanyLoginPasswordAsync(u.UserId, me.UserId);
+                        LoginDetailsBox("Password Reset", user, c.CompanyName, temp);
+                    });
+                    break;
+                case "2":
+                    await runner.SafeRunAsync(async () =>
+                    {
+                        await gov.SetCompanyLoginStatusAsync(u.UserId, u.Status != "Active", me.UserId);
+                        ui.Ok($"{u.FullName} is now {(u.Status == "Active" ? "Inactive" : "Active")}.");
+                    });
+                    break;
+            }
+            if (session.Ended) return;
+        }
+    }
+
+    /// <summary>The login details, shown ONCE: the Cloud Admin shares them with the company person directly (no email).</summary>
+    private void LoginDetailsBox(string title, User u, string company, string tempPassword)
+    {
+        ui.Box(title, [
+            $"Name               : {u.FullName}",
+            $"Role               : Company Reviewer ({company})",
+            $"Email (login)      : {u.Email}",
+            $"Temporary password : {tempPassword}",
+            "",
+            "Share these details with the person yourself. No email is sent.",
+            "The password is shown only once. It must be changed at the first login.",
+        ]);
     }
 
     private async Task AddCompanyAsync(User me)
@@ -632,10 +714,11 @@ public sealed class CloudAdminMenu(ConsoleUi ui, MenuRunner runner, ProfileMenu 
         {
             var reports = await gov.ReportsAsync();
             ui.Section("Reports");
-            ui.Table(["#", "Report ID", "Company", "Date", "Identities", "Avg Score", "High-Risk"],
+            ui.Table(["#", "Report ID", "Company", "Date", "Identities", "Avg Score", "High-Risk", "Status"],
                 reports.Select((r, i) => (IReadOnlyList<string>)[(i + 1).ToString(), r.Code, r.Analysis.Company.CompanyName, Fmt.DateOf(r.GeneratedAt),
-                    r.IdentityCount.ToString(), Fmt.Dec2(r.AvgScore), r.HighRiskCount.ToString()]).ToList(), 0, 4, 5, 6);
-            ui.WriteLine("Type a row number to preview a report, or: G generate new report · 0 back");
+                    r.IdentityCount.ToString(), Fmt.Dec2(r.AvgScore), r.HighRiskCount.ToString(), r.Status]).ToList(), 0, 4, 5, 6);
+            ui.WriteLine("Status: Draft = not sent yet · Sent = waiting for the company · Accepted / Rejected = the company's final decision");
+            ui.WriteLine("Type a row number to preview a report (send / re-send it), or: G generate new report · 0 back");
             var answer = ui.Ask("Choose: ");
             if (answer == "0") return;
             var row = ListNav.RowIndex(answer, reports.Count);
@@ -650,12 +733,12 @@ public sealed class CloudAdminMenu(ConsoleUi ui, MenuRunner runner, ProfileMenu 
                     ui.Ok($"{rep.Code} generated for {name}");
                 });
             }
-            else if (row >= 0) await runner.SafeRunAsync(() => ReportPreviewAsync(reports[row]));
+            else if (row >= 0) await runner.SafeRunAsync(() => ReportPreviewAsync(me, reports[row]));
             else ui.Error("Unknown choice. Type a row number, G or 0.");
         }
     }
 
-    private async Task ReportPreviewAsync(Report r)
+    private async Task ReportPreviewAsync(User me, Report r)
     {
         var (fix, high, medium, low) = await gov.ReportDetailAsync(r.AnalysisId);
         ui.Section($"Report Preview - {r.Code}");
@@ -666,8 +749,33 @@ public sealed class CloudAdminMenu(ConsoleUi ui, MenuRunner runner, ProfileMenu 
         ui.WriteLine("Score by risk band:");
         var max = Math.Max(high, Math.Max(medium, low));
         ui.Table(["Band", "Identities", ""], [["High (70-100)", high.ToString(), ConsoleUi.Bar(high, max)], ["Medium (40-69)", medium.ToString(), ConsoleUi.Bar(medium, max)], ["Low (0-39)", low.ToString(), ConsoleUi.Bar(low, max)]], 1);
-        if (ui.AskYesNo("Save the full report as an HTML file (open it in a browser to print)?"))
-            ui.Ok("Saved " + await GovernanceService.SaveExportAsync(null, r.Code + ".html", await gov.ReportHtmlAsync(r)));
+        ui.KeyValues([
+            ("Status", r.Status),
+            ("Sent", r.SentAt is null ? "not sent yet" : $"{Fmt.DateTime(r.SentAt)} by {r.SentByNavigation?.FullName ?? "-"}"),
+            ("Company decision", r.DecidedAt is null ? "-" : $"{r.Status} by {r.DecidedByNavigation?.FullName ?? "-"} on {Fmt.DateTime(r.DecidedAt)}"),
+            ("Company comment", r.DecisionComment ?? "-"),
+        ]);
+        var company = r.Analysis.Company.CompanyName;
+        if (r.Status == ReportStatus.Draft) ui.WriteLine($"  1. Send to {company} (its Company Reviewers get a notification)");
+        if (r.Status == ReportStatus.Rejected) ui.WriteLine($"  1. Re-send to {company} (a NEW report from the latest analysis; {r.Code} stays rejected)");
+        ui.WriteLine("  2. Save the full report as an HTML file (open it in a browser to print)");
+        ui.WriteLine("  0. Back");
+        switch (ui.Ask("Choose: "))
+        {
+            case "1" when r.Status == ReportStatus.Draft:
+                if (!ui.AskYesNo($"Send {r.Code} to {company}?")) { ui.Info("Not sent."); return; }
+                var sent = await gov.SendReportAsync(r.ReportId, me.UserId);
+                ui.Ok($"{sent.Code} sent to {company}. Status: {sent.Status}.");
+                break;
+            case "1" when r.Status == ReportStatus.Rejected:
+                if (!ui.AskYesNo($"Make a new report from the latest analysis of {company} and send it?")) { ui.Info("Not sent."); return; }
+                var again = await gov.ResendReportAsync(r.ReportId, me.UserId);
+                ui.Ok($"{again.Code} sent to {company} (replaces {r.Code}). Status: {again.Status}.");
+                break;
+            case "2":
+                ui.Ok("Saved " + await GovernanceService.SaveExportAsync(null, r.Code + ".html", await gov.ReportHtmlAsync(r)));
+                break;
+        }
     }
 
     /* ------------------------------------------------------------------ notifications */

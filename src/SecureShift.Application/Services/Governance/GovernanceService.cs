@@ -17,7 +17,7 @@ public sealed record GovernanceDashboard(Analysis? Latest, int OpenFindings, int
 /// Cloud Admin screens except the analysis run: companies, identities, findings, generated roles,
 /// rule settings, high-risk patterns, reports, notifications (governance/js/*.js).
 /// </summary>
-public sealed partial class GovernanceService(IDbContextFactory<SecureShiftDbContext> factory, TimeProvider clock) : ServiceBase(factory, clock)
+public sealed partial class GovernanceService(IDbContextFactory<SecureShiftDbContext> factory, TimeProvider clock, PasswordService passwords) : ServiceBase(factory, clock)
 {
     public static readonly string[] Categories = ["Delete", "Network", "Key Vault", "Role Assignment"];
     public static readonly string[] IdentityTypes = ["User", "Service Principal", "Managed Identity"];
@@ -30,8 +30,11 @@ public sealed partial class GovernanceService(IDbContextFactory<SecureShiftDbCon
     public async Task<List<Company>> CompaniesAsync()
     {
         await using var db = await NewDbAsync();
-        return await db.Companies.AsNoTracking().Include(c => c.Analyses).OrderBy(c => c.CompanyId).ToListAsync();
+        return await db.Companies.AsNoTracking().Include(c => c.Analyses).Include(c => c.Users)
+            .AsSplitQuery().OrderBy(c => c.CompanyId).ToListAsync();
     }
+
+    public async Task<Company?> CompanyAsync(int companyId) => (await CompaniesAsync()).FirstOrDefault(c => c.CompanyId == companyId);
 
     /// <summary>The latest analysis of a company (newest RunAt), or null = "Not analysed".</summary>
     public static Analysis? LatestOf(Company c) => c.Analyses.OrderByDescending(a => a.RunAt).ThenByDescending(a => a.AnalysisId).FirstOrDefault();
@@ -332,8 +335,11 @@ public sealed partial class GovernanceService(IDbContextFactory<SecureShiftDbCon
     {
         await using var db = await NewDbAsync();
         return await db.Reports.AsNoTracking().Include(r => r.Analysis).ThenInclude(a => a.Company).Include(r => r.GeneratedByNavigation)
+            .Include(r => r.SentByNavigation).Include(r => r.DecidedByNavigation)
             .OrderByDescending(r => r.GeneratedAt).ThenByDescending(r => r.ReportId).ToListAsync();
     }
+
+    public async Task<Report?> ReportAsync(int reportId) => (await ReportsAsync()).FirstOrDefault(r => r.ReportId == reportId);
 
     /// <summary>reports.js "Generate New Report": uses the latest analysis of the company; RPT-(highest number + 1).</summary>
     public async Task<Report> GenerateReportAsync(int companyId, int actorId)
@@ -343,19 +349,185 @@ public sealed partial class GovernanceService(IDbContextFactory<SecureShiftDbCon
         var company = await db.Companies.FirstOrDefaultAsync(c => c.CompanyId == companyId) ?? throw new UserFacingException("Company not found.");
         var latest = await db.Analyses.Where(a => a.CompanyId == companyId).OrderByDescending(a => a.RunAt).ThenByDescending(a => a.AnalysisId).FirstOrDefaultAsync()
                      ?? throw new UserFacingException($"{company.CompanyName} has no analysis yet. Run the Analysis Wizard first.");
-        var numbers = (await db.Reports.Select(r => r.Code).ToListAsync())
-            .Select(c => int.TryParse(Regex.Replace(c, "[^0-9]", ""), out var n) ? n : 0).DefaultIfEmpty(1110);
-        var report = new Report
-        {
-            Code = "RPT-" + (numbers.Max() + 1), AnalysisId = latest.AnalysisId, IdentityCount = latest.IdentityCount ?? 0,
-            AvgScore = latest.AvgScore ?? 0, HighRiskCount = latest.HighRiskCount ?? 0, GeneratedBy = actorId, GeneratedAt = UtcNow,
-        };
-        db.Reports.Add(report);
+        var report = await NewReportAsync(db, latest, actorId);
         Audit.Add(db, actorId, "Report Generated", report.Code, $"{company.CompanyName} · {latest.Code}", UtcNow);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return report;
     }
+
+    /// <summary>A new Draft report from an analysis: RPT-(highest number + 1) like reports.js.</summary>
+    private static async Task<Report> NewReportAsync(SecureShiftDbContext db, Analysis analysis, int actorId, DateTime now)
+    {
+        var numbers = (await db.Reports.Select(r => r.Code).ToListAsync())
+            .Select(c => int.TryParse(Regex.Replace(c, "[^0-9]", ""), out var n) ? n : 0).DefaultIfEmpty(1110);
+        var report = new Report
+        {
+            Code = "RPT-" + (numbers.Max() + 1), AnalysisId = analysis.AnalysisId, IdentityCount = analysis.IdentityCount ?? 0,
+            AvgScore = analysis.AvgScore ?? 0, HighRiskCount = analysis.HighRiskCount ?? 0, GeneratedBy = actorId, GeneratedAt = now,
+            Status = ReportStatus.Draft,
+        };
+        db.Reports.Add(report);
+        return report;
+    }
+
+    private Task<Report> NewReportAsync(SecureShiftDbContext db, Analysis analysis, int actorId) => NewReportAsync(db, analysis, actorId, UtcNow);
+
+    /// <summary>
+    /// "Send to company": Draft -> Sent. Every ACTIVE Company Reviewer of that company gets a notification.
+    /// The row is locked (SELECT ... FOR UPDATE) so two Cloud Admins cannot send it at the same time.
+    /// </summary>
+    public async Task<Report> SendReportAsync(int reportId, int actorId)
+    {
+        await using (var db = await NewDbAsync())
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            var report = await LockReportAsync(db, reportId);
+            if (report.Status != ReportStatus.Draft)
+                throw new UserFacingException($"{report.Code} is already {report.Status.ToLowerInvariant()}. Only a Draft report can be sent.");
+            var analysis = await db.Analyses.Include(a => a.Company).SingleAsync(a => a.AnalysisId == report.AnalysisId);
+            var reviewers = await ActiveReviewersAsync(db, analysis.CompanyId);
+            if (reviewers.Count == 0)
+                throw new UserFacingException($"{analysis.Company.CompanyName} has no active company login yet. Create one first (Companies > {analysis.Company.CompanyName} > Create company login).");
+
+            var now = UtcNow;
+            report.Status = ReportStatus.Sent;
+            report.SentAt = now;
+            report.SentBy = actorId;
+            foreach (var r in reviewers)
+                db.Notifications.Add(new Notification { UserId = r.UserId, Message = $"Report {report.Code} for {analysis.Company.CompanyName} is ready for your review", IsRead = false, CreatedAt = now });
+            Audit.Add(db, actorId, "Report Sent", report.Code, $"{analysis.Company.CompanyName} · {reviewers.Count} company reviewer(s) notified", now);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        return (await ReportAsync(reportId))!;
+    }
+
+    /// <summary>
+    /// "Re-send" after a rejection: the rejected report stays as it is (the decision is final and kept as history);
+    /// a NEW report is made from the company's latest analysis and sent at once (Generate + Send in one transaction).
+    /// </summary>
+    public async Task<Report> ResendReportAsync(int rejectedReportId, int actorId)
+    {
+        int newId;
+        await using (var db = await NewDbAsync())
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            var old = await LockReportAsync(db, rejectedReportId);
+            if (old.Status != ReportStatus.Rejected)
+                throw new UserFacingException($"{old.Code} is {old.Status.ToLowerInvariant()}. Only a rejected report can be re-sent.");
+            var companyId = await db.Analyses.Where(a => a.AnalysisId == old.AnalysisId).Select(a => a.CompanyId).SingleAsync();
+            var company = await db.Companies.SingleAsync(c => c.CompanyId == companyId);
+            var latest = await db.Analyses.Where(a => a.CompanyId == companyId).OrderByDescending(a => a.RunAt).ThenByDescending(a => a.AnalysisId).FirstAsync();
+            var reviewers = await ActiveReviewersAsync(db, companyId);
+            if (reviewers.Count == 0)
+                throw new UserFacingException($"{company.CompanyName} has no active company login. Create or activate one first.");
+
+            var now = UtcNow;
+            var report = await NewReportAsync(db, latest, actorId, now);
+            report.Status = ReportStatus.Sent;
+            report.SentAt = now;
+            report.SentBy = actorId;
+            foreach (var r in reviewers)
+                db.Notifications.Add(new Notification { UserId = r.UserId, Message = $"Report {report.Code} for {company.CompanyName} is ready for your review (replaces {old.Code})", IsRead = false, CreatedAt = now });
+            Audit.Add(db, actorId, "Report Re-sent", report.Code, $"{company.CompanyName} · {latest.Code} · replaces {old.Code} (rejected)", now);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            newId = report.ReportId;
+        }
+        return (await ReportAsync(newId))!;
+    }
+
+    /// <summary>SELECT ... FOR UPDATE: the report row stays locked until the transaction ends.</summary>
+    internal static async Task<Report> LockReportAsync(SecureShiftDbContext db, int reportId) =>
+        await db.Reports.FromSqlInterpolated($"SELECT * FROM dev.\"Reports\" WHERE \"ReportId\" = {reportId} FOR UPDATE").SingleOrDefaultAsync()
+        ?? throw new UserFacingException("Report not found.");
+
+    private static Task<List<User>> ActiveReviewersAsync(SecureShiftDbContext db, int companyId) =>
+        db.Users.Where(u => u.CompanyId == companyId && u.Status == "Active" && u.Role.RoleCode == RoleCodes.CompanyReviewer).ToListAsync();
+
+    /* ------------------------------------------------------------------ company logins (Company Reviewers) */
+
+    /// <summary>The Company Reviewer accounts of one customer company (Companies > company > Company logins).</summary>
+    public async Task<List<User>> CompanyLoginsAsync(int companyId)
+    {
+        await using var db = await NewDbAsync();
+        return await db.Users.AsNoTracking().Include(u => u.Role)
+            .Where(u => u.CompanyId == companyId && u.Role.RoleCode == RoleCodes.CompanyReviewer).OrderBy(u => u.UserId).ToListAsync();
+    }
+
+    /// <summary>
+    /// "Create company login": a Company Reviewer for this company, with the same name / email / phone rules as
+    /// Add User. The temporary password (Temp@NNNNx) is shown on screen once - no email is sent - and must be
+    /// changed at the first login (MustChangePassword = true).
+    /// </summary>
+    public async Task<(User User, string TemporaryPassword)> CreateCompanyLoginAsync(int companyId, string fullName, string email, string phone, int actorId)
+    {
+        fullName = fullName.Trim();
+        email = email.Trim();
+        phone = phone.Trim();
+        Validation.ThrowIfAny(
+            ("Name", Validation.Name(fullName)),
+            ("Email", Validation.Email(email)),
+            ("Phone", Validation.Phone(phone)));
+
+        await using var db = await NewDbAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var company = await db.Companies.FirstOrDefaultAsync(c => c.CompanyId == companyId) ?? throw new UserFacingException("Company not found.");
+        var lower = email.ToLower();
+        if (await db.Users.AnyAsync(u => u.Email.ToLower() == lower)) throw new UserFacingException($"Email: {UserAdminService.EmailExistsMessage}");
+        var role = await db.Roles.SingleAsync(r => r.RoleCode == RoleCodes.CompanyReviewer);
+
+        var temp = PasswordService.NewTemporaryPassword();
+        var now = UtcNow;
+        var user = new User
+        {
+            FullName = fullName, Email = email, Phone = phone, RoleId = role.RoleId, CompanyId = company.CompanyId,
+            Status = "Active", MustChangePassword = true, CreatedAt = now, CreatedBy = actorId, PasswordHash = "",
+        };
+        user.PasswordHash = passwords.Hash(user, temp);
+        db.Users.Add(user);
+        Audit.Add(db, actorId, "Company Login Created", fullName, $"Company Reviewer · {company.CompanyName}", now);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        user.Role = role;
+        user.Company = company;
+        return (user, temp);
+    }
+
+    /// <summary>A new temporary password for a Company Reviewer (shown once on screen, no email).</summary>
+    public async Task<(User User, string TemporaryPassword)> ResetCompanyLoginPasswordAsync(int userId, int actorId)
+    {
+        await using var db = await NewDbAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var user = await CompanyLoginAsync(db, userId);
+        var temp = PasswordService.NewTemporaryPassword();
+        user.PasswordHash = passwords.Hash(user, temp);
+        user.MustChangePassword = true;
+        Audit.Add(db, actorId, "Password Reset", user.FullName, $"Company Reviewer · {user.Company!.CompanyName} · temporary password given manually", UtcNow);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+        return (user, temp);
+    }
+
+    /// <summary>Activate / deactivate a Company Reviewer (an inactive reviewer cannot log in and gets no new reports).</summary>
+    public async Task SetCompanyLoginStatusAsync(int userId, bool active, int actorId)
+    {
+        await using var db = await NewDbAsync();
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var user = await CompanyLoginAsync(db, userId);
+        var newStatus = active ? "Active" : "Inactive";
+        if (user.Status == newStatus) throw new UserFacingException($"{user.FullName} is already {newStatus}.");
+        user.Status = newStatus;
+        Audit.Add(db, actorId, active ? "Account Activated" : "Account Deactivated", user.FullName, $"Company Reviewer · {user.Company!.CompanyName}", UtcNow);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+    }
+
+    private static async Task<User> CompanyLoginAsync(SecureShiftDbContext db, int userId) =>
+        await db.Users.Include(u => u.Company).Include(u => u.Role)
+            .FirstOrDefaultAsync(u => u.UserId == userId && u.Role.RoleCode == RoleCodes.CompanyReviewer)
+        ?? throw new UserFacingException("Company login not found.");
 
     /// <summary>"Fix First" (top 3) and the risk bands of the report's analysis, from the real scores.</summary>
     public async Task<(List<VwIdentityRisk> FixFirst, int High, int Medium, int Low)> ReportDetailAsync(int analysisId)

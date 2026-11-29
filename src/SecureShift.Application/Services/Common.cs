@@ -11,6 +11,8 @@ public static class RoleCodes
     public const string Admin = "admin";
     public const string Architect = "architect";
     public const string Executive = "executive";
+    /// <summary>A person FROM a customer company (migration V002): sees only that company's reports and accepts / rejects them.</summary>
+    public const string CompanyReviewer = "companyreviewer";
 
     public const string ProductGovernance = "Governance";
     public const string ProductModernization = "Modernization";

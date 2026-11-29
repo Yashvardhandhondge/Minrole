@@ -37,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AuditLogService>();
         services.AddSingleton<GovernanceService>();
         services.AddSingleton<AnalysisService>();
+        services.AddSingleton<CompanyPortalService>();
         services.AddSingleton<ModernizationService>();
         services.AddSingleton<PlanningService>();
         return services;
