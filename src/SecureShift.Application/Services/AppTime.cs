@@ -1,4 +1,4 @@
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>
 /// The time zone of the app ("App:TimeZone" in appsettings.json, default Asia/Kolkata = India).

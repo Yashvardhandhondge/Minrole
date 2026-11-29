@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>Thrown by services when a business rule says no. The menu shows the message as [ERROR] and nothing is saved.</summary>
 public sealed class UserFacingException(string message) : Exception(message);

@@ -1,9 +1,12 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    SecureShift.Application: placeholder (kept in the solution on purpose).
-    Later the Services/ code from SecureShift.Console can move here unchanged,
-    so that a web front end could reuse it. Empty for now.
+    SecureShift.Application: ALL the business logic (formulas, validations, status rules, every database read/write).
+      Services/               login, users, audit logs, db tooling (setup / migrate / status)
+      Services/Governance/    Cloud Admin + Company Reviewer (analysis, scores, findings, roles, reports)
+      Services/Modernization/ Admin, Architect, Executive (EMDT)
+    Used by BOTH front ends: SecureShift.Console (menus) and SecureShift.Api (Web API + web pages).
+    Rule: no Console.* calls and no HTTP code in here. Register everything with services.AddSecureShiftApplication(...).
   -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -11,6 +14,12 @@
     <Nullable>enable</Nullable>
     <RootNamespace>SecureShift.Application</RootNamespace>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="8.0.34" />
+  </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\SecureShift.Data\SecureShift.Data.csproj" />

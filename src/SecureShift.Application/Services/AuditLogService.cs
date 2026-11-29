@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
 using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>Filters of the Audit Logs page: action, performed by, date range (dates in the app time zone, both included), search text.</summary>
 public sealed record AuditFilter(string? Action = null, int? UserId = null, DateOnly? From = null, DateOnly? To = null, string? Search = null);

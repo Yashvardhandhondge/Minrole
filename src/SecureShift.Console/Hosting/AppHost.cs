@@ -1,11 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using SecureShift.Application;
 using SecureShift.ConsoleApp.Menus;
-using SecureShift.ConsoleApp.Services;
-using SecureShift.Data.Context.Generated;
 
 namespace SecureShift.ConsoleApp.Hosting;
 
@@ -40,34 +38,12 @@ public static class AppHost
 
     public static IServiceCollection AddSecureShift(IServiceCollection services, IConfiguration configuration)
     {
-        // all times on screen and every date-only column use this zone (India by default)
-        AppTime.Configure(configuration["App:TimeZone"]);
-        services.AddSingleton(new DbSettings(configuration.GetConnectionString(DbSettings.ConnectionStringName)));
-        services.AddSingleton(SqlScriptFiles.Default());
-        services.AddSingleton<SqlScriptRunner>();
-        services.AddSingleton<DatabaseInspector>();
-        services.AddSingleton<MigrationService>();
-
-        // EF Core: every screen/action asks the factory for a NEW DbContext (fresh data, no stale cache).
-        // The options (and so the connection string check) are only built when a DB command needs them.
-        services.AddDbContextFactory<SecureShiftDbContext>((sp, options) =>
-            options.UseNpgsql(sp.GetRequiredService<DbSettings>().GetConnectionString()));
-        services.AddSingleton<SmokeService>();
-        services.AddSingleton(TimeProvider.System);
+        // All the business logic (SecureShift.Application): settings, DbContext factory, services.
+        services.AddSecureShiftApplication(configuration);
 
         // All terminal input/output goes through IConsoleIO (tests replace it with scripted input).
         services.TryAddSingleton<IConsoleIO, SystemConsoleIO>();
         services.AddSingleton<ConsoleUi>();
-
-        // Services: the logic, no Console calls (could move to SecureShift.Application later).
-        services.AddSingleton<PasswordService>();
-        services.AddSingleton<AuthService>();
-        services.AddSingleton<UserAdminService>();
-        services.AddSingleton<AuditLogService>();
-        services.AddSingleton<Services.Governance.GovernanceService>();
-        services.AddSingleton<Services.Governance.AnalysisService>();
-        services.AddSingleton<Services.Modernization.ModernizationService>();
-        services.AddSingleton<Services.Modernization.PlanningService>();
 
         // Menus
         services.AddSingleton<MenuRunner>();

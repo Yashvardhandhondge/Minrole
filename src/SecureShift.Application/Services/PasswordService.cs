@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 public enum PasswordCheck
 {

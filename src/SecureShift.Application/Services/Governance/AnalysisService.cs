@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
 using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services.Governance;
+namespace SecureShift.Application.Services.Governance;
 
 /// <summary>
 /// Step 3 "Run" of the Analysis Wizard: scores every identity of the 3 files and saves the whole result

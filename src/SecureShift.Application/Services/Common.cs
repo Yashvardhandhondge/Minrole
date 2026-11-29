@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>Role codes (dev."Roles"."RoleCode") and the role names shown on screen.</summary>
 public static class RoleCodes

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>One line of the smoke test: what EF Core counted vs. the fresh seed.</summary>
 public sealed record SmokeCount(string Name, int Actual, int Expected)

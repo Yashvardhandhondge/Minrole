@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>Thrown when the connection string is missing or still has the placeholders.</summary>
 public sealed class DbConfigurationException(string message) : Exception(message);

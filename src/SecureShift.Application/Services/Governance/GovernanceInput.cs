@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace SecureShift.ConsoleApp.Services.Governance;
+namespace SecureShift.Application.Services.Governance;
 
 // The 3 input files of the Analysis Wizard (governance/js/analysis.js), read with System.Text.Json.
 // These records describe the FILE format (they are not copies of database entities).

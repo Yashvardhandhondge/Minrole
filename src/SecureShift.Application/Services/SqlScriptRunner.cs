@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>A SQL script failed. The message says which file, which line and why.</summary>
 public sealed class SqlScriptException(string message, Exception inner) : Exception(message, inner);

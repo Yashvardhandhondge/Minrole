@@ -1,5 +1,5 @@
 using System.Globalization;
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 
 namespace SecureShift.ConsoleApp.Menus;
 

@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SecureShift.ConsoleApp.Services;
-using SecureShift.ConsoleApp.Services.Governance;
-using SecureShift.ConsoleApp.Services.Modernization;
+using SecureShift.Application.Services;
+using SecureShift.Application.Services.Governance;
+using SecureShift.Application.Services.Modernization;
 
 namespace SecureShift.Tests.Phase6;
 

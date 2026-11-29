@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
 using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>Filters of the Super Admin user list (search text, role name, status). Not an entity.</summary>
 public sealed record UserFilter(string? Search = null, string? RoleName = null, string? Status = null);

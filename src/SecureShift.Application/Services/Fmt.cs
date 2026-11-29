@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>Formatting used on every screen, written to look like the prototype (dates MM/DD/YYYY, Indian digit grouping, ₹ lakh).</summary>
 public static class Fmt

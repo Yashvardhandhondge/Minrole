@@ -1,6 +1,7 @@
-using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services.Modernization;
+namespace SecureShift.Application.Services.Modernization;
+
+using SecureShift.Data.Models.Generated;   // inside the namespace: "Application" = the entity, not the namespace SecureShift.Application
 
 /// <summary>One line of the EMSI breakdown (emdt-calc.js C.emsi rows).</summary>
 public sealed record EmsiRow(string Label, string Input, double Score, double Weight, double Weighted);

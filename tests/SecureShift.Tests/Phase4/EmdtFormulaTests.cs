@@ -1,9 +1,10 @@
 using System.Text.Json;
-using SecureShift.ConsoleApp.Services;
-using SecureShift.ConsoleApp.Services.Modernization;
-using SecureShift.Data.Models.Generated;
+using SecureShift.Application.Services;
+using SecureShift.Application.Services.Modernization;
 
 namespace SecureShift.Tests.Phase4;
+
+using SecureShift.Data.Models.Generated;   // inside the namespace: "Application" = the entity, not the namespace SecureShift.Application
 
 /// <summary>
 /// emdt-calc.js formulas: the C# port gives exactly the numbers the prototype JavaScript calculates

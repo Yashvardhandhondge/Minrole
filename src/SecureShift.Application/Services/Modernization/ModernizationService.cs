@@ -1,9 +1,10 @@
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
-using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services.Modernization;
+namespace SecureShift.Application.Services.Modernization;
+
+using SecureShift.Data.Models.Generated;   // inside the namespace: "Application" = the entity, not the namespace SecureShift.Application
 
 /// <summary>The classification answers of the form (classification.js) before they are saved. Not an entity: raw typed text.</summary>
 public sealed record ClassificationForm(string TotalApps, string Deps, string Apis, string Loc, string Dbs, string StorageGb, string Envs, string Cloud,

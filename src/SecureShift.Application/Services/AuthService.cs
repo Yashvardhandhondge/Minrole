@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
 using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>
 /// Who is logged in. Only the user id, the role code at login time and the login time are kept:

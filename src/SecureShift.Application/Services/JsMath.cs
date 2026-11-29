@@ -1,4 +1,4 @@
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>
 /// JavaScript number helpers, so the C# formulas give exactly the numbers the prototype gives.

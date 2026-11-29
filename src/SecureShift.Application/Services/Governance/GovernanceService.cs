@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
 using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services.Governance;
+namespace SecureShift.Application.Services.Governance;
 
 /// <summary>Numbers of the Governance dashboard (governance/js/dashboard.js). Not an entity.</summary>
 public sealed record GovernanceDashboard(Analysis? Latest, int OpenFindings, int PendingRoles, int High, int Medium, int Low,

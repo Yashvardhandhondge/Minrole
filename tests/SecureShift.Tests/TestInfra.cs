@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SecureShift.ConsoleApp.Hosting;
 using SecureShift.ConsoleApp.Menus;
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 using SecureShift.Data.Context.Generated;
 
 namespace SecureShift.Tests;

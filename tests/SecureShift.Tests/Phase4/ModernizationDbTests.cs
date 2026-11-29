@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using SecureShift.ConsoleApp.Services;
-using SecureShift.ConsoleApp.Services.Modernization;
-using SecureShift.Data.Models.Generated;
+using SecureShift.Application.Services;
+using SecureShift.Application.Services.Modernization;
 using SecureShift.Data.Context.Generated;
 
 namespace SecureShift.Tests.Phase4;
+
+using SecureShift.Data.Models.Generated;   // inside the namespace: "Application" = the entity, not the namespace SecureShift.Application
 
 /// <summary>The SEEDED applications + links give the prototype's assessment and dependency numbers (read-only, shared seeded DB).</summary>
 [Collection(DatabaseCollection.Name)]

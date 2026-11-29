@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using SecureShift.Data.Context.Generated;
-using SecureShift.Data.Models.Generated;
 
-namespace SecureShift.ConsoleApp.Services.Modernization;
+namespace SecureShift.Application.Services.Modernization;
+
+using SecureShift.Data.Models.Generated;   // inside the namespace: "Application" = the entity, not the namespace SecureShift.Application
 
 /// <summary>
 /// Architect + Executive (modernization/js/assessments.js, simulation.js, create-plan.js, plans.js,

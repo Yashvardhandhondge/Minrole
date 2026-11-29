@@ -1,8 +1,9 @@
-using SecureShift.ConsoleApp.Services;
-using SecureShift.ConsoleApp.Services.Modernization;
-using SecureShift.Data.Models.Generated;
+using SecureShift.Application.Services;
+using SecureShift.Application.Services.Modernization;
 
 namespace SecureShift.ConsoleApp.Menus;
+
+using SecureShift.Data.Models.Generated;   // inside the namespace: "Application" = the entity, not the namespace SecureShift.Application
 
 /// <summary>
 /// Architect (EMDT): dashboard, applications (read-only), assessments, simulations, create plan, my plans,

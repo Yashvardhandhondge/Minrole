@@ -1,6 +1,45 @@
-# SecureShift Sprint 4 – progress log
+# SecureShift – progress log
 
 Read this after CLAUDE.md when a session starts (or after a context reset).
+
+## FULL-STACK RUN (started 2026-11-29) – read this part first
+
+Owner task (2026-11-29): new role Company Reviewer + easy-to-explain data flow + full-stack app (Web API + the
+prototype pages on top of it), tests (API + Playwright), docs, offline package, web recording, PR merged.
+Work fully alone, write every decision here.
+
+- Branch `fullstack` from `origin/main`, worked in a separate git worktree **C:\SecureShiftWork\fullstack**
+  (the OneDrive checkout stays on `demo-full-recording`, which has 3 uncommitted files from the earlier demo
+  session and open PR #3 - not touched).
+- Local DB: the **portable PostgreSQL 16** in C:\SecureShiftTools (port 5434, ~100 MB RAM) instead of Docker
+  Desktop (Docker Desktop was not running and its VM alone needs ~2 GB of the 4 GB budget).
+  Databases used by this run: `fs_ci` (seeded, read-only tests), `fs_dev` (manual / API play), test classes
+  create and drop their own `ss_t_*` databases. Start: see "Environment notes" below.
+  Env var for tests: `ConnectionStrings__SecureShiftDb=Host=127.0.0.1;Port=5434;Database=fs_ci;Username=postgres;Password=<C:\SecureShiftTools\postgres-password.txt>`.
+
+### Checklist
+
+- [x] 1. Services moved Console -> SecureShift.Application (namespaces SecureShift.Application.Services[.Governance|.Modernization]),
+        `services.AddSecureShiftApplication(configuration)`; console unchanged; 165/165 tests green locally
+- [ ] 2. Migration V002__company_reviewer.sql + scaffold workflow + generated classes + seed/verify/count updates
+- [ ] 3. Company Reviewer logic in services (company logins, send report, decide, company-scoped reads) + console menus + tests
+- [ ] 4. SecureShift.Api (controllers, JWT, policies, ProblemDetails, Swagger, static files on :5080) + API integration tests
+- [ ] 5. Frontend: prototype copied to src/SecureShift.Api/wwwroot, js/api.js data layer, every page through the API,
+        new Company Reviewer pages, Cloud Admin "Create company login" + "Send to company"
+- [ ] 6. Playwright browser e2e for every role; CI runs API tests + Playwright
+- [ ] 7. CareWell Hospitals sample files + docs (README, DATA_FLOW, FULLSTACK_FLOW, FACULTY_QA, ONBOARD_NEW_COMPANY, faculty V002 section)
+- [ ] 8. Offline package rebuilt (Api + Console + wwwroot) -> C:\Demo\pendrive\SecureShift-offline.zip, tested from a fresh folder
+- [ ] 9. Web recording (Playwright video + title cards + console part), per-role videos, CHAPTERS.md, .srt, release fullstack-demo
+- [ ] 10. PR green, squash-merged, PROGRESS says "Full-stack complete", cleanup
+
+### Decisions (full-stack run)
+
+F1. Worktree + portable PostgreSQL instead of Docker (see above).
+F2. "Same folders": src/SecureShift.Application/Services/{.,Governance,Modernization}; ALL of the old Console/Services moved
+    (also the db tooling: DbSettings, SqlScriptRunner, MigrationService, DatabaseInspector, SmokeService) - none of it uses Console.
+    Files that use the entity `Application` put `using SecureShift.Data.Models.Generated;` INSIDE the namespace (CLAUDE.md gotcha).
+
+## SPRINT 4 CONSOLE RUN (2026-11-22/23, finished)
 
 - Sprint 4 was built on branch `sprint4-full` (from `main`, after PR #1) and squash-merged into `main` as PR #2.
 - Owner instructions for this run: build Phases 2–6 fully, test, record videos, write docs. Don't ask questions;

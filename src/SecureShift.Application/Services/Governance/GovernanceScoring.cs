@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace SecureShift.ConsoleApp.Services.Governance;
+namespace SecureShift.Application.Services.Governance;
 
 /// <summary>
 /// The Cloud Governance formulas. The prototype only SHOWS the result (governance-data.js: the 3 signals

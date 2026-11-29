@@ -1,6 +1,6 @@
 using Npgsql;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>Who/where we are connected to.</summary>
 public sealed record ServerInfo(string Host, int Port, string Database, string User, string Version);

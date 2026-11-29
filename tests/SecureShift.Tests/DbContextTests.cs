@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 using SecureShift.Data.Context.Generated;
 using SecureShift.Data.Models.Generated;
 

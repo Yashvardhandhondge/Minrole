@@ -1,4 +1,4 @@
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>
 /// What the SecureShift part of schema dev must contain (same numbers as 03_verify_dev.sql).

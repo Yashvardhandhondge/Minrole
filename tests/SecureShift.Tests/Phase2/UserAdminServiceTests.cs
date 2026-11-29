@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 using SecureShift.Data.Models.Generated;
 
 namespace SecureShift.Tests.Phase2;

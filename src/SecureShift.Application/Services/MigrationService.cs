@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Npgsql;
 
-namespace SecureShift.ConsoleApp.Services;
+namespace SecureShift.Application.Services;
 
 /// <summary>One file in database/postgres/migrations, e.g. V002__add_user_nickname.sql.</summary>
 public sealed record MigrationFile(int Version, string Name, string FileName, string FullPath, string Checksum);
