@@ -187,10 +187,12 @@
       timers.push(setTimeout(function () {
         var row = SS.$("#chk-" + i), s = steps[i];
         row.classList.remove("run");
-        if (!s) { SS.$("small", row).textContent = "Not checked (an earlier check failed)"; return; }
-        row.classList.add(s.ok ? "ok" : "fail");
-        SS.$(".st", row).innerHTML = SS.icon(s.ok ? "check" : "x");
-        SS.$("small", row).textContent = s.message;
+        if (!s) SS.$("small", row).textContent = "Not checked (an earlier check failed)";
+        else {
+          row.classList.add(s.ok ? "ok" : "fail");
+          SS.$(".st", row).innerHTML = SS.icon(s.ok ? "check" : "x");
+          SS.$("small", row).textContent = s.message;
+        }
         if (i === CHECKS.length - 1) done();
       }, wait + i * 350));
     });

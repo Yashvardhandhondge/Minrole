@@ -123,6 +123,7 @@ public sealed class PlanningService(IDbContextFactory<SecureShiftDbContext> fact
             .Include(p => p.Simulation).ThenInclude(s => s.Application).ThenInclude(a => a.Enterprise)
             .Include(p => p.Simulation).ThenInclude(s => s.Assessment)
             .Include(p => p.Simulation).ThenInclude(s => s.SimulationImpacts)
+            .Include(p => p.Simulation).ThenInclude(s => s.CreatedByNavigation)
             .Include(p => p.PlanPhases).Include(p => p.CreatedByNavigation).Include(p => p.DecidedByNavigation)
             .AsSplitQuery().OrderByDescending(p => p.PlanId).ToListAsync();
     }

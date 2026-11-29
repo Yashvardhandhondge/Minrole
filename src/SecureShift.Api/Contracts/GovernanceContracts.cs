@@ -9,14 +9,14 @@ namespace SecureShift.Api.Contracts;
 /// <param name="RiskLevel">HIGH / MEDIUM / LOW of the latest analysis (SS.GOV.riskBand), PENDING = not analysed.</param>
 /// <param name="Logins">Active Company Reviewer accounts of this company.</param>
 public sealed record CompanyRow(int CompanyId, string Name, string? TenantId, int Subscriptions, int Identities, decimal AvgScore, int HighRisk,
-    string LastAnalysis, int? LastAnalysisId, string? LastAnalysisCode, string RiskLevel, int Logins, string CreatedOn)
+    string LastAnalysis, int? LastAnalysisId, string? LastAnalysisCode, string RiskLevel, int Logins, string CreatedOn, DateTime CreatedAtUtc)
 {
     public static CompanyRow From(Company c)
     {
         var l = GovernanceService.LatestOf(c);
         return new CompanyRow(c.CompanyId, c.CompanyName, c.TenantId, c.Subscriptions, l?.IdentityCount ?? 0, l?.AvgScore ?? 0, l?.HighRiskCount ?? 0,
             l is null ? "Not analysed" : Fmt.DateOf(l.RunAt), l?.AnalysisId, l?.Code, l is null ? "PENDING" : GovernanceScoring.RiskBand(l.AvgScore ?? 0),
-            c.Users.Count(u => u.Status == "Active"), Fmt.DateOf(c.CreatedAt));
+            c.Users.Count(u => u.Status == "Active"), Fmt.DateOf(c.CreatedAt), c.CreatedAt);
     }
 }
 

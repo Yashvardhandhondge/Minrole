@@ -110,8 +110,10 @@ window.SS = window.SS || {};
         if (handleAuthFailure(res.status, problem)) return new Promise(function () { /* page is changing */ });
         throw new ApiError(res.status, problem.detail || problem.title || ("Error " + res.status), problem);
       });
-    }, function () {
+    }).then(null, function (err) {
+      // the user opened another page while this request was running: not an error worth showing
       if (leaving) return new Promise(function () { /* page is changing */ });
+      if (err instanceof ApiError) throw err;
       throw new ApiError(0, "Cannot reach the SecureShift server. Is it running? (dotnet run --project src/SecureShift.Api)");
     });
   }

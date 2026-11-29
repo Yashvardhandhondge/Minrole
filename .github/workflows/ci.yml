@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   build-test:
-    name: DB scripts, build, tests, console commands
+    name: DB scripts, build, tests (unit, DB, API), console e2e, web e2e (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     services:
       postgres:
@@ -177,6 +177,43 @@ jobs:
             echo "### $f"
             bash "$f"
           done
+
+      # ---------------------------------------------------------------- the web app in a real browser (Playwright)
+      - name: Web - fresh database, start the API on :5080
+        env:
+          ConnectionStrings__SecureShiftDb: Host=localhost;Port=5432;Database=web_e2e;Username=postgres;Password=ci_only_password
+          ASPNETCORE_ENVIRONMENT: Development
+          Jwt__Key: ci-only-jwt-signing-key-not-a-secret-0123456789
+        run: |
+          psql -v ON_ERROR_STOP=1 -c 'CREATE DATABASE web_e2e;'
+          psql -v ON_ERROR_STOP=1 -d web_e2e -c 'CREATE SCHEMA dev;'
+          dotnet "$APP" db setup --yes
+          nohup dotnet src/SecureShift.Api/bin/Release/net8.0/SecureShift.Api.dll > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5080/login.html > /dev/null && break; sleep 1; done
+          curl -sf http://localhost:5080/login.html > /dev/null || { cat api.log; exit 1; }
+          curl -sf http://localhost:5080/swagger/v1/swagger.json > swagger.json
+          echo "API is up: $(node -e "const s=require('./swagger.json');let n=0;for(const p in s.paths)n+=Object.keys(s.paths[p]).length;console.log(n+' operations')")"
+
+      - name: Web - Playwright browser tests (every role)
+        working-directory: tests/web
+        env:
+          BASE_URL: http://localhost:5080
+          CI: "true"
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Upload Playwright report + API log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            tests/web/playwright-report
+            tests/web/test-results
+            api.log
+          if-no-files-found: ignore
 
       - name: Upload e2e output (what the app printed)
         if: always()

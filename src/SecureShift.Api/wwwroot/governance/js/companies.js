@@ -35,7 +35,8 @@
 
   function load() {
     return SS.api.get("/api/companies").then(function (list) {
-      companies = list;
+      // newest company first (like the prototype, which put a new company on top), then the seeded order
+      companies = list.slice().sort(function (a, b) { return b.createdAtUtc.localeCompare(a.createdAtUtc) || a.companyId - b.companyId; });
       if (selected === null && list.length) selected = list[0].companyId;
       SS.$("#c-sub").textContent = list.length + " companies analysed in this workspace";
       apply();

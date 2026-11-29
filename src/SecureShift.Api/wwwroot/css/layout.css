@@ -129,3 +129,7 @@
 .page-head { flex-wrap: wrap; }
 .page-head > :first-child { min-width: 0; flex: 1 1 320px; }
 .page-head .btn-row, .page-head > .row { flex-wrap: wrap; }
+
+/* web app: a server message inside a page, a form or a modal (SS.api.formError); same look as on the login page */
+.alert-box { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; background: #fef2f2; color: #991b1b; }
+.alert-box .ic { flex-shrink: 0; margin-top: 1px; }

@@ -52,9 +52,12 @@ async function settle(page) {
   await page.waitForLoadState('networkidle');
 }
 
-/** The text of the last toast message. */
-async function lastToast(page) {
-  const t = page.locator('.toast').last();
+/**
+ * The text of the newest toast message. Pass the expected text (string or RegExp) when an older toast may still be on
+ * screen (toasts stay 3 seconds): it then waits for THAT toast.
+ */
+async function lastToast(page, match) {
+  const t = (match ? page.locator('.toast', { hasText: match }) : page.locator('.toast')).last();
   await t.waitFor({ state: 'visible' });
   return (await t.innerText()).trim();
 }
