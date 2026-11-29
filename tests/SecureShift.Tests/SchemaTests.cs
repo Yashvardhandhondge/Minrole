@@ -2,12 +2,12 @@ using SecureShift.Application.Services;
 
 namespace SecureShift.Tests;
 
-/// <summary>The database has exactly what 01 + 02 create: 28 tables, 4 views, 46 FKs, 569 rows.</summary>
+/// <summary>The database has exactly what 01 + 02 + V002 create: 28 tables, 4 views, 49 FKs, 572 rows.</summary>
 [Collection(DatabaseCollection.Name)]
 public class SchemaTests(DatabaseFixture fixture)
 {
     [Fact]
-    public async Task Schema_dev_has_28_tables_4_views_and_46_foreign_keys()
+    public async Task Schema_dev_has_28_tables_4_views_and_49_foreign_keys()
     {
         var inspector = fixture.CreateInspector();
         await using var conn = await inspector.OpenAsync();
@@ -18,11 +18,11 @@ public class SchemaTests(DatabaseFixture fixture)
         Assert.Empty(snap.MissingViews);
         Assert.Equal(28, snap.PresentTables.Count);
         Assert.Equal(4, snap.PresentViews.Count);
-        Assert.Equal(46, snap.ForeignKeyCount);
+        Assert.Equal(49, snap.ForeignKeyCount);
     }
 
     [Fact]
-    public async Task Seed_has_569_rows_with_the_expected_count_per_table()
+    public async Task Fresh_database_has_572_rows_with_the_expected_count_per_table()
     {
         var inspector = fixture.CreateInspector();
         await using var conn = await inspector.OpenAsync();
@@ -31,6 +31,6 @@ public class SchemaTests(DatabaseFixture fixture)
         Assert.Equal(28, counts.Count);
         foreach (var (table, rows) in counts)
             Assert.True(SchemaInfo.SeedRowCounts[table] == rows, $"dev.\"{table}\": expected {SchemaInfo.SeedRowCounts[table]} rows, found {rows}");
-        Assert.Equal(569, counts.Sum(c => c.Rows));
+        Assert.Equal(572, counts.Sum(c => c.Rows));
     }
 }

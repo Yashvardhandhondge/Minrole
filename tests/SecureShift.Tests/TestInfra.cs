@@ -11,9 +11,9 @@ using SecureShift.Data.Context.Generated;
 namespace SecureShift.Tests;
 
 /// <summary>
-/// A brand-new database for tests that WRITE data: CREATE DATABASE, CREATE SCHEMA dev, then 01 + 02 + 04
-/// (exactly what "db setup" does). Each test class that uses it gets its own copy, so writes never touch
-/// the shared seeded database that the read-only tests check (569 rows). Dropped again at the end.
+/// A brand-new database for tests that WRITE data: CREATE DATABASE, CREATE SCHEMA dev, then 01 + 02 + 04 + every
+/// migration (exactly what "db setup" does). Each test class that uses it gets its own copy, so writes never touch
+/// the shared seeded database that the read-only tests check (572 rows). Dropped again at the end.
 /// </summary>
 public sealed class FreshDatabase : IAsyncLifetime
 {
@@ -38,6 +38,12 @@ public sealed class FreshDatabase : IAsyncLifetime
         var files = SqlScriptFiles.Default();
         foreach (var f in new[] { SqlScriptFiles.CreateScript, SqlScriptFiles.SeedScript, SqlScriptFiles.HistoryScript })
             await runner.RunFileAsync(files.PathOf(f));
+        var migrations = new MigrationService(settings, files);
+        await using (var conn = new NpgsqlConnection(settings.GetAdminConnectionString()))
+        {
+            await conn.OpenAsync();
+            foreach (var m in (await migrations.PlanAsync(conn)).Pending) await migrations.ApplyAsync(m);
+        }
     }
 
     public async Task DisposeAsync()

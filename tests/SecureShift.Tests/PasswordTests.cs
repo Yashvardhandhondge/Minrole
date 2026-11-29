@@ -15,6 +15,7 @@ public class PasswordTests(DatabaseFixture fixture)
         ["sachin.kumar@secureshift.io"] = "Admin@2026",         // Admin
         ["amanjeet.sharma@secureshift.io"] = "Architect@2026",  // Architect
         ["shivanand.kumatekar@secureshift.io"] = "Exec@2026",   // Executive
+        ["rohan.iyer@northwind.com"] = "Northwind@2026",        // Company Reviewer (added by migration V002)
     };
     private const string WelcomePassword = "Welcome@2026";
 
@@ -25,6 +26,7 @@ public class PasswordTests(DatabaseFixture fixture)
     [InlineData("amanjeet.sharma@secureshift.io", "Architect@2026", "architect")]
     [InlineData("shivanand.kumatekar@secureshift.io", "Exec@2026", "executive")]
     [InlineData("rohan.kapoor@company.com", WelcomePassword, "superadmin")]   // a Welcome@2026 user
+    [InlineData("rohan.iyer@northwind.com", "Northwind@2026", "companyreviewer")]
     public async Task PasswordHasher_verifies_the_seeded_hash(string email, string password, string roleCode)
     {
         await using var db = fixture.CreateContext();
@@ -37,13 +39,13 @@ public class PasswordTests(DatabaseFixture fixture)
     }
 
     [Fact]
-    public async Task All_25_users_have_a_V3_hash_of_their_expected_password()
+    public async Task All_26_users_have_a_V3_hash_of_their_expected_password()
     {
         await using var db = fixture.CreateContext();
         var users = await db.Users.AsNoTracking().OrderBy(u => u.UserId).ToListAsync();
         var hasher = new PasswordHasher<User>();
 
-        Assert.Equal(25, users.Count);
+        Assert.Equal(26, users.Count);   // 25 seed users + the Company Reviewer of V002
         foreach (var user in users)
         {
             var expected = NamedAccounts.GetValueOrDefault(user.Email, WelcomePassword);

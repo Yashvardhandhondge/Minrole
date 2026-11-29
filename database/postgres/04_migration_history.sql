@@ -5,7 +5,7 @@
    and records version 1 = "baseline" (the schema from 01 + the seed from 02).
 
    Used by the console:
-     db setup     runs 01, 02 and then this file (brand-new empty dev schema)
+     db setup     runs 01, 02, this file and then every migration (brand-new empty dev schema)
      db baseline  runs only this file (faculty DB that was already set up by hand)
      db migrate   reads this table and applies migrations/V002__*.sql, V003__*.sql ...
 
