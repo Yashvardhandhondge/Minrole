@@ -23,10 +23,10 @@ Work fully alone, write every decision here.
         `services.AddSecureShiftApplication(configuration)`; console unchanged; 165/165 tests green locally
 - [x] 2. Migration V002__company_reviewer.sql + scaffold workflow (run 46241073512) + generated classes + seed/verify/count updates (CI green)
 - [x] 3. Company Reviewer logic in services (company logins, send report, decide, company-scoped reads) + console menus + tests (177 tests, e2e phase7)
-- [ ] 4. SecureShift.Api (controllers, JWT, policies, ProblemDetails, Swagger, static files on :5080) + API integration tests
-- [ ] 5. Frontend: prototype copied to src/SecureShift.Api/wwwroot, js/api.js data layer, every page through the API,
-        new Company Reviewer pages, Cloud Admin "Create company login" + "Send to company"
-- [ ] 6. Playwright browser e2e for every role; CI runs API tests + Playwright
+- [x] 4. SecureShift.Api (21 controllers, 84+ operations, JWT, policies, ProblemDetails, Swagger, static files on :5080) + 44 API integration tests (221 tests total)
+- [~] 5. Frontend: prototype copied to src/SecureShift.Api/wwwroot, js/api.js data layer; Governance + Company Reviewer + Architect + Executive
+        pages DONE; Super Admin + Admin pages being converted by a helper agent (tests/web/specs/20-*, 30-*)
+- [~] 6. Playwright: specs 10-cloudadmin, 15-onboard-carewell, 40-architect, 50-executive green locally; 20/30 pending; CI runs them all
 - [ ] 7. CareWell Hospitals sample files + docs (README, DATA_FLOW, FULLSTACK_FLOW, FACULTY_QA, ONBOARD_NEW_COMPANY, faculty V002 section)
 - [ ] 8. Offline package rebuilt (Api + Console + wwwroot) -> C:\Demo\pendrive\SecureShift-offline.zip, tested from a fresh folder
 - [ ] 9. Web recording (Playwright video + title cards + console part), per-role videos, CHAPTERS.md, .srt, release fullstack-demo
@@ -53,6 +53,32 @@ F8. Decision is final. "Re-send" after a rejection = a NEW report (next RPT numb
     stays Rejected as history. Send refuses when the company has no ACTIVE company login. Accept comment optional (stored NULL when empty).
 F9. Notifications: on send -> every active reviewer of the company; on decision -> the Cloud Admin who sent it
     ("Northwind Traders accepted RPT-1111" / "... rejected RPT-1111: <reason>").
+F11. Web API responses are small records (Contracts/*.cs). The EMDT records use the PROTOTYPE field names (ent, tech, support, age,
+    loc ... and codes APP-001 / N-05 / DEP-001 as "id"), so the prototype pages + emdt-calc.js work unchanged on DB data (SS.EM adapter
+    in js/api.js). Stored values (EMSI, assessments, simulations, plans) always come from the server.
+F12. JWT: sub = user id, role = role code, name; 8 hours; key from Jwt:Key (env Jwt__Key / appsettings.Local.json). No key configured
+    -> a random key per run (users log in again after a restart) - nothing secret in Git. Token + user in sessionStorage (tab closed =
+    logged out). localStorage keeps only UI preferences (sidebar, remembered email, current enterprise).
+F13. EVERY request re-reads the user (ActiveUserHandler): inactive / deleted -> 401 "Your account is no longer active...", role changed
+    -> 401 "Your role was changed...", MustChangePassword -> 403 "You are using a temporary password..." except me / change-password /
+    logout ([AllowTemporaryPassword]); wrong role -> 403 "You do not have access to this page.". The page turns 401 into the login page
+    with that message and 403-temporary into profile.html?tab=password&forced=1.
+F14. Errors: UserFacingException -> 400 (404 when the message ends with "not found."), ProblemDetails.detail = the console message,
+    "errors" = one line per field (pages put each under its input). Mapped in an MVC exception filter, so business-rule refusals are
+    not logged as crashes. GovernanceInputException -> 400 + "steps".
+F15. Policy ModernizationRead = Admin, Architect, Executive for GET /api/enterprises (the approval pages show enterprise names).
+F16. Analysis Wizard on the web: real multipart upload; step 2 = POST validateOnly=true (the 4 checks on the server), step 3 = the run;
+    files are written to a temp folder with their own names (messages say "role-assignments.json record 2 ...") and deleted after.
+    "Use sample" downloads GET /api/analyses/samples/<file> (Cloud Admin only, path-checked) and uploads it like a chosen file;
+    a company named CareWell* gets the carewell-hospitals/ samples.
+F17. Identity evidence on the web = the stored summary per action (first / last seen, events, resource group); raw events are not
+    stored (decision 14) - the prototype's fake event rows are gone.
+F18. Rules page: patterns are saved immediately (add / enable / disable / delete call the API); "Save Changes" saves weights + settings.
+F19. Governance dashboard trend = the last 6 or 12 ANALYSES of the latest company (the prototype showed fake months).
+F20. Notification preferences tab removed from profile.html (decision 25: skipped, no table). Activity tab = GET /api/auth/activity.
+F21. Web login/logout audit rows say "Web session" (console: "Console session").
+F22. CareWell Hospitals sample set (fictional): 12 identities, period 08/31/2026 - 11/28/2026, own subscription GUID, generated by
+    make-samples.js with its own seed (the Northwind files stay byte-identical, CI checks that).
 F10. Cloud Admin can also reset a company login's password and activate / deactivate it (same temp-password box, no email).
     Company Reviewers are not in the Super Admin user list (that list is Modernization users only, decision 1).
 
