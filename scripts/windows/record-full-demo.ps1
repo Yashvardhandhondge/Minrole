@@ -14,6 +14,8 @@
               a database snapshot after every clip, so  -Steps record,... -From N  re-records from clip N
     assemble  2.5 s title cards (ffmpeg drawtext), H.264 veryfast crf 26 1920x1080, the FULL video + 7 per-role
               videos, CHAPTERS.md, chapters-youtube.txt, the .srt, start times in COVERAGE.md
+    parts     the FULL video also in 2 parts of about the same size (cut where a step starts, no re-encoding),
+              with the Part 1 / Part 2 start times in CHAPTERS.md - for upload links too weak for one 250 MB file
     check     a frame every 3 s of every clip, read with the Windows OCR: no stack trace / exception text,
               no empty screen, the typed logins readable; ffprobe: streams + durations
     restore   stops the demo PostgreSQL and puts your own C:\SecureShiftTools database back
@@ -30,7 +32,7 @@
   (re-record clips 12 and later after changing clips.js; the database starts as it was after clip 11)
 #>
 param(
-    [string]$Steps = "prepare,dryrun,tapes,record,assemble,check,restore",
+    [string]$Steps = "prepare,dryrun,tapes,record,assemble,parts,check,restore",
     [int]$From = 0,
     [int]$To = 99,
     [string]$ToolsDir = "C:\SecureShiftTools",
@@ -209,13 +211,23 @@ if ($stepList -contains "record") {
 }
 
 # ================================================================ assemble
+$enc = Join-Path $work "enc"; $cards = Join-Path $work "cards"
+$enc8 = New-Object System.Text.UTF8Encoding($false)
+function Join-Videos($list, $out) {
+    # title card + clip for every step in $list, joined without re-encoding
+    $txt = Join-Path $work ("concat-" + [IO.Path]::GetFileNameWithoutExtension($out) + ".txt")
+    $lines = foreach ($c in $list) { "file '" + ((Join-Path $cards "$($c.file).mp4") -replace '\\', '/') + "'"; "file '" + ((Join-Path $enc "$($c.file).mp4") -replace '\\', '/') + "'" }
+    [IO.File]::WriteAllLines($txt, $lines, $enc8)
+    & $ffmpeg -v error -y -f concat -safe 0 -i $txt -c copy -movflags +faststart $out
+    if ($LASTEXITCODE -ne 0) { Fail "Joining $out failed." }
+    return (Duration $out)
+}
 if ($stepList -contains "assemble") {
     Step "assemble: title cards, H.264, FULL + per-role videos, chapters"
-    $raw = Join-Path $work "raw"; $enc = Join-Path $work "enc"; $cards = Join-Path $work "cards"
+    $raw = Join-Path $work "raw"
     New-Item -ItemType Directory -Force $enc, $cards | Out-Null
     Start-RamMonitor
     $font = "C\:/Windows/Fonts/segoeui.ttf"; $fontB = "C\:/Windows/Fonts/segoeuib.ttf"
-    $enc8 = New-Object System.Text.UTF8Encoding($false)
     $x264 = @("-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-r", "25", "-g", "50", "-c:a", "aac", "-b:a", "64k", "-ar", "48000", "-ac", "2")
     $timings = @{ card = $Card; clips = @(); videos = @{} }
     $t = 0.0
@@ -245,14 +257,6 @@ if ($stepList -contains "assemble") {
         Write-Host ("  {0}: {1:0.0} s" -f $c.file, $d)
     }
     $timings.total = [math]::Round($t, 3)
-    function Join-Videos($list, $out) {
-        $txt = Join-Path $work ("concat-" + [IO.Path]::GetFileNameWithoutExtension($out) + ".txt")
-        $lines = foreach ($c in $list) { "file '" + ((Join-Path $cards "$($c.file).mp4") -replace '\\', '/') + "'"; "file '" + ((Join-Path $enc "$($c.file).mp4") -replace '\\', '/') + "'" }
-        [IO.File]::WriteAllLines($txt, $lines, $enc8)
-        & $ffmpeg -v error -y -f concat -safe 0 -i $txt -c copy -movflags +faststart $out
-        if ($LASTEXITCODE -ne 0) { Fail "Joining $out failed." }
-        return (Duration $out)
-    }
     $fullMp4 = Join-Path $outDir "SecureShift-FULL-walkthrough.mp4"
     $fullDur = Join-Videos $clips $fullMp4
     Ok ("SecureShift-FULL-walkthrough.mp4: {0:0.0} s (sum of cards + clips {1:0.0} s)" -f $fullDur, $t)
@@ -268,6 +272,37 @@ if ($stepList -contains "assemble") {
     & node (Join-Path $full "clips.js") docs $tj
     foreach ($f in "CHAPTERS.md", "chapters-youtube.txt", "SecureShift-FULL-walkthrough.srt") { Copy-Item (Join-Path $full $f) $outDir -Force }
     Stop-RamMonitor
+}
+
+# ================================================================ parts
+# The FULL video also in 2 parts of about the same size, cut where a step starts (each part starts with a title
+# card): the 254 MB file never got through a weak upload link, ~125 MB files did. No re-encoding.
+if ($stepList -contains "parts") {
+    Step "parts: the FULL video in 2 parts of about the same size"
+    $tjFile = Join-Path $work "timings.json"
+    if (-not (Test-Path $tjFile)) { Fail "Run the 'assemble' step first ($tjFile is missing)." }
+    $tm = Get-Content $tjFile -Raw | ConvertFrom-Json
+    $sizes = @(foreach ($c in $clips) { (Get-Item (Join-Path $cards "$($c.file).mp4")).Length + (Get-Item (Join-Path $enc "$($c.file).mp4")).Length })
+    $all = ($sizes | Measure-Object -Sum).Sum; $cum = 0; $last = 0; $bestDiff = [double]::MaxValue
+    for ($i = 0; $i -lt $clips.Count - 1; $i++) {
+        $cum += $sizes[$i]; $diff = [math]::Abs($cum - $all / 2)
+        if ($diff -lt $bestDiff) { $bestDiff = $diff; $last = $i }   # part 1 ends with clip $last
+    }
+    $halves = @(, @($clips[0..$last])) + @(, @($clips[($last + 1)..($clips.Count - 1)]))
+    $parts = @()
+    for ($p = 0; $p -lt 2; $p++) {
+        $name = "SecureShift-FULL-walkthrough-part$($p + 1).mp4"
+        $file = Join-Path $outDir $name
+        $d = Join-Videos $halves[$p] $file
+        $first = $halves[$p][0]
+        $parts += [ordered]@{ file = $name; from = $first.n; to = $halves[$p][-1].n; duration = $d; size = (Get-Item $file).Length
+                              start = ($tm.clips | Where-Object { $_.file -eq $first.file }).start }
+        Ok ("{0}: steps {1:00}-{2:00}, {3:0.0} s, {4:0.0} MB" -f $name, $first.n, $halves[$p][-1].n, $d, ((Get-Item $file).Length / 1MB))
+    }
+    $tm | Add-Member -NotePropertyName parts -NotePropertyValue $parts -Force
+    [IO.File]::WriteAllText($tjFile, ($tm | ConvertTo-Json -Depth 5), $enc8)
+    & node (Join-Path $full "clips.js") docs $tjFile
+    foreach ($f in "CHAPTERS.md", "chapters-youtube.txt", "SecureShift-FULL-walkthrough.srt") { Copy-Item (Join-Path $full $f) $outDir -Force }
 }
 
 # ================================================================ check
@@ -287,6 +322,11 @@ if ($stepList -contains "check") {
     $diff = [math]::Abs($tj.full - $tj.total)
     $report.Add(("FULL duration {0:0.00} s vs sum of title cards + clips {1:0.00} s: difference {2:0.00} s" -f $tj.full, $tj.total, $diff))
     if ($diff -gt 1.5) { $problems++; $report.Add("  PROBLEM: the FULL video length does not match the clips") }
+    if ($tj.parts) {
+        $ps = ($tj.parts | Measure-Object duration -Sum).Sum
+        $report.Add(("FULL in 2 parts: {0} = {1:0.00} s vs FULL {2:0.00} s" -f (($tj.parts | ForEach-Object { "{0} (steps {1:00}-{2:00}, {3:0.0} s)" -f $_.file, $_.from, $_.to, $_.duration }) -join " + "), $ps, $tj.full))
+        if ([math]::Abs($ps - $tj.full) -gt 1.5) { $problems++; $report.Add("  PROBLEM: the 2 parts do not add up to the FULL video") }
+    }
 
     Add-Type -AssemblyName System.Runtime.WindowsRuntime
     $null = [Windows.Storage.StorageFile, Windows.Storage, ContentType = WindowsRuntime]

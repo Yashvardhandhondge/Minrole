@@ -1383,11 +1383,22 @@ function writeDocs(timingsFile) {
   fs.writeFileSync(path.join(HERE, "COVERAGE.md"), md.join("\n") + "\n");
 
   if (!tm) { console.log("wrote COVERAGE.md (no timings yet)"); return; }
-  const ch = ["# SecureShift full walkthrough - chapters", "", `SecureShift-FULL-walkthrough.mp4 · ${clock(tm.total, true)} · ${CLIPS.length} steps · each step starts with a ${tm.card} s title card.`, "", "| Start | Step | Title |", "|---|---|---|"];
+  // the FULL video may also exist in 2 parts (record-full-demo.ps1 step "parts"): Part 1 / Part 2 start times
+  const parts = (tm.parts || []).map((p, i) => ({ ...p, no: i + 1 }));
+  const partOf = n => parts.find(p => n >= p.from && n <= p.to);
+  const ch = ["# SecureShift full walkthrough - chapters", "", `SecureShift-FULL-walkthrough.mp4 · ${clock(tm.total, true)} · ${CLIPS.length} steps · each step starts with a ${tm.card} s title card.`, ""];
+  if (parts.length) {
+    ch.push("The FULL video is also published in 2 parts of about the same size (cut where a step starts, nothing re-encoded):", "",
+      "| Part | Steps | Starts in the FULL video at | Length | Size |", "|---|---|---|---|---:|");
+    for (const p of parts) ch.push(`| ${p.file} | ${pad2(p.from)}-${pad2(p.to)} | ${clock(p.start, long)} | ${clock(p.duration, true)} | ${(p.size / 1048576).toFixed(1)} MB |`);
+    ch.push("");
+  }
+  ch.push(parts.length ? "| Start (FULL) | Part · start in the part | Step | Title |" : "| Start | Step | Title |", parts.length ? "|---|---|---|---|" : "|---|---|---|");
   const yt = [];
   for (const c of CLIPS) {
     const s = tm.clips.find(x => x.file === c.file).start;
-    ch.push(`| ${clock(s, long)} | ${pad2(c.n)} | ${c.role} – ${c.task} |`);
+    const p = partOf(c.n);
+    ch.push(parts.length && p ? `| ${clock(s, long)} | Part ${p.no} · ${clock(s - p.start, long)} | ${pad2(c.n)} | ${c.role} – ${c.task} |` : `| ${clock(s, long)} | ${pad2(c.n)} | ${c.role} – ${c.task} |`);
     yt.push(`${clock(s, long)} ${title(c)}`);
   }
   ch.push("", "## Per-role videos", "", "| Video | Steps | Length |", "|---|---|---|");
