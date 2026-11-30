@@ -187,3 +187,69 @@ write("bad/role-assignments-missing-fields.json", [
 fs.writeFileSync(path.join(OUT, "bad/activity-log-broken.json"),
   '[\n  {"caller": "rahul.verma@northwindtraders.com", "operationName": {"value": "Microsoft.Web/sites/read"}, "eventTimestamp": "2026-09-01T10:00:00Z"\n  {"caller": "priya.sharma@northwindtraders.com"\n');
 console.log("bad/activity-log-broken.json: broken on purpose (missing comma and closing brackets)");
+
+/* =====================================================================
+   A SECOND, brand-new customer: "CareWell Hospitals" (fictional) - the "what if a new company comes?" demo
+   (docs/demo/ONBOARD_NEW_COMPANY.md). Same Azure CLI formats, 12 identities of a hospital, own subscription,
+   period 08/31/2026 - 11/28/2026 (90 days). Written to samples/governance/carewell-hospitals/.
+   ===================================================================== */
+(function carewell() {
+  seed = 11;   // own fixed seed: the Northwind files above never change
+  const CW_SUB = "c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c";
+  const DOMAIN = "carewellhospitals.in";
+  const CW_FROM = Date.parse("2026-08-31T00:00:00Z"), CW_TO = Date.parse("2026-11-28T00:00:00Z");
+  const cwRoleId = name => `/subscriptions/${CW_SUB}/providers/Microsoft.Authorization/roleDefinitions/${guid("cw-role:" + name)}`;
+  // [userName, displayName, type, role, resourceGroup or null (= whole subscription), number of actions really used]
+  const PEOPLE = [
+    ["svc-patient-portal", "Patient Portal Deploy Pipeline", "ServicePrincipal", "Contributor", null, 9],
+    ["svc-lab-results", "Lab Results Integration", "ServicePrincipal", "Contributor", "rg-lab", 12],
+    ["dr-anita-rao", "Dr Anita Rao", "User", "Reader", "rg-cardiology", 14],
+    ["priya.menon", "Priya Menon", "User", "Owner", null, 18],
+    ["mi-pharmacy-api", "Pharmacy API (Managed)", "ManagedIdentity", "Reader", "rg-pharmacy", 20],
+    ["svc-billing-claims", "Insurance Claims Service", "ServicePrincipal", "Owner", "rg-billing", 6],
+    ["mi-nurse-station", "Nurse Station App (Managed)", "ManagedIdentity", "Website Contributor", "rg-wards", 8],
+    ["dr-vikram-shah", "Dr Vikram Shah", "User", "Reader", null, 24],
+    ["svc-radiology-pacs", "Radiology PACS Archive", "ServicePrincipal", "Storage Blob Data Contributor", "rg-radiology", 4],
+    ["mi-appointments-func", "Appointments Function (Managed)", "ManagedIdentity", "Contributor", "rg-appointments", 7],
+    ["svc-backup-ehr", "EHR Backup Service", "ServicePrincipal", "Backup Contributor", "rg-backup", 5],
+    ["arjun.nair", "Arjun Nair", "User", "Network Contributor", "rg-network", 9],
+  ];
+  const cwAssignments = [], cwEvents = [];
+  const iso = ms => new Date(ms).toISOString().slice(0, 10);
+  for (const [user, display, type, role, rg, count] of PEOPLE) {
+    const upn = type === "User" ? `${user}@${DOMAIN}` : user;
+    const scope = rg ? `/subscriptions/${CW_SUB}/resourceGroups/${rg}` : `/subscriptions/${CW_SUB}`;
+    cwAssignments.push({
+      id: `${scope}/providers/Microsoft.Authorization/roleAssignments/${guid("cw-ra:" + user)}`,
+      principalId: guid("cw-principal:" + user), principalName: upn, principalType: type, displayName: display,
+      roleDefinitionId: cwRoleId(role), roleDefinitionName: role, scope,
+    });
+    const workRg = rg || (user === "svc-patient-portal" ? "rg-patient-portal" : "rg-it-admin");
+    const granted = ROLES[role];
+    const safe = granted.filter(a => !/\/delete$|Microsoft\.Authorization\/.*\/write|Microsoft\.KeyVault\/vaults\/write|networkSecurityGroups\/write/.test(a));
+    const pick = [];
+    let i = Math.floor(rnd() * safe.length);
+    while (pick.length < Math.min(count, safe.length)) { const a = safe[i % safe.length]; if (!pick.includes(a)) pick.push(a); i += 1 + Math.floor(rnd() * 3); }
+    for (const a of pick) {
+      const n = 2 + Math.floor(rnd() * 18);
+      const f = CW_FROM + Math.floor(rnd() * 25) * day, l = CW_TO - Math.floor(rnd() * 15) * day;
+      for (const ms of spread(Date.parse(iso(f) + "T00:00:00Z"), Date.parse(iso(Math.max(f, l)) + "T00:00:00Z"), n))
+        cwEvents.push({ caller: upn, operationName: { value: a }, eventTimestamp: stamp(ms), resourceGroupName: workRg, status: { value: "Succeeded" } });
+    }
+  }
+  // one rarely used action (shows up as "Rare / Review Actions" in the generated role)
+  cwEvents.push({ caller: "svc-patient-portal", operationName: { value: "Microsoft.Web/sites/backup/action" }, eventTimestamp: "2026-09-14T11:20:00Z", resourceGroupName: "rg-patient-portal", status: { value: "Succeeded" } });
+  // noise the analysis ignores: a failed call and an unknown caller
+  cwEvents.push({ caller: `priya.menon@${DOMAIN}`, operationName: { value: "Microsoft.KeyVault/vaults/delete" }, eventTimestamp: "2026-10-05T16:40:00Z", resourceGroupName: "rg-it-admin", status: { value: "Failed" } });
+  cwEvents.push({ caller: `former-vendor@${DOMAIN}`, operationName: { value: "Microsoft.Web/sites/read" }, eventTimestamp: "2026-10-12T09:00:00Z", resourceGroupName: "rg-wards", status: { value: "Succeeded" } });
+  cwEvents.sort((a, b) => a.eventTimestamp.localeCompare(b.eventTimestamp));
+  const used = [...new Set(PEOPLE.map(p => p[3]))];
+  const cwCatalog = used.map(name => ({
+    id: cwRoleId(name), name: guid("cw-role:" + name), roleName: name, roleType: "BuiltInRole",
+    description: `${name} (sample catalog, actions listed one by one)`,
+    permissions: [{ actions: ROLES[name], notActions: [] }],
+  }));
+  write("carewell-hospitals/role-assignments.json", cwAssignments);
+  write("carewell-hospitals/activity-log-90d.json", cwEvents, true);
+  write("carewell-hospitals/roles-catalog.json", cwCatalog);
+})();

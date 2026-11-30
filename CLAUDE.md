@@ -34,11 +34,12 @@ Read this whole file before changing anything. It is the standing context for ev
   EF Core 8 + `Npgsql.EntityFrameworkCore.PostgreSQL` 8.*, **Database-First**.
   **Never** call `EnsureCreated()`, `dotnet ef migrations ...` or `dotnet ef database update` on this DB.
 - **Team rules:**
-  - **NO DTOs.** Use the generated entities directly.
+  - **NO DTOs** in the logic: services use the generated entities directly. Exception (owner, 2026-11-29): the **Web API**
+    sends small response records (`src/SecureShift.Api/Contracts`) so a PasswordHash etc. can never leave the server.
   - **Never edit** files in `Models/Generated` or `Context/Generated`. Custom code goes elsewhere
     (partial classes in a separate folder, e.g. `src/SecureShift.Data/Partials/`, are OK).
-  - Menus and logic go in `src/SecureShift.Console` (`Menus/`, `Services/`), written so they could
-    move to `SecureShift.Application` later (no `Console.*` calls inside `Services/`).
+  - ALL business logic lives in `src/SecureShift.Application/Services` (moved from the console on 2026-11-29); the console
+    (`Menus/`) and the Web API (`Controllers/`) only read input and show output. No `Console.*` and no HTTP code in Application.
 - **No email anywhere.** Add User / Reset Password show a temporary password on screen
   (format `Temp@NNNNx`, NNNN = 1000-9999, same as `modernization/js/users.js`) for the admin to share by hand.
 - **Login accounts** (seeded):
@@ -50,6 +51,7 @@ Read this whole file before changing anything. It is the standing context for ev
   | Admin | sachin.kumar@secureshift.io | Admin@2026 |
   | Architect | amanjeet.sharma@secureshift.io | Architect@2026 |
   | Executive | shivanand.kumatekar@secureshift.io | Exec@2026 |
+  | Company Reviewer (Northwind Traders, migration V002) | rohan.iyer@northwind.com | Northwind@2026 |
 
   All other seeded users: `Welcome@2026`, with `MustChangePassword = true`.
 - The owner's laptop had no .NET; the .NET 8 SDK was installed with `winget install Microsoft.DotNet.SDK.8`.
@@ -63,9 +65,15 @@ SecureShift.sln
 src/SecureShift.Data/          Models/Generated, Context/Generated (scaffolded, never edit)
                                namespaces SecureShift.Data.Models.Generated / SecureShift.Data.Context.Generated
                                context class SecureShiftDbContext
-src/SecureShift.Application/   empty class library placeholder (keep in sln)
-src/SecureShift.Console/       Exe; Program.cs, appsettings.json, Menus/, Services/
-tests/SecureShift.Tests/       xUnit, runs in CI against a real Postgres (Phase2..Phase6 folders, Data/prototype-expected.json)
+src/SecureShift.Application/   ALL business logic: Services/, Services/Governance/, Services/Modernization/,
+                               ServiceCollectionExtensions.AddSecureShiftApplication(config)
+src/SecureShift.Api/           ASP.NET Core 8 Web API (Exe, http://localhost:5080): Controllers/ (21), Contracts/ (response
+                               records), Security/ (JWT, policies, ActiveUserHandler, ProblemDetails), wwwroot/ = the
+                               prototype pages on the API (js/api.js = the only data layer)
+src/SecureShift.Console/       Exe; Program.cs, appsettings.json, Menus/, Hosting/
+tests/SecureShift.Tests/       xUnit, runs in CI against a real Postgres (Phase2..Phase6, CompanyReviewer, Api = WebApplicationFactory)
+tests/web/                     Playwright (Node): specs/NN-role.spec.js (run in name order on ONE fresh DB), tools/check-page.js,
+                               record/ (the web demo recording)
 tests/e2e/                     phase*.sh: pipe keystrokes into the built app + check the DB with psql (CI runs them all)
 tests/prototype/               prototype-expected.js: runs js/data/*.js in Node -> expected numbers for the C# tests
 samples/governance/            Analysis Wizard input files (+ bad/ for the error demo), made by make-samples.js
@@ -77,7 +85,7 @@ docs/backend/RUNNING.md        beginner guide (PowerShell, simple English)
 CLAUDE.md
 ```
 
-References: Application -> Data; Console -> Application + Data; Tests -> Console + Data.
+References: Application -> Data; Console -> Application + Data; Api -> Application + Data; Tests -> Console + Api + Data.
 
 ## 3. Phase plan
 
@@ -96,6 +104,16 @@ Status (2026-11-23): **all phases built** and squash-merged into `main` (PR #2).
 6. Final: end-to-end test of all roles in CI, RUNNING.md complete, PR ready for review.
 
 Do one phase per session unless the owner says otherwise. Finish each phase with a green CI run.
+
+## 3b. Full-stack run (2026-11-29, branch fullstack) - see docs/backend/PROGRESS.md "FULL-STACK RUN"
+
+- New role **Company Reviewer** (code companyreviewer, RoleId 6, product Governance) = a person of a customer company; sees only
+  reports SENT to their own company (company read from Users.CompanyId, never from the request) and accepts / rejects them (final,
+  row lock). Cloud Admin creates company logins and sends / re-sends reports. Migration V002__company_reviewer.sql.
+- Web API: every request re-reads the user (inactive -> 401, role changed -> 401, temporary password -> 403 except
+  me / change-password / logout). Policies in Security/Security.cs. UserFacingException -> 400 (404 for "... not found.").
+- Pages: every read/write through js/api.js (SS.api, SS.EM adapter for EMDT in the prototype's object shapes). Keep the
+  prototype look; keep the client-side checks AND the server checks.
 
 ## 4. Rules for ALL later phases
 
@@ -164,6 +182,12 @@ Do one phase per session unless the owner says otherwise. Finish each phase with
 - `timestamptz` columns map to `DateTime` with `Kind = Utc`. Always write `DateTime.UtcNow`
   (Npgsql throws for Local/Unspecified kinds). `date` columns map to `DateOnly`.
 - Generated columns (`Code`, `PeriodDays`, `RiskLevel`, `Category`) are read-only; never set them.
+- Counts after V002 (fresh `db setup`): 28 tables, 4 views, **49 FKs, 572 rows** (Roles 6, Users 26, Notifications 4);
+  02 alone = 569 rows. 03_verify expects the V002 numbers (says FAIL fks=46/rows=569 before `db migrate`).
+- Inside SecureShift.* namespaces put `using SecureShift.Data.Models.Generated;` INSIDE the file-scoped namespace when a file
+  uses the entity `Application` (the namespace SecureShift.Application exists now).
+- Web API runs from any folder (it reads appsettings.json next to the .exe). JWT key: `Jwt:Key` (env `Jwt__Key`); none = random per run.
+- Shell tip for Claude: backslashes inside `node -e` / `node - <<EOF` edit scripts get eaten; use the Edit tool for such lines.
 - Entity / DbSet names: tables are singular entities with plural DbSets (`User` / `db.Users`,
   `Analysis` / `db.Analyses`, `Identity` / `db.Identities`, **`PermissionUsage` / `db.PermissionUsages`**);
   views are `VwUserLogin` / `db.VwUserLogins`, `VwLatestAssessment`, `VwPlanSummary` (`db.VwPlanSummaries`), `VwIdentityRisk`.

@@ -1,4 +1,4 @@
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 
 namespace SecureShift.Tests;
 

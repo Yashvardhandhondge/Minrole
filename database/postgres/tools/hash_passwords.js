@@ -19,7 +19,7 @@
      node hash_passwords.js verify "<hash>" "<password>"
          -> OK / FAIL (also accepts the old uppercase SHA-256 hex hashes)
      node hash_passwords.js check-seed [path/to/02_seed_data_postgresql_dev.sql]
-         -> checks every user in the seed file has a V3 hash of the expected password
+         -> checks every user in the seed file AND in migrations/V*.sql has a V3 hash of the expected password
    ===================================================================== */
 'use strict';
 const crypto = require('crypto');
@@ -40,6 +40,7 @@ const SEED_PASSWORDS = {
   'sachin.kumar@secureshift.io': 'Admin@2026',
   'amanjeet.sharma@secureshift.io': 'Architect@2026',
   'shivanand.kumatekar@secureshift.io': 'Exec@2026',
+  'rohan.iyer@northwind.com': 'Northwind@2026',   // Company Reviewer, added by migrations/V002__company_reviewer.sql
 };
 const DEFAULT_PASSWORD = 'Welcome@2026';
 
@@ -93,6 +94,21 @@ function checkSeed(file) {
     const ok = isV3 && verifyPassword(hash, pw);
     if (!ok) bad++;
     console.log(`${ok ? 'OK  ' : 'FAIL'}  user ${id.padStart(2)}  ${email.padEnd(36)} ${pw}${isV3 ? '' : '  (not a V3 hash)'}`);
+  }
+  // users added by migrations (INSERT ... SELECT 'Name', 'email', 'phone', '<hash>' ...)
+  const migDir = path.join(path.dirname(file), 'migrations');
+  const migFiles = fs.existsSync(migDir) ? fs.readdirSync(migDir).filter(f => /^V\d+__.*\.sql$/.test(f)).sort() : [];
+  for (const mf of migFiles) {
+    const text = fs.readFileSync(path.join(migDir, mf), 'utf8');
+    const re = /'([^'\s]+@[^'\s]+)', '\d{10}',\s*'([A-Za-z0-9+\/=]{84})'/g;
+    while ((m = re.exec(text)) !== null) {
+      total++;
+      const [, email, hash] = m;
+      const pw = expectedPasswordFor(email);
+      const ok = verifyPassword(hash, pw);
+      if (!ok) bad++;
+      console.log(`${ok ? 'OK  ' : 'FAIL'}  ${mf.padEnd(28)} ${email.padEnd(36)} ${pw}`);
+    }
   }
   console.log(`${total} users checked, ${bad} failed.`);
   if (total === 0) { console.error('No user rows found in ' + file); return 1; }

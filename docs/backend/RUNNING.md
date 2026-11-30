@@ -110,6 +110,28 @@ dotnet run --project src/SecureShift.Console -- smoke
 
 `db baseline` only needs to be done **once** for the faculty DB (by one person). Running it again just says "Already baselined".
 
+### 5a-2. Apply migration V002 (Company Reviewer) to the faculty database - ONCE, by ONE person
+
+The full-stack version needs the changes of `database/postgres/migrations/V002__company_reviewer.sql`: the new role
+**Company Reviewer** (RoleId 6), `Users.CompanyId`, the report status columns (Draft / Sent / Accepted / Rejected + who /
+when / comment) and 3 demo rows (reviewer Rohan Iyer for Northwind Traders, RPT-1110 sent to him, his notification).
+
+1. **The team agrees first** (it changes the shared database for everybody). One person does it.
+2. Take a backup if you can (`pg_dump -n dev ...`), or at least run `03_verify_dev.sql` and keep its output.
+3. Run (the connection string points to the faculty database):
+
+```powershell
+dotnet run --project src/SecureShift.Console -- db status     # shows "Pending migration files: V002__company_reviewer.sql"
+dotnet run --project src/SecureShift.Console -- db migrate    # lists V002, type YES -> "[OK] V002__company_reviewer.sql applied and recorded."
+dotnet run --project src/SecureShift.Console -- db status     # V001 baseline + V002 company_reviewer, 49 foreign keys, "Pending migration files: none"
+```
+
+`db migrate` runs the whole file in **one transaction**: if anything fails (for example RoleId 6 is already used), nothing
+is changed and the error says which line. Running it again just says "up to date". After V002, `03_verify_dev.sql` says
+`VERIFY RESULT: PASS (tables=28, views=4, fks=49, rows=572)` on an unchanged seed (on a database people use, only the
+schema part has to pass). Older versions of the app (before the full-stack PR) keep working on the migrated database for
+everything except the Company Reviewer.
+
 ### 5b. A brand-new empty database (your own test database)
 
 The schema `dev` must exist first. The app never creates schemas. Ask the DB admin, or in SQLTools / psql run:
@@ -123,7 +145,7 @@ Then:
 ```powershell
 dotnet run --project src/SecureShift.Console -- db setup       # type YES
 dotnet run --project src/SecureShift.Console -- db status
-dotnet run --project src/SecureShift.Console -- smoke          # 25 / 5 / 10 / 3
+dotnet run --project src/SecureShift.Console -- smoke          # 26 / 6 / 10 / 3
 ```
 
 You can also run the scripts by hand with psql, in this order:
@@ -134,11 +156,31 @@ psql "host=YOUR_HOST port=5432 dbname=YOUR_DATABASE user=YOUR_USERNAME" -v ON_ER
 psql "host=YOUR_HOST port=5432 dbname=YOUR_DATABASE user=YOUR_USERNAME" -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql
 ```
 
-The last line of `03` must say `VERIFY RESULT: PASS (tables=28, views=4, fks=46, rows=569)`.
+After the 3 scripts (the baseline) the last line of `03` says `VERIFY RESULT: FAIL (tables=28, views=4, fks=46, rows=569)`:
+the migrations are still missing. Run `db baseline` and `db migrate` (section 5a-2); then it says
+`VERIFY RESULT: PASS (tables=28, views=4, fks=49, rows=572)`. (`db setup` does all of this in one go.)
 
 ---
 
-## 6. Run the console app
+## 6. Run the web app (browser)
+
+```powershell
+dotnet run --project src/SecureShift.Api
+```
+
+Open **http://localhost:5080** and log in (same accounts as the console). The API documentation (Swagger) is at
+http://localhost:5080/swagger (in Development, which `dotnet run` uses). The connection string is read the same way as for
+the console (`$env:ConnectionStrings__SecureShiftDb` or `src/SecureShift.Api/appsettings.Local.json`, see
+`appsettings.Local.example.json`).
+
+The login token is signed with `Jwt:Key`. Without a key the app makes a random one at every start (fine for a demo: you just
+log in again after a restart). To keep logins over restarts, set a long random key:
+`$env:Jwt__Key = "some-long-random-text-of-at-least-32-characters"`. Never commit it.
+
+The web app and the console app can run at the same time on the same database: a change in one shows in the other the next
+time a page or menu opens.
+
+## 6b. Run the console app
 
 ```powershell
 dotnet run --project src/SecureShift.Console
@@ -160,6 +202,7 @@ Leave with `0` (Logout) → `y` → `0` (Exit). `Ctrl+C` or closing the input al
 | Admin | sachin.kumar@secureshift.io | Admin@2026 |
 | Architect | amanjeet.sharma@secureshift.io | Architect@2026 |
 | Executive | shivanand.kumatekar@secureshift.io | Exec@2026 |
+| Company Reviewer (Northwind Traders, added by V002) | rohan.iyer@northwind.com | Northwind@2026 |
 
 All other seeded users have `Welcome@2026` and must change it at the first login.
 
@@ -299,7 +342,21 @@ What the tests cover:
   `node tests/prototype/prototype-expected.js --check`.
 - **Services** against real PostgreSQL, **menus** with scripted keyboard input (IConsoleIO),
 - **End-to-end:** `tests/e2e/phase*.sh` pipe keystrokes into the real built app and check the database with psql
-  (`phase6-full-workflow.sh` = Super Admin → Admin → Architect → Executive → Cloud Admin in one run).
+  (`phase6-full-workflow.sh` = Super Admin → Admin → Architect → Executive → Cloud Admin in one run;
+  `phase7-company-reviewer.sh` = company login → send → reject → re-send → accept).
+- **Web API:** `tests/SecureShift.Tests/Api/*.cs` start the real API in memory (WebApplicationFactory) on its own fresh
+  database and call every endpoint group over HTTP (login, role rules, every page's data, the company-isolation rule).
+- **Browser (Playwright):** `tests/web/specs/*.spec.js`, one file per role, click through the real pages. They need the
+  API running on a **fresh** database:
+
+```powershell
+# a fresh database (db setup), then the API in a second window:
+dotnet run --project src/SecureShift.Api
+# then, once:  cd tests\web ; npm ci ; npx playwright install chromium
+cd tests\web
+npx playwright test                       # all roles, about 3 minutes
+npx playwright test specs/15-onboard-carewell.spec.js --headed   # watch one flow in a visible browser
+```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs everything on every push against a real PostgreSQL 16.
 

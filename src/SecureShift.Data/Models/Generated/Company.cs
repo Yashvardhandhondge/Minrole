@@ -22,4 +22,6 @@ public partial class Company
     public virtual User? CreatedByNavigation { get; set; }
 
     public virtual ICollection<Identity> Identities { get; set; } = new List<Identity>();
+
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

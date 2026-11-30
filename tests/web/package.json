@@ -1,0 +1,12 @@
+{
+  "name": "secureshift-web-tests",
+  "private": true,
+  "description": "Playwright browser tests (every role) and the web demo recording for SecureShift",
+  "scripts": {
+    "test": "playwright test",
+    "record": "node record/record-web-demo.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}

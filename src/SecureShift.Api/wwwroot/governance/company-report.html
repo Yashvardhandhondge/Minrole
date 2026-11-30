@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Report - Governance - SecureShift</title>
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="css/governance.css">
+</head>
+<body data-root="../" data-product="governance" data-page="company-reports" data-roles="companyreviewer">
+
+<main id="page" hidden>
+  <div class="page-head">
+    <div>
+      <div class="crumbs"><a href="company-reports.html">Reports</a> / <span id="crumb-code"></span></div>
+      <h1 id="r-title">Cloud Governance Report</h1>
+      <p id="r-sub"></p>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn-outline" id="btn-full"><span data-i="eye"></span>Open Full Report</button>
+      <button class="btn btn-outline" id="btn-download"><span data-i="download"></span>Download</button>
+    </div>
+  </div>
+
+  <div class="card" id="decision-card"></div>
+
+  <div class="grid g-4 mt">
+    <div class="card stat"><div class="stat-icon" data-i="users"></div><div><div class="stat-label">Identities</div><div class="stat-value" id="k-ids"></div></div></div>
+    <div class="card stat"><div class="stat-icon" data-i="target"></div><div><div class="stat-label">Average Score</div><div class="stat-value" id="k-avg"></div></div></div>
+    <div class="card stat"><div class="stat-icon" data-i="alert"></div><div><div class="stat-label">High-Risk Unused</div><div class="stat-value" id="k-risk"></div></div></div>
+    <div class="card stat"><div class="stat-icon" data-i="key"></div><div><div class="stat-label">Least-Privilege Roles</div><div class="stat-value" id="k-roles"></div></div></div>
+  </div>
+
+  <div class="grid g-2 mt">
+    <div class="card">
+      <div class="card-head"><h2>Fix First</h2><span class="small muted">the 3 identities with the highest score</span></div>
+      <div id="fix-first"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Score by Risk Band</h2></div>
+      <div id="bands"></div>
+    </div>
+  </div>
+
+  <div class="card mt">
+    <div class="card-head"><h2 id="findings-title">Findings</h2>
+      <select class="select" id="f-category" style="width:200px"><option value="">All categories</option><option>Delete</option><option>Network</option><option>Key Vault</option><option>Role Assignment</option></select></div>
+    <div id="findings-table"></div>
+  </div>
+
+  <div class="card mt">
+    <div class="card-head"><h2 id="roles-title">Generated Least-Privilege Roles</h2><span class="small muted">read-only: your Azure admin can create them with the Azure CLI</span></div>
+    <div class="grid g-1-2">
+      <div id="role-list"></div>
+      <div><pre class="code" id="role-json"></pre><div class="mt"><span class="code-inline" id="role-az"></span></div></div>
+    </div>
+  </div>
+</main>
+
+<script src="../js/common/core.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/common/ui.js"></script>
+<script src="../js/common/governance.js"></script>
+<script src="../js/common/shell.js"></script>
+<script src="js/company-report.js"></script>
+</body>
+</html>

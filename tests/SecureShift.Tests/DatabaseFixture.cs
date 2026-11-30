@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 using SecureShift.Data.Context.Generated;
 
 namespace SecureShift.Tests;

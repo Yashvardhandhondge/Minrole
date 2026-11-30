@@ -1,4 +1,4 @@
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 using SecureShift.Data.Models.Generated;
 
 namespace SecureShift.ConsoleApp.Menus;
