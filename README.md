@@ -68,4 +68,4 @@ console menu (SecureShift.Console)                                              
 | Using every screen | [docs/backend/USER_GUIDE.md](docs/backend/USER_GUIDE.md) |
 | Decisions and progress log | [docs/backend/PROGRESS.md](docs/backend/PROGRESS.md) |
 | The original HTML prototype (v2-v7 change log) | [docs/PROTOTYPE_README.md](docs/PROTOTYPE_README.md) |
-| Demo videos | GitHub releases `fullstack-demo` (web + console), `sprint4-demo`, `demo-full` (console) |
+| Demo videos | GitHub releases [`fullstack-demo`](https://github.com/Yashvardhandhondge/Minrole/releases/tag/fullstack-demo) (web + console, chapters: [docs/demo/fullstack/CHAPTERS.md](docs/demo/fullstack/CHAPTERS.md)), `sprint4-demo`, `demo-full` (console) |
