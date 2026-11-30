@@ -1,6 +1,6 @@
 using System.Globalization;
 using Npgsql;
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 
 namespace SecureShift.ConsoleApp.Menus;
 
@@ -48,7 +48,7 @@ public sealed class DbCommands(
                 .Select(c => (IReadOnlyList<string>)new[] { $"dev.\"{c.Table}\"", N(c.Rows), N(SchemaInfo.SeedRowCounts[c.Table]) })
                 .ToList();
             rows.Add(["TOTAL", N(counts.Sum(c => c.Rows)), N(SchemaInfo.SeedTotalRows)]);
-            ui.Table(["Table", "Rows", "Fresh seed"], rows, 1, 2);
+            ui.Table(["Table", "Rows", "Fresh setup"], rows, 1, 2);
         }
 
         await PrintMigrationsAsync(conn, snap);
@@ -122,13 +122,15 @@ public sealed class DbCommands(
         ui.WriteLine();
         ui.WriteLine("This will:");
         ui.WriteLine($"  1. run {SqlScriptFiles.CreateScript}  (create 28 tables + 4 views)");
-        ui.WriteLine($"  2. run {SqlScriptFiles.SeedScript}  (load 569 sample rows)");
+        ui.WriteLine($"  2. run {SqlScriptFiles.SeedScript}  (load {SchemaInfo.Seed02TotalRows} sample rows)");
         ui.WriteLine($"  3. run {SqlScriptFiles.HistoryScript}  (migration history + baseline)");
+        ui.WriteLine("  4. apply every migration in database/postgres/migrations (V002 Company Reviewer ...), like db migrate");
         if (!ui.Confirm(yes)) return 1;
 
         await RunScriptAsync(create, "28 tables and 4 views created.");
-        await RunScriptAsync(seed, $"{SchemaInfo.SeedTotalRows} sample rows loaded.");
+        await RunScriptAsync(seed, $"{SchemaInfo.Seed02TotalRows} sample rows loaded.");
         await RunScriptAsync(history, "Migration history created, baseline (version 1) recorded.");
+        if (await ApplyPendingAsync() != 0) return 1;
 
         return await PrintTotalsAsync();
     }
@@ -159,10 +161,11 @@ public sealed class DbCommands(
         }
 
         ui.WriteLine();
-        ui.WriteLine($"This will run {SqlScriptFiles.SeedScript} and load {SchemaInfo.SeedTotalRows} rows into the 28 empty tables.");
+        ui.WriteLine($"This will run {SqlScriptFiles.SeedScript} and load {SchemaInfo.Seed02TotalRows} rows into the 28 empty tables.");
+        ui.WriteLine("(It is the baseline data. Then run db baseline + db migrate to add the newer changes, e.g. V002.)");
         if (!ui.Confirm(yes)) return 1;
 
-        await RunScriptAsync(seed, $"{SchemaInfo.SeedTotalRows} sample rows loaded.");
+        await RunScriptAsync(seed, $"{SchemaInfo.Seed02TotalRows} sample rows loaded.");
         return await PrintTotalsAsync();
     }
 
@@ -205,8 +208,27 @@ public sealed class DbCommands(
         foreach (var f in plan.Pending) ui.WriteLine($"  V{f.Version:000}  {f.FileName}");
         if (!ui.Confirm(yes)) return 1;
 
+        if (await ApplyAsync(plan.Pending) != 0) return 1;
+        ui.Ok($"{plan.Pending.Count} migration(s) applied. Next: run the scaffold workflow so the EF models match (see RUNNING.md).");
+        return 0;
+    }
+
+    /// <summary>db setup step 4: every migration file, each in its own transaction (same as db migrate, no question).</summary>
+    private async Task<int> ApplyPendingAsync()
+    {
+        MigrationPlan plan;
+        await using (var conn = await inspector.OpenAsync())
+            plan = await migrations.PlanAsync(conn);
+        foreach (var p in plan.Problems) ui.Error(p);
+        if (plan.Problems.Count > 0) return 1;
+        if (plan.Pending.Count == 0) ui.Ok("No migration files to apply.");
+        return await ApplyAsync(plan.Pending);
+    }
+
+    private async Task<int> ApplyAsync(IReadOnlyList<MigrationFile> pending)
+    {
         var done = 0;
-        foreach (var f in plan.Pending)
+        foreach (var f in pending)
         {
             try
             {
@@ -221,8 +243,6 @@ public sealed class DbCommands(
                 return 1;
             }
         }
-
-        ui.Ok($"{done} migration(s) applied. Next: run the scaffold workflow so the EF models match (see RUNNING.md).");
         return 0;
     }
 
@@ -274,18 +294,18 @@ public sealed class DbCommands(
 
         var counts = await smoke.CountAsync();
         ui.Table(
-            ["Table", "Rows (EF Core)", "Fresh seed", "Check"],
+            ["Table", "Rows (EF Core)", "Fresh setup", "Check"],
             counts.Select(c => (IReadOnlyList<string>)new[] { c.Name, N(c.Actual), N(c.Expected), c.Matches ? "ok" : "DIFFERENT" }).ToList(),
             1, 2);
 
         ui.WriteLine();
         if (counts.All(c => c.Matches))
         {
-            ui.Ok("EF Core can read the database and the counts match the fresh seed (25 / 5 / 10 / 3).");
+            ui.Ok("EF Core can read the database and the counts match the fresh seed (26 / 6 / 10 / 3).");
             return 0;
         }
 
-        ui.Error("EF Core can read the database, but the counts differ from the fresh seed (25 / 5 / 10 / 3).");
+        ui.Error("EF Core can read the database, but the counts differ from the fresh seed (26 / 6 / 10 / 3).");
         ui.ErrorLine("That is normal on a database people already use; on a freshly seeded database it means something is wrong.");
         return 1;
     }

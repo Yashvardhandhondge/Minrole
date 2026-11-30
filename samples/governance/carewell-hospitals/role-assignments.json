@@ -1,0 +1,122 @@
+[
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleAssignments/85a26834-33e6-0376-43c5-7fee0be3b05c",
+    "principalId": "4532dcaf-4b77-e4d8-c2c1-d31dc17ffb74",
+    "principalName": "svc-patient-portal",
+    "principalType": "ServicePrincipal",
+    "displayName": "Patient Portal Deploy Pipeline",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/a1d4a83c-fe32-1be7-f71a-6f5f0d7ab437",
+    "roleDefinitionName": "Contributor",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-lab/providers/Microsoft.Authorization/roleAssignments/69dd4046-52e0-fe67-7c23-1b365220c1ad",
+    "principalId": "5d31c55f-714a-c486-9894-6c9697ca4781",
+    "principalName": "svc-lab-results",
+    "principalType": "ServicePrincipal",
+    "displayName": "Lab Results Integration",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/a1d4a83c-fe32-1be7-f71a-6f5f0d7ab437",
+    "roleDefinitionName": "Contributor",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-lab"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-cardiology/providers/Microsoft.Authorization/roleAssignments/3242eb19-9695-767c-2744-5a65121e626c",
+    "principalId": "c68782d7-0d48-409e-8e5e-4ac0f2a3e77d",
+    "principalName": "dr-anita-rao@carewellhospitals.in",
+    "principalType": "User",
+    "displayName": "Dr Anita Rao",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/1d871696-b022-49be-2d9a-c5dc85041c83",
+    "roleDefinitionName": "Reader",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-cardiology"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleAssignments/879e1d72-b341-e51d-ee0b-b94d2ecdf0bb",
+    "principalId": "45ce74de-e95e-a899-7b24-783f596c57c6",
+    "principalName": "priya.menon@carewellhospitals.in",
+    "principalType": "User",
+    "displayName": "Priya Menon",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/c85f5cb2-e9b8-2347-d457-2290131fe790",
+    "roleDefinitionName": "Owner",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-pharmacy/providers/Microsoft.Authorization/roleAssignments/54fa3d11-da07-efb9-cff6-d6a5f5ebda89",
+    "principalId": "70097d3c-060c-612d-d266-8a3ad7a434ed",
+    "principalName": "mi-pharmacy-api",
+    "principalType": "ManagedIdentity",
+    "displayName": "Pharmacy API (Managed)",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/1d871696-b022-49be-2d9a-c5dc85041c83",
+    "roleDefinitionName": "Reader",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-pharmacy"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-billing/providers/Microsoft.Authorization/roleAssignments/1d12aa8e-875e-178e-da38-4b6a81ec57c1",
+    "principalId": "dbe0ddda-78c4-6294-094e-21ae8758dcf9",
+    "principalName": "svc-billing-claims",
+    "principalType": "ServicePrincipal",
+    "displayName": "Insurance Claims Service",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/c85f5cb2-e9b8-2347-d457-2290131fe790",
+    "roleDefinitionName": "Owner",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-billing"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-wards/providers/Microsoft.Authorization/roleAssignments/49cd9db8-e4a7-17e7-7105-3a3c36107f05",
+    "principalId": "02516b17-fe50-c53f-a4d2-aa8319101fb0",
+    "principalName": "mi-nurse-station",
+    "principalType": "ManagedIdentity",
+    "displayName": "Nurse Station App (Managed)",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/eb3ac840-c3e6-c165-c989-6dfcac38d68b",
+    "roleDefinitionName": "Website Contributor",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-wards"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleAssignments/1233a0ac-75af-cb34-ade9-9ca5e9fbbf6c",
+    "principalId": "c4f5091a-13bf-b318-b6dd-eefb04c06789",
+    "principalName": "dr-vikram-shah@carewellhospitals.in",
+    "principalType": "User",
+    "displayName": "Dr Vikram Shah",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/1d871696-b022-49be-2d9a-c5dc85041c83",
+    "roleDefinitionName": "Reader",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-radiology/providers/Microsoft.Authorization/roleAssignments/a60cb08a-056c-c8b0-54db-147b2af9fc19",
+    "principalId": "222af3fc-2210-6a39-c982-60cfac41918d",
+    "principalName": "svc-radiology-pacs",
+    "principalType": "ServicePrincipal",
+    "displayName": "Radiology PACS Archive",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/e5c5333b-9b9c-041d-6bc3-9b960ef08b02",
+    "roleDefinitionName": "Storage Blob Data Contributor",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-radiology"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-appointments/providers/Microsoft.Authorization/roleAssignments/730b5c5a-d117-2a3f-e699-0503dd9d382c",
+    "principalId": "73a89fa1-1dd9-d46c-6447-3ff45b946842",
+    "principalName": "mi-appointments-func",
+    "principalType": "ManagedIdentity",
+    "displayName": "Appointments Function (Managed)",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/a1d4a83c-fe32-1be7-f71a-6f5f0d7ab437",
+    "roleDefinitionName": "Contributor",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-appointments"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-backup/providers/Microsoft.Authorization/roleAssignments/a8c11ce1-e858-03c2-d4f9-2eecf9bab777",
+    "principalId": "500ffa68-d8e1-d3c9-7375-9ca59ba6b83f",
+    "principalName": "svc-backup-ehr",
+    "principalType": "ServicePrincipal",
+    "displayName": "EHR Backup Service",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/28a2217b-0082-b5da-3993-4657dc335cb5",
+    "roleDefinitionName": "Backup Contributor",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-backup"
+  },
+  {
+    "id": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-network/providers/Microsoft.Authorization/roleAssignments/d3b35fe9-d2ee-a467-c428-5e97f5af1fbd",
+    "principalId": "bcf4849b-c595-93a5-bec1-453bff0f7607",
+    "principalName": "arjun.nair@carewellhospitals.in",
+    "principalType": "User",
+    "displayName": "Arjun Nair",
+    "roleDefinitionId": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/providers/Microsoft.Authorization/roleDefinitions/2f9106c0-cbc5-34ae-444a-cd09297ba8a2",
+    "roleDefinitionName": "Network Contributor",
+    "scope": "/subscriptions/c4e7a1b2-5d3f-4e6a-9b8c-0d1e2f3a4b5c/resourceGroups/rg-network"
+  }
+]

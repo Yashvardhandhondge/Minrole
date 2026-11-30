@@ -1,7 +1,7 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
-using SecureShift.ConsoleApp.Services;
+using SecureShift.Application.Services;
 using SecureShift.Data.Context.Generated;
 using SecureShift.Data.Models.Generated;
 
@@ -13,7 +13,7 @@ public class DbContextTests(DatabaseFixture fixture)
 {
     private static readonly Dictionary<string, int> ViewRowCounts = new()
     {
-        ["vw_UserLogin"] = 25,        // one row per user
+        ["vw_UserLogin"] = 26,        // one row per user (25 seed + the V002 Company Reviewer)
         ["vw_LatestAssessment"] = 5,  // 5 assessed applications, one assessment each
         ["vw_PlanSummary"] = 6,       // one row per plan
         ["vw_IdentityRisk"] = 128,    // one row per identity score

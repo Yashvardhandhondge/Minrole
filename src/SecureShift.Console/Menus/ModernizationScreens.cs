@@ -1,5 +1,5 @@
-using SecureShift.ConsoleApp.Services;
-using SecureShift.ConsoleApp.Services.Modernization;
+using SecureShift.Application.Services;
+using SecureShift.Application.Services.Modernization;
 using SecureShift.Data.Models.Generated;
 
 namespace SecureShift.ConsoleApp.Menus;

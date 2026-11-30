@@ -1,6 +1,110 @@
-# SecureShift Sprint 4 – progress log
+# SecureShift – progress log
 
 Read this after CLAUDE.md when a session starts (or after a context reset).
+
+## FULL-STACK RUN (started 2026-11-29) – read this part first
+
+Owner task (2026-11-29): new role Company Reviewer + easy-to-explain data flow + full-stack app (Web API + the
+prototype pages on top of it), tests (API + Playwright), docs, offline package, web recording, PR merged.
+Work fully alone, write every decision here.
+
+- Branch `fullstack` from `origin/main`, worked in a separate git worktree **C:\SecureShiftWork\fullstack**
+  (the OneDrive checkout stays on `demo-full-recording`, which has 3 uncommitted files from the earlier demo
+  session and open PR #3 - not touched).
+- Local DB: the **portable PostgreSQL 16** in C:\SecureShiftTools (port 5434, ~100 MB RAM) instead of Docker
+  Desktop (Docker Desktop was not running and its VM alone needs ~2 GB of the 4 GB budget).
+  Databases used by this run: `fs_ci` (seeded, read-only tests), `fs_dev` (manual / API play), test classes
+  create and drop their own `ss_t_*` databases. Start: see "Environment notes" below.
+  Env var for tests: `ConnectionStrings__SecureShiftDb=Host=127.0.0.1;Port=5434;Database=fs_ci;Username=postgres;Password=<C:\SecureShiftTools\postgres-password.txt>`.
+
+### Full-stack complete (2026-11-30)
+
+All 10 steps done: PR #4 squash-merged into `main`, demo videos in release
+[`fullstack-demo`](https://github.com/Yashvardhandhondge/Minrole/releases/tag/fullstack-demo) (chapters: docs/demo/fullstack/CHAPTERS.md).
+Paused once (2026-11-29 ~15:20 IST) by the owner to free memory; resumed and finished 2026-11-30.
+Re-record: fresh database, then `powershell -File tests\web\record\record-all.ps1 -Database <db> -Steps start` (then `web`,
+`console`, `assemble` - one step per call: `-File` passes "a,b" as ONE string). `node record/record-web-demo.js <dir> --dry`
+checks all web steps in ~2 minutes without video.
+
+### Checklist
+
+- [x] 1. Services moved Console -> SecureShift.Application (namespaces SecureShift.Application.Services[.Governance|.Modernization]),
+        `services.AddSecureShiftApplication(configuration)`; console unchanged; 165/165 tests green locally
+- [x] 2. Migration V002__company_reviewer.sql + scaffold workflow (run 46241073512) + generated classes + seed/verify/count updates (CI green)
+- [x] 3. Company Reviewer logic in services (company logins, send report, decide, company-scoped reads) + console menus + tests (177 tests, e2e phase7)
+- [x] 4. SecureShift.Api (21 controllers, 84+ operations, JWT, policies, ProblemDetails, Swagger, static files on :5080) + 44 API integration tests (221 tests total)
+- [x] 5. Frontend: every page of every role on the API (js/api.js); new Company Reviewer pages; Cloud Admin company logins + send / re-send
+- [x] 6. Playwright: 37 tests, one spec per role + the CareWell onboarding flow; CI green run 46246865592 (all .NET tests, console e2e, 37/37 web)
+- [x] 7. CareWell Hospitals sample files + docs (README, DATA_FLOW, FULLSTACK_FLOW, FACULTY_QA, ONBOARD_NEW_COMPANY, RUNNING 5a-2 faculty V002)
+- [x] 8. Offline package rebuilt (web/ + app/ + run-web.ps1) -> C:\Demo\pendrive\SecureShift-offline.zip (7.8 MB), tested from a fresh
+        folder with its own PostgreSQL: setup, web app, console app, V001 -> V002 migration
+- [x] 9. Recording (F26): FULL video 10:46 / 39.7 MB (no split needed) + one video and .srt per chapter / role, CHAPTERS.md;
+        every chapter checked on a 12-frame contact sheet; release fullstack-demo
+- [x] 10. PR green, squash-merged, "Full-stack complete", cleanup (PostgreSQL stopped, worktree removed, test databases dropped)
+
+### Decisions (full-stack run)
+
+F1. Worktree + portable PostgreSQL instead of Docker (see above).
+F2. "Same folders": src/SecureShift.Application/Services/{.,Governance,Modernization}; ALL of the old Console/Services moved
+    (also the db tooling: DbSettings, SqlScriptRunner, MigrationService, DatabaseInspector, SmokeService) - none of it uses Console.
+    Files that use the entity `Application` put `using SecureShift.Data.Models.Generated;` INSIDE the namespace (CLAUDE.md gotcha).
+F3. V002 role id is FIXED (6): the CHECK "reviewers must have a CompanyId, others must not" is written as
+    (("RoleId" = 6) = ("CompanyId" IS NOT NULL)), because a CHECK cannot read dev."Roles". Ids 1-5 are the baseline roles.
+    If id 6 were taken on some DB the migration fails and rolls back completely (nothing half-done).
+F4. Extra report CHECKs besides the requested one: Sent/Accepted/Rejected need SentAt+SentBy; Accepted/Rejected need DecidedBy+DecidedAt.
+F5. Demo data in V002: reviewer Rohan Iyer (Northwind Traders, MustChangePassword = false) AND RPT-1110 already Sent to him
+    (+ 1 notification), so his first login shows a real report. Totals after V002: 572 rows (Roles 6, Users 26, Notifications 4), 49 FKs.
+F6. 01 and 02 stay the baseline (version 1, = what the faculty DB has). db setup = 01 + 02 + 04 + all migrations; db seed stays 02 only.
+    03 verify expects the NEWEST schema (49 FKs / 572 rows): before db migrate it says FAIL (fks=46, rows=569) - CI checks both.
+    CI now follows the faculty path: psql 01 + 02 -> db baseline -> db migrate (V002) -> verify -> tests.
+F7. A reviewer only sees reports with Status <> Draft (what was SENT). Draft reports, other companies and unknown ids all give
+    the same "Report not found." (no hint that the id exists). The company is always read from Users.CompanyId of the logged-in user.
+F8. Decision is final. "Re-send" after a rejection = a NEW report (next RPT number, latest analysis) sent at once; the rejected row
+    stays Rejected as history. Send refuses when the company has no ACTIVE company login. Accept comment optional (stored NULL when empty).
+F9. Notifications: on send -> every active reviewer of the company; on decision -> the Cloud Admin who sent it
+    ("Northwind Traders accepted RPT-1111" / "... rejected RPT-1111: <reason>").
+F11. Web API responses are small records (Contracts/*.cs). The EMDT records use the PROTOTYPE field names (ent, tech, support, age,
+    loc ... and codes APP-001 / N-05 / DEP-001 as "id"), so the prototype pages + emdt-calc.js work unchanged on DB data (SS.EM adapter
+    in js/api.js). Stored values (EMSI, assessments, simulations, plans) always come from the server.
+F12. JWT: sub = user id, role = role code, name; 8 hours; key from Jwt:Key (env Jwt__Key / appsettings.Local.json). No key configured
+    -> a random key per run (users log in again after a restart) - nothing secret in Git. Token + user in sessionStorage (tab closed =
+    logged out). localStorage keeps only UI preferences (sidebar, remembered email, current enterprise).
+F13. EVERY request re-reads the user (ActiveUserHandler): inactive / deleted -> 401 "Your account is no longer active...", role changed
+    -> 401 "Your role was changed...", MustChangePassword -> 403 "You are using a temporary password..." except me / change-password /
+    logout ([AllowTemporaryPassword]); wrong role -> 403 "You do not have access to this page.". The page turns 401 into the login page
+    with that message and 403-temporary into profile.html?tab=password&forced=1.
+F14. Errors: UserFacingException -> 400 (404 when the message ends with "not found."), ProblemDetails.detail = the console message,
+    "errors" = one line per field (pages put each under its input). Mapped in an MVC exception filter, so business-rule refusals are
+    not logged as crashes. GovernanceInputException -> 400 + "steps".
+F15. Policy ModernizationRead = Admin, Architect, Executive for GET /api/enterprises (the approval pages show enterprise names).
+F16. Analysis Wizard on the web: real multipart upload; step 2 = POST validateOnly=true (the 4 checks on the server), step 3 = the run;
+    files are written to a temp folder with their own names (messages say "role-assignments.json record 2 ...") and deleted after.
+    "Use sample" downloads GET /api/analyses/samples/<file> (Cloud Admin only, path-checked) and uploads it like a chosen file;
+    a company named CareWell* gets the carewell-hospitals/ samples.
+F17. Identity evidence on the web = the stored summary per action (first / last seen, events, resource group); raw events are not
+    stored (decision 14) - the prototype's fake event rows are gone.
+F18. Rules page: patterns are saved immediately (add / enable / disable / delete call the API); "Save Changes" saves weights + settings.
+F19. Governance dashboard trend = the last 6 or 12 ANALYSES of the latest company (the prototype showed fake months).
+F20. Notification preferences tab removed from profile.html (decision 25: skipped, no table). Activity tab = GET /api/auth/activity.
+F21. Web login/logout audit rows say "Web session" (console: "Console session").
+F23. Two helper agents converted the Super Admin/Admin and the Architect/Executive pages (+ specs 20/30/40/50) in parallel;
+    reviewed, spot-checked in the browser and committed by the main session (they ran no git / dotnet).
+F24. run.ps1 brings an older local database up to date (db migrate) before falling back to db setup; run-web.ps1 starts the
+    published web app with Swagger on (App__Swagger=true) and opens the browser.
+F25. 2026-11-29 ~15:05 IST: the system stopped 2 of my background processes (an idle test API and the packaged web-app test)
+    because the laptop was low on memory; their checks had already finished. The recording (API + Chromium + ffmpeg for
+    ~30 minutes) waits for the owner's OK; the PR stays open until then so any fix found while recording lands in it.
+F22. CareWell Hospitals sample set (fictional): 12 identities, period 08/31/2026 - 11/28/2026, own subscription GUID, generated by
+    make-samples.js with its own seed (the Northwind files stay byte-identical, CI checks that).
+F26. Recording (tests/web/record): chapters 0 and 8 = VHS tapes (the connection string is set in a Hide block, the video shows
+    Password=*****); chapters 1-7 = Playwright 1920x1080 video, typing 60 ms, an injected cursor (with click ripple) + caption bar;
+    the captions become the .srt subtitles. A dry run (--dry) passed before recording. All on ONE fresh database in order, so the
+    console chapter shows the reports the web chapters made (RPT-1111 Rejected, RPT-1112 Accepted, Anita Desai of CareWell).
+    The Company Reviewer of the demo is created in the video itself (temporary password on screen, changed at first login).
+F10. Cloud Admin can also reset a company login's password and activate / deactivate it (same temp-password box, no email).
+    Company Reviewers are not in the Super Admin user list (that list is Modernization users only, decision 1).
+
+## SPRINT 4 CONSOLE RUN (2026-11-22/23, finished)
 
 - Sprint 4 was built on branch `sprint4-full` (from `main`, after PR #1) and squash-merged into `main` as PR #2.
 - Owner instructions for this run: build Phases 2–6 fully, test, record videos, write docs. Don't ask questions;

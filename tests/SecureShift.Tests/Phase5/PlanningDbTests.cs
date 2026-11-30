@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
-using SecureShift.ConsoleApp.Services;
-using SecureShift.ConsoleApp.Services.Modernization;
+using SecureShift.Application.Services;
+using SecureShift.Application.Services.Modernization;
 
 namespace SecureShift.Tests.Phase5;
 

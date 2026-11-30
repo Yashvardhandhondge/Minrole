@@ -1,5 +1,5 @@
-using SecureShift.ConsoleApp.Services;
-using SecureShift.ConsoleApp.Services.Governance;
+using SecureShift.Application.Services;
+using SecureShift.Application.Services.Governance;
 
 namespace SecureShift.Tests.Phase3;
 

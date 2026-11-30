@@ -1,4 +1,5 @@
-# SecureShift CI: real PostgreSQL 16 -> run the SQL scripts -> build -> tests -> console commands.
+# SecureShift CI: real PostgreSQL 16 -> SQL scripts by hand (like the faculty DB) -> db baseline + db migrate (V002)
+# -> build -> tests -> console commands -> e2e.
 # The postgres password below belongs to a throwaway CI container, it is not a real password.
 name: ci
 
@@ -13,9 +14,9 @@ concurrency:
 
 jobs:
   build-test:
-    name: DB scripts, build, tests, console commands
+    name: DB scripts, build, tests (unit, DB, API), console e2e, web e2e (Playwright)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     services:
       postgres:
@@ -42,7 +43,8 @@ jobs:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
       APP: src/SecureShift.Console/bin/Release/net8.0/SecureShift.Console.dll
-      VERIFY_OK: "VERIFY RESULT: PASS (tables=28, views=4, fks=46, rows=569)"
+      VERIFY_OK: "VERIFY RESULT: PASS (tables=28, views=4, fks=49, rows=572)"
+      VERIFY_V1: "VERIFY RESULT: FAIL (tables=28, views=4, fks=46, rows=569)"
 
     steps:
       - uses: actions/checkout@v7
@@ -69,10 +71,10 @@ jobs:
       - name: 02 seed 569 rows
         run: psql -v ON_ERROR_STOP=1 -f database/postgres/02_seed_data_postgresql_dev.sql
 
-      - name: 03 verify (fails unless 28 tables, 4 views, 46 FKs, 569 rows)
+      - name: 03 verify before the migrations (baseline only = fks 46, rows 569 -> FAIL until db migrate)
         run: |
           psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | tee verify.txt
-          grep -qF "$VERIFY_OK" verify.txt
+          grep -qF "$VERIFY_V1" verify.txt
 
       - name: Safety - 01 and 02 refuse to run twice and change nothing
         run: |
@@ -82,7 +84,7 @@ jobs:
           if psql -v ON_ERROR_STOP=1 -f database/postgres/02_seed_data_postgresql_dev.sql > rerun02.txt 2>&1; then echo "02 ran twice!"; exit 1; fi
           grep -q 'already has rows' rerun02.txt || { cat rerun02.txt; exit 1; }
           echo "02 refused as expected: $(grep ERROR rerun02.txt)"
-          psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
+          psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_V1"
 
       # ---------------------------------------------------------------- .NET
       - name: Restore
@@ -91,29 +93,31 @@ jobs:
       - name: Build
         run: dotnet build SecureShift.sln -c Release --no-restore
 
-      - name: Test (unit + database tests against the seeded DB)
-        run: dotnet test SecureShift.sln -c Release --no-build --logger "console;verbosity=normal" --logger "trx;LogFileName=test-results.trx"
-
-      # ---------------------------------------------------------------- console commands, seeded DB
-      - name: Console - db status
-        run: dotnet "$APP" db status
-
+      # ---------------------------------------------------------------- console commands, the faculty DB path
       - name: Console - setup / seed / migrate / baseline refuse when they must
         run: |
           if dotnet "$APP" db setup --yes;   then echo "db setup did not refuse on a seeded DB!"; exit 1; fi
           if dotnet "$APP" db seed --yes;    then echo "db seed did not refuse on a seeded DB!"; exit 1; fi
           if dotnet "$APP" db migrate --yes; then echo "db migrate ran without a baseline!"; exit 1; fi
           if echo "no" | dotnet "$APP" db baseline; then echo "db baseline ran without YES!"; exit 1; fi
-          psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
+          psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_V1"
 
-      - name: Console - db baseline + db migrate (the faculty DB path)
+      - name: Console - db baseline + db migrate = what the team runs ONCE on the faculty DB (applies V002)
         run: |
           dotnet "$APP" db baseline --yes
           dotnet "$APP" db baseline --yes | tee baseline2.txt
           grep -q "Already baselined" baseline2.txt
+          dotnet "$APP" db status | tee status-before.txt
+          grep -q "V002__company_reviewer.sql" status-before.txt
           dotnet "$APP" db migrate --yes | tee migrate.txt
-          grep -q "up to date" migrate.txt
+          grep -q "V002__company_reviewer.sql applied and recorded" migrate.txt
+          dotnet "$APP" db migrate --yes | tee migrate2.txt
+          grep -q "up to date" migrate2.txt
           dotnet "$APP" db status
+          psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
+
+      - name: Test (unit + database + API tests against the migrated seeded DB)
+        run: dotnet test SecureShift.sln -c Release --no-build --logger "console;verbosity=normal" --logger "trx;LogFileName=test-results.trx"
 
       # ---------------------------------------------------------------- console commands, new DBs
       - name: Console - db setup on a brand-new empty dev schema
@@ -135,6 +139,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d seed_test -c 'CREATE SCHEMA dev;'
           psql -v ON_ERROR_STOP=1 -d seed_test -f database/postgres/01_create_secureshift_in_dev.sql
           dotnet "$APP" db seed --yes
+          psql -v ON_ERROR_STOP=1 -d seed_test -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_V1"
+          dotnet "$APP" db baseline --yes
+          dotnet "$APP" db migrate --yes
           psql -v ON_ERROR_STOP=1 -d seed_test -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
 
       - name: Console - db migrate applies a test migration and rolls back a broken one
@@ -157,7 +164,7 @@ jobs:
           echo "db migrate: applied V900, skipped it the second time, rolled back V901 completely."
 
       # ---------------------------------------------------------------- EF Core smoke test
-      - name: Console - smoke (EF Core counts 25 / 5 / 10 / 3)
+      - name: Console - smoke (EF Core counts 26 / 6 / 10 / 3)
         run: dotnet "$APP" smoke
 
       - name: E2E - pipe keystrokes into the real console app (every tests/e2e/phase*.sh, each on a fresh DB)
@@ -170,6 +177,43 @@ jobs:
             echo "### $f"
             bash "$f"
           done
+
+      # ---------------------------------------------------------------- the web app in a real browser (Playwright)
+      - name: Web - fresh database, start the API on :5080
+        env:
+          ConnectionStrings__SecureShiftDb: Host=localhost;Port=5432;Database=web_e2e;Username=postgres;Password=ci_only_password
+          ASPNETCORE_ENVIRONMENT: Development
+          Jwt__Key: ci-only-jwt-signing-key-not-a-secret-0123456789
+        run: |
+          psql -v ON_ERROR_STOP=1 -c 'CREATE DATABASE web_e2e;'
+          psql -v ON_ERROR_STOP=1 -d web_e2e -c 'CREATE SCHEMA dev;'
+          dotnet "$APP" db setup --yes
+          nohup dotnet src/SecureShift.Api/bin/Release/net8.0/SecureShift.Api.dll > api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5080/login.html > /dev/null && break; sleep 1; done
+          curl -sf http://localhost:5080/login.html > /dev/null || { cat api.log; exit 1; }
+          curl -sf http://localhost:5080/swagger/v1/swagger.json > swagger.json
+          echo "API is up: $(node -e "const s=require('./swagger.json');let n=0;for(const p in s.paths)n+=Object.keys(s.paths[p]).length;console.log(n+' operations')")"
+
+      - name: Web - Playwright browser tests (every role)
+        working-directory: tests/web
+        env:
+          BASE_URL: http://localhost:5080
+          CI: "true"
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Upload Playwright report + API log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            tests/web/playwright-report
+            tests/web/test-results
+            api.log
+          if-no-files-found: ignore
 
       - name: Upload e2e output (what the app printed)
         if: always()
