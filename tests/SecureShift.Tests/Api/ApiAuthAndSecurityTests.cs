@@ -103,12 +103,12 @@ public class ApiAuthAndSecurityTests(ApiDatabase api) : IClassFixture<ApiDatabas
         (await c.GetAsync("/api/auth/me")).Expect(HttpStatusCode.Unauthorized);
     }
 
-    /// <summary>Every action of every controller must say who may call it; only login is anonymous.</summary>
+    /// <summary>Every action of every controller must say who may call it; only login and Book an Appointment (public home page) are anonymous.</summary>
     [Fact]
-    public void Every_endpoint_requires_a_login_except_login()
+    public void Every_endpoint_requires_a_login_except_login_and_booking()
     {
         var controllers = typeof(ApiEntryPoint).Assembly.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract).ToList();
-        Assert.Equal(20, controllers.Count);
+        Assert.Equal(21, controllers.Count);
         var anonymous = new List<string>();
         foreach (var c in controllers)
             foreach (var m in c.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
@@ -116,7 +116,7 @@ public class ApiAuthAndSecurityTests(ApiDatabase api) : IClassFixture<ApiDatabas
                 if (m.GetCustomAttribute<AllowAnonymousAttribute>() is not null) { anonymous.Add($"{c.Name}.{m.Name}"); continue; }
                 Assert.True(m.GetCustomAttributes<AuthorizeAttribute>().Any() || c.GetCustomAttributes<AuthorizeAttribute>().Any(), $"{c.Name}.{m.Name} has no [Authorize]");
             }
-        Assert.Equal(["AuthController.Login"], anonymous);
+        Assert.Equal(["AppointmentsController.Book", "AuthController.Login"], anonymous.Order());
     }
 
     /// <summary>Each role only reaches its own area (the server checks; the pages only hide links).</summary>

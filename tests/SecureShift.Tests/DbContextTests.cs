@@ -25,14 +25,14 @@ public class DbContextTests(DatabaseFixture fixture)
             .ToList();
 
     [Fact]
-    public void Context_has_32_DbSets_28_tables_and_4_keyless_views()
+    public void Context_has_33_DbSets_29_tables_and_4_keyless_views()
     {
         using var db = fixture.CreateContext();
         var sets = DbSetProperties();
         var entityTypes = sets.Select(p => db.Model.FindEntityType(p.PropertyType.GetGenericArguments()[0])!).ToList();
 
-        Assert.Equal(32, sets.Count);
-        Assert.Equal(28, entityTypes.Count(e => e.GetTableName() is not null));
+        Assert.Equal(33, sets.Count);   // 28 baseline tables + Appointments (V003) + 4 views
+        Assert.Equal(29, entityTypes.Count(e => e.GetTableName() is not null));
         Assert.Equal(4, entityTypes.Count(e => e.GetViewName() is not null && e.FindPrimaryKey() is null));
         Assert.All(entityTypes, e => Assert.Equal("dev", e.GetSchema() ?? e.GetViewSchema()));
     }
