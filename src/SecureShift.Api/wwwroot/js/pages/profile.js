@@ -24,7 +24,7 @@
     SS.$("#p-avatar").textContent = SS.initials(me.fullName);
     SS.$("#p-name").textContent = me.fullName;
     SS.$("#p-email").textContent = me.email;
-    SS.$("#p-role").textContent = me.roleName + (me.companyName ? " · " + me.companyName : "");
+    SS.$("#p-role").textContent = me.roleName;
     SS.$("#p-product").textContent = SS.PRODUCTS[me.product].name;
     SS.$("#p-id").textContent = me.code;
     SS.$("#p-login").textContent = new Date(s.loginAt).toLocaleString();

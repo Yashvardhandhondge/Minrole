@@ -173,7 +173,8 @@ window.SS = window.SS || {};
     opts = opts || {};
     var W = 640, H = 240, L = 40, R = 16, T = 16, B = 32;
     var max = opts.max || 100, min = opts.min || 0;
-    var x = function (i) { return L + (i * (W - L - R)) / (labels.length - 1); };
+    // one point only (a company with its first analysis): put it in the middle instead of dividing by 0
+    var x = function (i) { return L + (labels.length > 1 ? (i * (W - L - R)) / (labels.length - 1) : (W - L - R) / 2); };
     var y = function (v) { return T + (H - T - B) * (1 - (v - min) / (max - min)); };
     var s = '<svg viewBox="0 0 ' + W + " " + H + '" width="100%" role="img" aria-label="line chart">';
     for (var g = 0; g <= 4; g++) {

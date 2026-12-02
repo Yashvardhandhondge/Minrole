@@ -52,7 +52,7 @@ public sealed class ApiDatabase : IAsyncLifetime
     }
 }
 
-/// <summary>The seeded logins (CLAUDE.md) + the Company Reviewer of migration V002.</summary>
+/// <summary>The seeded logins (CLAUDE.md).</summary>
 public static class Users
 {
     public static readonly Dictionary<string, (string Email, string Password)> All = new()
@@ -62,7 +62,6 @@ public static class Users
         ["admin"] = ("sachin.kumar@secureshift.io", "Admin@2026"),
         ["architect"] = ("amanjeet.sharma@secureshift.io", "Architect@2026"),
         ["executive"] = ("shivanand.kumatekar@secureshift.io", "Exec@2026"),
-        ["companyreviewer"] = ("rohan.iyer@northwind.com", "Northwind@2026"),
     };
 
     public static (string Email, string Password) Of(string who, string? password) =>

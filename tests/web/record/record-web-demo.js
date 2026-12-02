@@ -1,8 +1,8 @@
-// Records the web chapters (1-7) of the full-stack demo video with Playwright, one .webm per chapter.
-//   node record/record-web-demo.js <outDir> [--dry] [--only 3]
+// Records the web chapters (1-6) of the full-stack demo video with Playwright, one .webm per chapter.
+//   node record/record-web-demo.js <outDir> [--dry] [--only 03]
 // Needs the API on BASE_URL (default http://localhost:5080) on a FRESH database (db setup), in this order:
-// 1 Super Admin, 2 Cloud Admin onboards CareWell Hospitals, 3 Company Reviewer (reject -> re-send -> accept),
-// 4 Admin, 5 Architect, 6 Executive, 7 Swagger tour. Chapters 0 (start the app) and 8 (console) are VHS tapes.
+// 1 Super Admin, 2 Cloud Admin onboards CareWell Hospitals (add company, analysis, report), 3 Admin, 4 Architect,
+// 5 Executive, 6 Swagger tour. Chapters 0 (start the app) and 7 (console) are VHS tapes.
 // --dry: no video, no slow typing, no pauses: checks every step quickly before the real recording.
 // The page gets a visible mouse cursor (with a click ripple) and a caption bar; the captions (with their times)
 // are written to <outDir>/NN.captions.json for the subtitles (.srt) and CHAPTERS.md.
@@ -25,7 +25,6 @@ const U = {
   architect: ['amanjeet.sharma@secureshift.io', 'Architect@2026'],
   executive: ['shivanand.kumatekar@secureshift.io', 'Exec@2026'],
 };
-const ANITA = { email: 'anita.desai@carewellhospitals.in', password: 'CareWell@2026x', temp: '' };
 const state = {};   // values passed between chapters (report codes, plan ...)
 
 /* ---------- the visible cursor + caption bar, injected into every page ---------- */
@@ -154,7 +153,7 @@ const CHAPTERS = [
       await h.logout();
     } },
 
-  { n: '02', file: '02-cloud-admin-onboards-carewell', title: 'Cloud Admin onboards a new company', small: 'CareWell Hospitals: add company, company login, upload the 3 files, analysis, report sent',
+  { n: '02', file: '02-cloud-admin-onboards-carewell', title: 'Cloud Admin onboards a new company', small: 'CareWell Hospitals: add company, upload the 3 files, analysis, report (view, full report, download)',
     async run(h) {
       await h.say('Cloud Admin (SecureShift): a NEW customer, the fictional hospital group CareWell Hospitals', 1800);
       await h.login(...U.cloudadmin);
@@ -167,21 +166,9 @@ const CHAPTERS = [
       await h.say('Step 1: the company - its name, its Azure tenant ID and how many subscriptions', 2200);
       await h.click('#btn-confirm-company', 300);
       await h.toast('CareWell Hospitals added');
-      await h.click(h.page.locator('#c-table tr', { hasText: 'CareWell Hospitals' }).locator('[data-open]'));
-      await h.say('Step 2: a company login for ONE person of CareWell, who will review our reports', 2600);
-      await h.click('#btn-create-login');
-      await h.type('#cl-name', 'Anita Desai');
-      await h.type('#cl-email', ANITA.email);
-      await h.type('#cl-phone', '9822033344');
-      await h.click('#cl-submit', 600);
-      await h.page.locator('#temp-pw').waitFor();
-      ANITA.temp = (await h.page.locator('#temp-pw').innerText()).trim();
-      await h.say('Company Reviewer of CareWell Hospitals - temporary password shown once (no email)', 4000);
-      await h.click('#details-ok');
-      await h.page.keyboard.press('Escape'); await h.wait(500);
 
       await h.nav('analysis');
-      await h.say('Step 3: CareWell\'s Azure admin exported 3 JSON files with the az CLI and sent them to us', 2800);
+      await h.say('Step 2: CareWell\'s Azure admin exported 3 JSON files with the az CLI and sent them to us', 2800);
       await h.selectLabel('#company', 'CareWell Hospitals');
       await h.select('#period', 'custom');
       await h.page.fill('#p-from', '2026-08-31'); await h.page.fill('#p-to', '2026-11-28');
@@ -213,69 +200,20 @@ const CHAPTERS = [
       await h.click('#btn-confirm-generate', 300);
       await h.toast('generated for CareWell Hospitals');
       state.firstReport = (await h.page.locator('.toast', { hasText: 'generated for' }).last().innerText()).split(' ')[0];
-      await h.say(`Step 4: report ${state.firstReport} generated from the latest analysis - status Draft`, 2600);
-      await h.click('#btn-send');
-      await h.click('#modal-ok', 300);
-      await h.toast('sent to CareWell Hospitals');
-      await h.say('Sent: CareWell\'s reviewer gets a notification. Status Sent = waiting for the company', 3000);
+      await h.say(`Step 3: report ${state.firstReport} generated from the latest analysis of CareWell Hospitals`, 2600);
+      await h.say('The preview: the 3 identities to fix first and the HIGH / MEDIUM / LOW counts, from the real scores', 3200);
+      await h.click('#btn-open', 600);
+      await h.page.frameLocator('#report-frame').locator('h1').waitFor({ timeout: 15000 });
+      await h.say('Open Full Report: every identity of the analysis - Print or Download it and give it to CareWell', 3400);
+      await h.click('.modal [data-close]', 600);
+      await h.nav('companies');
+      await h.click(h.page.locator('#c-table tr', { hasText: 'CareWell Hospitals' }).locator('[data-open]'));
+      await h.say('Companies > CareWell Hospitals: its numbers and the analysis history with the report of each analysis', 3400);
+      await h.page.keyboard.press('Escape'); await h.wait(500);
       await h.logout();
     } },
 
-  { n: '03', file: '03-company-reviewer', title: 'Company Reviewer', small: 'A person of CareWell: temporary password, review, reject with a reason, re-send, accept',
-    async run(h) {
-      await h.say('Anita Desai of CareWell Hospitals logs in with the temporary password', 1600);
-      await h.login(ANITA.email, ANITA.temp);
-      await h.say('First login: the temporary password must be changed before anything else', 2600);
-      await h.type('#pw-current', ANITA.temp);
-      await h.type('#pw-new', ANITA.password);
-      await h.type('#pw-confirm', ANITA.password);
-      await h.click('#btn-change-pw', 300);
-      await h.page.waitForURL(/company-dashboard\.html/, { timeout: 15000 }); await h.settle();
-      await h.say('Her dashboard shows ONLY CareWell Hospitals: latest report, risk bands, top 5 identities to fix', 3600);
-      await h.click('#btn-open-latest'); await h.settle();
-      await h.say('The report: fix-first list, findings and the generated least-privilege roles (read-only)', 2800);
-      await h.scroll(700, 1600); await h.scroll(800, 1800); await h.scroll(900, 2200); await h.top();
-      await h.click('#btn-reject');
-      await h.type('#d-comment', 'no');
-      await h.click('#d-confirm', 300);
-      await h.page.locator('.modal .error-text').waitFor();
-      await h.say('A rejection needs a reason of at least 5 characters (page, server and database rule)', 2600);
-      await h.type('#d-comment', 'svc-backup-ehr is our disaster recovery account, please keep its access');
-      await h.click('#d-confirm', 300);
-      await h.toast('rejected. SecureShift was notified');
-      await h.say('Rejected - final (row locked). SecureShift gets a notification with the reason', 3000);
-      await h.goto('/governance/company-report.html?id=1');
-      await h.say('She tries report id 1 (Northwind Traders): "Report not found" - never another company', 3400);
-      await h.logout();
-
-      await h.say('Back to the SecureShift Cloud Admin', 1200);
-      await h.login(...U.cloudadmin);
-      await h.click('#btn-bell', 600);
-      await h.say('Notification: CareWell Hospitals rejected the report - with the reason', 3200);
-      await h.page.mouse.click(960, 32); await h.wait(400);   // the page title: closes the panel, clicks nothing
-      await h.nav('reports');
-      await h.click(h.page.locator('#rep-table tr', { hasText: state.firstReport }).first());
-      await h.say(`${state.firstReport}: status Rejected and the company's comment`, 2800);
-      await h.click('#btn-resend');
-      await h.click('#modal-ok', 300);
-      await h.toast('replaces');
-      state.secondReport = (await h.page.locator('.toast', { hasText: 'replaces' }).last().innerText()).split(' ')[0];
-      await h.say(`Re-sent as a NEW report ${state.secondReport}; ${state.firstReport} stays Rejected as history`, 3000);
-      await h.logout();
-
-      await h.login(ANITA.email, ANITA.password);
-      await h.nav('company-reports');
-      await h.say('Anita: the new report is waiting for her decision', 2000);
-      await h.click(h.page.locator('#rep-table tr', { hasText: state.secondReport }).first()); await h.settle();
-      await h.click('#btn-accept');
-      await h.type('#d-comment', 'Thank you, we will apply the least-privilege roles');
-      await h.click('#d-confirm', 300);
-      await h.toast('accepted. SecureShift was notified');
-      await h.say(`${state.secondReport} accepted. The Cloud Admin sees Accepted in Reports and gets a notification`, 3200);
-      await h.logout();
-    } },
-
-  { n: '04', file: '04-admin', title: 'Admin', small: 'Register an enterprise, EMSI classification, inventory, dependencies, digital twin',
+  { n: '03', file: '03-admin', title: 'Admin', small: 'Register an enterprise, EMSI classification, inventory, dependencies, digital twin',
     async run(h) {
       await h.login(...U.admin);
       await h.say('Admin (Modernization): enterprises with their EMSI category, calculated by the server', 2800);
@@ -308,7 +246,7 @@ const CHAPTERS = [
       await h.logout();
     } },
 
-  { n: '05', file: '05-architect', title: 'Architect', small: 'Assessment, simulation, plan (phases 15/20/45/rest), submit',
+  { n: '04', file: '04-architect', title: 'Architect', small: 'Assessment, simulation, plan (phases 15/20/45/rest), submit',
     async run(h) {
       await h.login(...U.architect);
       await h.say('Architect: assess, simulate and plan the modernization of an application', 2600);
@@ -340,7 +278,7 @@ const CHAPTERS = [
       await h.logout();
     } },
 
-  { n: '06', file: '06-executive', title: 'Executive', small: 'Approvals: review a submitted plan, approve, decision history',
+  { n: '05', file: '05-executive', title: 'Executive', small: 'Approvals: review a submitted plan, approve, decision history',
     async run(h) {
       await h.login(...U.executive);
       await h.say('Executive: the plans submitted for approval (never the drafts)', 2800);
@@ -358,7 +296,7 @@ const CHAPTERS = [
       await h.logout();
     } },
 
-  { n: '07', file: '07-swagger', title: 'Swagger tour of the API', small: '21 controllers, JWT login, Authorize, a real call',
+  { n: '06', file: '06-swagger', title: 'Swagger tour of the API', small: '20 controllers, JWT login, Authorize, a real call',
     async run(h) {
       await h.goto('/swagger/index.html');
       await h.page.locator('.opblock').first().waitFor({ timeout: 20000 });
@@ -391,11 +329,11 @@ const CHAPTERS = [
       await h.click(companies.locator('.execute'), 300);
       await companies.locator('.live-responses-table').waitFor({ timeout: 15000 });
       await h.point(companies.locator('.live-responses-table'));
-      await h.say('GET /api/companies: the customer companies as JSON - CareWell Hospitals with its company login', 3400);
+      await h.say('GET /api/companies: the customer companies as JSON - CareWell Hospitals with its latest analysis', 3400);
       await h.click(companies.locator('.opblock-summary'), 400);
-      const decision = h.page.locator('#operations-Reports-post_api_reports__id__decision');
-      await h.click(decision.locator('.opblock-summary'));
-      await h.say('POST /api/reports/{id}/decision: only a Company Reviewer, only a report SENT to their own company', 3400);
+      const generate = h.page.locator('#operations-Reports-post_api_reports');
+      await h.click(generate.locator('.opblock-summary'));
+      await h.say('POST /api/reports: only the Cloud Admin - a new report from the latest analysis of the company', 3400);
     } },
 ];
 
@@ -430,6 +368,6 @@ const CHAPTERS = [
     fs.writeFileSync(path.join(OUT, c.file + '.captions.json'), JSON.stringify({ title: c.title, small: c.small, captions, end: (Date.now() - t0) / 1000 }, null, 2));
     console.log(`[OK] ${c.file} ${((Date.now() - started) / 1000).toFixed(0)} s${errors.length ? '  JS ERRORS: ' + errors.join(' | ') : ''}`);
   }
-  fs.writeFileSync(path.join(OUT, 'state.json'), JSON.stringify({ ...state, anitaTemp: '(not stored)' }, null, 2));
+  fs.writeFileSync(path.join(OUT, 'state.json'), JSON.stringify(state, null, 2));
   await browser.close();
 })();

@@ -19,16 +19,16 @@ public sealed record PagedResponse<T>(IReadOnlyList<T> Items, int Page, int Page
 public sealed record LoginRequest(string? Email, string? Password);
 
 /// <summary>The logged-in user as the pages need it (sessionStorage "session" in js/api.js).</summary>
-/// <param name="Role">Role code: superadmin, admin, architect, executive, cloudadmin, companyreviewer.</param>
+/// <param name="Role">Role code: superadmin, admin, architect, executive, cloudadmin.</param>
 /// <param name="Product">"governance" (Cloud Governance) or "emdt" (Application Modernization), like the prototype.</param>
 /// <param name="Home">The dashboard page of the role, e.g. governance/dashboard.html.</param>
 public sealed record MeResponse(int UserId, string Code, string FullName, string Email, string? Phone, string? Department, string Role,
-    string RoleName, string Product, string ProductName, string Home, int? CompanyId, string? CompanyName, bool MustChangePassword,
+    string RoleName, string Product, string ProductName, string Home, bool MustChangePassword,
     string Status, string CreatedOn, string? LastLogin)
 {
     public static MeResponse From(User u) => new(u.UserId, u.Code ?? "", u.FullName, u.Email, u.Phone, u.Department, u.Role.RoleCode,
         u.Role.RoleName, u.Role.Product == RoleCodes.ProductGovernance ? "governance" : "emdt", RoleCodes.ProductTitle(u.Role.Product),
-        u.Role.HomePage, u.CompanyId, u.Company?.CompanyName, u.MustChangePassword, u.Status, Fmt.DateOf(u.CreatedAt), u.LastLoginAt is null ? null : Fmt.DateTime(u.LastLoginAt.Value));
+        u.Role.HomePage, u.MustChangePassword, u.Status, Fmt.DateOf(u.CreatedAt), u.LastLoginAt is null ? null : Fmt.DateTime(u.LastLoginAt.Value));
 }
 
 public sealed record LoginResponse(string Token, DateTime ExpiresAtUtc, MeResponse User, bool HashUpgraded);

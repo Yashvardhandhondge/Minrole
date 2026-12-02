@@ -1,4 +1,4 @@
-# Chapter 0 of the full-stack demo: start the app (db status shows V002, then the Web API). Recorded by record/record-all.ps1.
+# Chapter 0 of the full-stack demo: start the app (db status shows the baseline schema, then the Web API). Recorded by record/record-all.ps1.
 Output "00-start.mp4"
 Set Shell "powershell"
 Set FontSize 25
@@ -24,7 +24,7 @@ Type "dotnet run --project src\SecureShift.Console -- db status"
 Enter
 Wait@240s /SecureShift>\s*$/
 Sleep 6s
-Type "# 28 tables, 4 views, 49 foreign keys: the baseline V001 + migration V002 (Company Reviewer). Now the web app:"
+Type "# 28 tables, 4 views, 46 foreign keys: the baseline schema, the same as the faculty database. Now the web app:"
 Sleep 3s
 Hide
 Enter

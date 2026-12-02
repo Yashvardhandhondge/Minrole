@@ -36,7 +36,7 @@ window.SS = window.SS || {};
   function toSession(me) {
     return {
       id: me.code, userId: me.userId, name: me.fullName, email: me.email, phone: me.phone, department: me.department,
-      role: me.role, roleLabel: me.roleName, product: me.product, home: me.home, companyId: me.companyId, companyName: me.companyName,
+      role: me.role, roleLabel: me.roleName, product: me.product, home: me.home,
       mustChangePassword: me.mustChangePassword, createdOn: me.createdOn, lastLogin: me.lastLogin,
       loginAt: (SS.session && SS.session.get() && SS.session.get().loginAt) || new Date().toISOString()
     };

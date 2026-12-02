@@ -4,38 +4,23 @@ using SecureShift.Data.Models.Generated;
 
 namespace SecureShift.Api.Contracts;
 
-/* ------------------------------------------------------------------ companies + company logins */
+/* ------------------------------------------------------------------ companies */
 
 /// <param name="RiskLevel">HIGH / MEDIUM / LOW of the latest analysis (SS.GOV.riskBand), PENDING = not analysed.</param>
-/// <param name="Logins">Active Company Reviewer accounts of this company.</param>
 public sealed record CompanyRow(int CompanyId, string Name, string? TenantId, int Subscriptions, int Identities, decimal AvgScore, int HighRisk,
-    string LastAnalysis, int? LastAnalysisId, string? LastAnalysisCode, string RiskLevel, int Logins, string CreatedOn, DateTime CreatedAtUtc)
+    string LastAnalysis, int? LastAnalysisId, string? LastAnalysisCode, string RiskLevel, string CreatedOn, DateTime CreatedAtUtc)
 {
     public static CompanyRow From(Company c)
     {
         var l = GovernanceService.LatestOf(c);
         return new CompanyRow(c.CompanyId, c.CompanyName, c.TenantId, c.Subscriptions, l?.IdentityCount ?? 0, l?.AvgScore ?? 0, l?.HighRiskCount ?? 0,
             l is null ? "Not analysed" : Fmt.DateOf(l.RunAt), l?.AnalysisId, l?.Code, l is null ? "PENDING" : GovernanceScoring.RiskBand(l.AvgScore ?? 0),
-            c.Users.Count(u => u.Status == "Active"), Fmt.DateOf(c.CreatedAt), c.CreatedAt);
+            Fmt.DateOf(c.CreatedAt), c.CreatedAt);
     }
 }
 
 /// <param name="Subscriptions">Text like the form field ("2"): the server checks "At least 1 (max 500)".</param>
 public sealed record CompanyRequest(string? Name, string? TenantId, string? Subscriptions);
-
-public sealed record CompanyLoginRow(int UserId, string Code, string FullName, string Email, string? Phone, string Status, bool MustChangePassword,
-    string? LastLogin, string CreatedOn)
-{
-    public static CompanyLoginRow From(User u) => new(u.UserId, u.Code ?? "", u.FullName, u.Email, u.Phone, u.Status, u.MustChangePassword,
-        u.LastLoginAt is null ? null : Fmt.DateTime(u.LastLoginAt.Value), Fmt.DateOf(u.CreatedAt));
-}
-
-public sealed record CompanyLoginRequest(string? FullName, string? Email, string? Phone);
-
-/// <summary>Shown ONCE: the Cloud Admin gives these details to the company person directly (no email).</summary>
-public sealed record CompanyLoginCreatedResponse(CompanyLoginRow User, string CompanyName, string TemporaryPassword);
-
-public sealed record ActiveRequest(bool Active);
 
 /* ------------------------------------------------------------------ analyses */
 
@@ -138,33 +123,15 @@ public sealed record EnabledRequest(bool Enabled);
 
 /* ------------------------------------------------------------------ reports */
 
-/// <param name="Status">Draft (not sent) -> Sent (waiting for the company) -> Accepted | Rejected (the company's final decision).</param>
 public sealed record ReportRow(int ReportId, string Code, int AnalysisId, string AnalysisCode, string Period, int CompanyId, string Company, string Date,
-    int Identities, decimal AvgScore, int HighRisk, string Status, string? SentAt, string? SentBy, string? DecidedAt, string? DecidedBy, string? Comment)
+    int Identities, decimal AvgScore, int HighRisk)
 {
     public static ReportRow From(Report r) => new(r.ReportId, r.Code, r.AnalysisId, r.Analysis?.Code ?? "",
         r.Analysis is null ? "" : $"{Fmt.Date(r.Analysis.PeriodFrom)} - {Fmt.Date(r.Analysis.PeriodTo)}", r.Analysis?.CompanyId ?? 0, r.Analysis?.Company?.CompanyName ?? "",
-        Fmt.DateOf(r.GeneratedAt), r.IdentityCount, r.AvgScore, r.HighRiskCount, r.Status,
-        r.SentAt is null ? null : Fmt.DateTime(r.SentAt.Value), r.SentByNavigation?.FullName,
-        r.DecidedAt is null ? null : Fmt.DateTime(r.DecidedAt.Value), r.DecidedByNavigation?.FullName, r.DecisionComment);
+        Fmt.DateOf(r.GeneratedAt), r.IdentityCount, r.AvgScore, r.HighRiskCount);
 }
 
 /// <param name="FixFirst">The 3 identities with the highest score.</param>
 public sealed record ReportDetailResponse(ReportRow Report, IReadOnlyList<IdentityRow> FixFirst, int High, int Medium, int Low);
 
 public sealed record GenerateReportRequest(int CompanyId);
-
-/// <param name="Decision">"Accept" or "Reject".</param>
-/// <param name="Comment">Optional when accepting; a reason of at least 5 characters when rejecting (max 500).</param>
-public sealed record ReportDecisionRequest(string? Decision, string? Comment);
-
-/* ------------------------------------------------------------------ company portal (Company Reviewer) */
-
-public sealed record CompanySummary(int CompanyId, string Name, string? TenantId, int Subscriptions);
-
-/// <param name="Waiting">Reports sent to the company that are not decided yet.</param>
-public sealed record CompanyDashboardResponse(CompanySummary Company, ReportRow? LatestReport, int Waiting, int High, int Medium, int Low,
-    IReadOnlyList<IdentityRow> Top5);
-
-public sealed record CompanyReportResponse(ReportRow Report, IReadOnlyList<IdentityRow> FixFirst, int High, int Medium, int Low,
-    IReadOnlyList<FindingRow> Findings, IReadOnlyDictionary<string, int> FindingsByCategory, IReadOnlyList<GeneratedRoleRow> Roles);

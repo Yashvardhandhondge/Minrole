@@ -40,7 +40,6 @@ const SEED_PASSWORDS = {
   'sachin.kumar@secureshift.io': 'Admin@2026',
   'amanjeet.sharma@secureshift.io': 'Architect@2026',
   'shivanand.kumatekar@secureshift.io': 'Exec@2026',
-  'rohan.iyer@northwind.com': 'Northwind@2026',   // Company Reviewer, added by migrations/V002__company_reviewer.sql
 };
 const DEFAULT_PASSWORD = 'Welcome@2026';
 

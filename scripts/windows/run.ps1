@@ -7,8 +7,8 @@
   2. Sets ConnectionStrings__SecureShiftDb for THIS PowerShell window only
   3. Builds the app (Release) the first time, or with -Build
      (in the OFFLINE package the app is already published in app\, so nothing is built)
-  4. First run on the empty database: "db setup --yes" (28 tables, 4 views, 572 sample rows incl. migration V002);
-     a database of an older version (V001) is brought up to date with "db migrate --yes"
+  4. First run on the empty database: "db setup --yes" (28 tables, 4 views, 569 sample rows);
+     a database of an older version is brought up to date with "db migrate --yes" (future migration files)
   5. Starts the app (login screen)
 
   -Reset   deletes the local database "secureshift" and creates it again with the sample data
@@ -83,7 +83,7 @@ Push-Location $repo
 try {
     & dotnet $app db status *> $null
     if ($LASTEXITCODE -ne 0) {
-        # an older version of the tables (e.g. before V002 Company Reviewer): apply the new migration files
+        # an older version of the tables: apply any new migration files (none at the moment)
         & dotnet $app db migrate --yes *> $null
         & dotnet $app db status *> $null
     }

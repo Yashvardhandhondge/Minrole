@@ -1,14 +1,13 @@
 // Shared helpers for the browser tests.
 const { expect } = require('@playwright/test');
 
-/** The seeded logins (CLAUDE.md) + the Company Reviewer of migration V002. */
+/** The seeded logins (CLAUDE.md). */
 const USERS = {
   cloudadmin: { email: 'aarav.mehta@secureshift.io', password: 'Cloud@2026', name: 'Aarav Mehta' },
   superadmin: { email: 'arya.mujumdar@secureshift.io', password: 'Super@2026', name: 'Arya Mujumdar' },
   admin: { email: 'sachin.kumar@secureshift.io', password: 'Admin@2026', name: 'Sachin Kumar' },
   architect: { email: 'amanjeet.sharma@secureshift.io', password: 'Architect@2026', name: 'Amanjeet Sharma' },
   executive: { email: 'shivanand.kumatekar@secureshift.io', password: 'Exec@2026', name: 'Shivanand Kumatekar' },
-  reviewer: { email: 'rohan.iyer@northwind.com', password: 'Northwind@2026', name: 'Rohan Iyer' },
 };
 
 /**

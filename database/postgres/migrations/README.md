@@ -2,13 +2,18 @@
 
 Every change to the SecureShift tables **after** the baseline (01 + 02) goes in this folder.
 
+**Right now this folder is empty**: the app runs on the baseline schema (28 tables, 4 views, 46 foreign keys,
+569 rows after `db setup`), so `db migrate` has nothing to do. The faculty database needs no command.
+
 ## Rules
 
 1. **One change per file.** Example: add one column, or add one table, or add one index.
 2. **File name:** `V<3-digit number>__<short_name>.sql`
-   - `V002__add_user_last_password_change.sql`
-   - `V003__add_plan_priority.sql`
-   - The number is the version. Version 1 is the baseline, so the first file is **V002**.
+   - `V003__add_user_last_password_change.sql`
+   - `V004__add_plan_priority.sql`
+   - The number is the version. Version 1 is the baseline.
+   - **The next file must be `V003`, not `V002`**: some databases already have version 2 recorded in
+     `dev."__SchemaMigrations"` (from a migration that was later removed), and `db migrate` would skip a new V002 file there as "already applied".
    - Two underscores between the number and the name. Name: letters, digits and `_` only.
    - Never reuse a number, never rename or edit a file that was already applied
      (`db status` / `db migrate` warn when an applied file was changed).
@@ -18,10 +23,10 @@ Every change to the SecureShift tables **after** the baseline (01 + 02) goes in 
 4. Always use the schema and quoted names: `ALTER TABLE dev."Users" ADD COLUMN "Nickname" VARCHAR(50) NULL;`
 5. Do not drop or rename columns that the generated EF models use without updating the code in the same PR.
 
-## Example file: `V002__add_user_nickname.sql`
+## Example file: `V003__add_user_nickname.sql`
 
 ```sql
--- V002: users can have an optional nickname (shown on the profile screen)
+-- V003: users can have an optional nickname (shown on the profile screen)
 ALTER TABLE dev."Users" ADD COLUMN "Nickname" VARCHAR(50) NULL;
 ```
 

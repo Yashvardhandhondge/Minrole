@@ -28,39 +28,41 @@ Who (`principalName`, `principalType`, `displayName`), which role and where (`ro
 `Identities`, `IdentityScores`, `PermissionUsage`, `Findings`, `GeneratedRoles`. Table: [DATA_FLOW.md section 2](DATA_FLOW.md#which-fields-we-read-and-where-they-end-up).
 
 **6. What happens if a NEW company, for example a hospital, wants SecureShift?**
-Cloud Admin adds the company, creates a company login for one person of the company, uploads the 3 files the company sent,
-generates and sends the report; that person accepts or rejects it. Step by step (web and console):
+Cloud Admin adds the company, uploads the 3 files the company sent (Analysis Wizard), checks the identities, findings and
+generated roles, generates the report and prints or downloads it for the company. Step by step (web and console):
 [demo/ONBOARD_NEW_COMPANY.md](demo/ONBOARD_NEW_COMPANY.md); it is also a Playwright test (`tests/web/specs/15-onboard-carewell.spec.js`).
 
-### Users and the new role
+### Users and roles
 
 **7. How do users get into the system?**
 The seed creates the first Super Admin and the Cloud Admin. The **Super Admin** creates SecureShift staff (Admin, Architect,
-Executive); the **Cloud Admin** creates **company logins** (Company Reviewers) for customer companies. No self sign-up.
+Executive). No self sign-up. There are 5 roles; the customer companies have no login.
 
 **8. How does a new user get a password? Is email used?**
 No email at all. The server makes a temporary password `Temp@NNNNx`, shows it **once** to the creator, who gives it to the
 person; at the first login the person must change it (`MustChangePassword`). The server refuses every other request until then.
 
-**9. What is the Company Reviewer and why did you add it?**
-A person **from the customer company** who logs in, sees the reports we generated for **their** company and **accepts** or
-**rejects** them (with a reason). Before, nobody from the customer was in the loop. Added by migration
-`database/postgres/migrations/V002__company_reviewer.sql` (role 6, `Users.CompanyId`, report status columns).
+**9. Who works in Cloud Governance? Does the customer company log in?**
+Only the **Cloud Admin** - exactly like the console app and the original prototype. The customer company has no login: it
+sends its 3 files, and the Cloud Admin gives it the finished report (printed or downloaded).
 
-**10. How do you make sure a reviewer never sees another company's data?**
-The company is **never** taken from the request: `CompanyPortalService` reads it from the logged-in user's own row
-(`Users.CompanyId`) and filters every query by it. A report of another company, a Draft or an unknown id all answer the same
-"Report not found." (404). The database requires every reviewer to have exactly one company (`CK_Users_CompanyReviewer`).
-Tests try it: `tests/SecureShift.Tests/CompanyReviewer/*` and `Api/ApiCompanyReviewerTests.cs`.
+**10. How do you make sure only the Cloud Admin can use Governance?**
+Every Governance controller has `[Authorize(Policy = Policies.CloudAdmin)]` (`src/SecureShift.Api/Security/Security.cs`), and
+on every request the server reads the user again from the database (still Active, still Cloud Admin). Any other role gets
+`403` "You do not have access to this page."; the console shows each user only the menu of their own role. Tests try it:
+`tests/SecureShift.Tests/Api/*`.
 
-**11. What happens when a reviewer rejects a report?**
-The report becomes **Rejected** with the reason (at least 5 characters - a page rule, a service rule and a database CHECK),
-the Cloud Admin who sent it gets a notification with the reason, and an audit row is written - all in one transaction. The
-Cloud Admin can then **re-send**: a new report is made from the latest analysis; the rejected one stays as history.
+**11. What happens when the Cloud Admin generates a report?**
+Page `governance/reports.html` -> `POST /api/reports` `{companyId}` -> `ReportsController.Generate` ->
+`GovernanceService.GenerateReportAsync`: it takes the company's **latest** analysis, gives the next code (`RPT-1111` ...)
+and does `INSERT dev."Reports"` + `INSERT dev."AuditLogs"` ("Report Generated") in **one transaction**. The report can then be
+viewed (top 3 identities to fix first + HIGH / MEDIUM / LOW counts), opened in full, printed or downloaded as HTML.
+Every step with the real HTTP and SQL: [FULLSTACK_FLOW.md](FULLSTACK_FLOW.md).
 
-**12. Can a decision be changed? What if two reviewers click at the same time?**
-No - it is final. The service locks the report row with `SELECT ... FOR UPDATE` inside the transaction, so the second click
-waits, then sees "already accepted / rejected" (tested with two parallel decisions). The Executive's plan decision works the same way.
+**12. Can an Executive's decision be changed? What if two Executives click at the same time?**
+No - it is final. The service locks the plan row with `SELECT ... FOR UPDATE` inside the transaction, so the second click
+waits, then sees "... was already approved / rejected" (`Two_executives_cannot_both_decide_the_same_plan` in
+`tests/SecureShift.Tests/Phase5/PlanningDbTests.cs`). A reject needs a reason of at least 5 characters.
 
 ### Logic
 
@@ -101,8 +103,10 @@ accepted once and upgraded to V3 at that login. Plain passwords are never stored
 
 **20. Why Database-First EF Core, and how do you change the schema?**
 The faculty database already existed, so the C# classes are **scaffolded** from it and never edited by hand. A change is a
-numbered SQL file (`migrations/V002__company_reviewer.sql`) applied by `db migrate` in one transaction and recorded in
-`dev."__SchemaMigrations"`; then the scaffold workflow regenerates the classes. We never run EF migrations or `EnsureCreated`.
+numbered SQL file (`database/postgres/migrations/V003__short_name.sql`, the folder is empty today) applied by `db migrate`
+in one transaction and recorded in `dev."__SchemaMigrations"`; then the scaffold workflow regenerates the classes. We never
+run EF migrations or `EnsureCreated`. The app runs on the baseline schema the faculty database already has, so nothing has to
+be run there.
 
 **21. Why does the API send small records instead of the entities?**
 So we decide exactly what leaves the server (never `PasswordHash`) and the JSON stays simple (`Contracts/*.cs`). Inside the
@@ -122,8 +126,7 @@ console end-to-end scripts. GitHub Actions runs everything on every push with a 
 
 **24. What is written to the audit log?**
 Logins (web and console), logouts, failed and blocked logins, user add / edit / role / status / password reset, company
-added, company login created, analysis run, report generated / sent / accepted / rejected / re-sent, rules changes, and every
-Modernization write (enterprise, classification, application, component, dependency, assessment, simulation, plan, decision).
+added, analysis run, report generated, generated-role changes, rule and pattern changes, and every Modernization write (enterprise, classification, application, component, dependency, assessment, simulation, plan, decision).
 Super Admin > Audit Logs shows them with filters.
 
 **25. How do you run it on the TCS laptop without internet?**

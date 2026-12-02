@@ -47,9 +47,9 @@ public class ApiPlatformTests(ApiDatabase api) : IClassFixture<ApiDatabase>
         Assert.Equal("You cannot deactivate your own account", (await sa.PostAsync("/api/users/1/status", new { active = false })).Expect(HttpStatusCode.BadRequest).Detail);
         Assert.Equal("A Super Admin cannot be deactivated or removed", (await sa.PostAsync("/api/users/2/status", new { active = false })).Expect(HttpStatusCode.BadRequest).Detail);
         Assert.Equal("A Super Admin role cannot be removed or changed", (await sa.PostAsync("/api/users/2/role", new { roleId = 3 })).Expect(HttpStatusCode.BadRequest).Detail);
-        // the Cloud Admin and the Company Reviewer are not Modernization users
+        // the Cloud Admin (user 25) is not a Modernization user
         Assert.Equal("User not found.", (await sa.GetAsync("/api/users/25")).Expect(HttpStatusCode.NotFound).Detail);
-        (await sa.PostAsync("/api/users/26/reset-password")).Expect(HttpStatusCode.NotFound);
+        (await sa.PostAsync("/api/users/25/reset-password")).Expect(HttpStatusCode.NotFound);
     }
 
     [Fact]

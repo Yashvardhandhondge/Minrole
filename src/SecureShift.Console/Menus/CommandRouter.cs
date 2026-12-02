@@ -114,7 +114,7 @@ public sealed class CommandRouter(IServiceProvider services, ConsoleUi ui)
               db seed         loads the 569 baseline sample rows (only when all 28 tables are empty)
               db migrate      applies new database/postgres/migrations/V*.sql files, each in its own transaction
               db baseline     faculty DB that was set up by hand: only creates the migration history (baseline)
-              smoke           counts Users / Roles / Companies / Enterprises through EF Core (expected 26 / 6 / 10 / 3)
+              smoke           counts Users / Roles / Companies / Enterprises through EF Core (expected 25 / 5 / 10 / 3)
               help            this text
 
             setup, seed, migrate and baseline ask "Type YES to continue" unless you add --yes.

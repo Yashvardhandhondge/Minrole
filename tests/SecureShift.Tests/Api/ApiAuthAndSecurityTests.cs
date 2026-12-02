@@ -15,7 +15,6 @@ public class ApiAuthAndSecurityTests(ApiDatabase api) : IClassFixture<ApiDatabas
     [InlineData("admin", "admin", "emdt", "modernization/admin-dashboard.html")]
     [InlineData("architect", "architect", "emdt", "modernization/architect-dashboard.html")]
     [InlineData("executive", "executive", "emdt", "modernization/executive-dashboard.html")]
-    [InlineData("companyreviewer", "companyreviewer", "governance", "governance/company-dashboard.html")]
     public async Task Every_role_logs_in_and_gets_its_home_page(string who, string role, string product, string home)
     {
         var (email, password) = Users.All[who];
@@ -24,7 +23,6 @@ public class ApiAuthAndSecurityTests(ApiDatabase api) : IClassFixture<ApiDatabas
         Assert.Equal((role, product, home), (user.GetProperty("role").GetString(), user.GetProperty("product").GetString(), user.GetProperty("home").GetString()));
         Assert.False(string.IsNullOrEmpty(r.Json.GetProperty("token").GetString()));
         Assert.DoesNotContain("passwordHash", r.Text, StringComparison.OrdinalIgnoreCase);   // never sent to the browser
-        if (who == "companyreviewer") Assert.Equal("Northwind Traders", user.GetProperty("companyName").GetString());
     }
 
     [Theory]
@@ -110,7 +108,7 @@ public class ApiAuthAndSecurityTests(ApiDatabase api) : IClassFixture<ApiDatabas
     public void Every_endpoint_requires_a_login_except_login()
     {
         var controllers = typeof(ApiEntryPoint).Assembly.GetTypes().Where(t => typeof(ControllerBase).IsAssignableFrom(t) && !t.IsAbstract).ToList();
-        Assert.Equal(21, controllers.Count);
+        Assert.Equal(20, controllers.Count);
         var anonymous = new List<string>();
         foreach (var c in controllers)
             foreach (var m in c.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
@@ -125,9 +123,8 @@ public class ApiAuthAndSecurityTests(ApiDatabase api) : IClassFixture<ApiDatabas
     [Theory]
     [InlineData("superadmin", "/api/users", "/api/companies")]
     [InlineData("cloudadmin", "/api/companies", "/api/users")]
-    [InlineData("cloudadmin", "/api/reports", "/api/company-portal/reports")]
-    [InlineData("companyreviewer", "/api/company-portal/reports", "/api/reports")]
-    [InlineData("companyreviewer", "/api/notifications", "/api/identities")]
+    [InlineData("cloudadmin", "/api/reports", "/api/plans")]
+    [InlineData("cloudadmin", "/api/notifications", "/api/applications")]
     [InlineData("admin", "/api/applications", "/api/plans")]
     [InlineData("architect", "/api/simulations", "/api/audit-logs")]
     [InlineData("executive", "/api/plans", "/api/simulations")]
@@ -137,6 +134,17 @@ public class ApiAuthAndSecurityTests(ApiDatabase api) : IClassFixture<ApiDatabas
         var c = await api.LoginAsync(who);
         (await c.GetAsync(allowed)).Ok();
         Assert.Equal("You do not have access to this page.", (await c.GetAsync(forbidden)).Expect(HttpStatusCode.Forbidden).Detail);
+    }
+
+    /// <summary>Reports are only generated and viewed: there is no send / decision endpoint and no company portal.</summary>
+    [Fact]
+    public async Task Reports_have_no_send_or_decision_endpoints()
+    {
+        var ca = await api.LoginAsync("cloudadmin");
+        (await ca.PostAsync("/api/reports/1/send", new { })).Expect(HttpStatusCode.NotFound);
+        (await ca.PostAsync("/api/reports/1/decision", new { decision = "Accept" })).Expect(HttpStatusCode.NotFound);
+        (await ca.GetAsync("/api/company-portal/reports")).Expect(HttpStatusCode.NotFound);
+        (await ca.GetAsync("/api/companies/1/logins")).Expect(HttpStatusCode.NotFound);
     }
 
     [Fact]

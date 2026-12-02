@@ -54,9 +54,12 @@ public sealed class DbCommands(
         await PrintMigrationsAsync(conn, snap);
 
         ui.WriteLine();
-        if (snap.IsComplete && snap.ForeignKeyCount == SchemaInfo.ExpectedForeignKeys)
+        if (snap.IsComplete && snap.ForeignKeyCount >= SchemaInfo.ExpectedForeignKeys)
         {
             ui.Ok($"All {SchemaInfo.Tables.Count} tables, {SchemaInfo.Views.Count} views and {SchemaInfo.ExpectedForeignKeys} foreign keys are present.");
+            // e.g. a database that got the old (removed) V002 migration: its extra columns / keys are simply not used
+            if (snap.ForeignKeyCount > SchemaInfo.ExpectedForeignKeys)
+                ui.WriteLine($"({snap.ForeignKeyCount - SchemaInfo.ExpectedForeignKeys} extra foreign key(s) from an older migration; the app does not use them.)");
             return 0;
         }
 
@@ -122,13 +125,13 @@ public sealed class DbCommands(
         ui.WriteLine();
         ui.WriteLine("This will:");
         ui.WriteLine($"  1. run {SqlScriptFiles.CreateScript}  (create 28 tables + 4 views)");
-        ui.WriteLine($"  2. run {SqlScriptFiles.SeedScript}  (load {SchemaInfo.Seed02TotalRows} sample rows)");
+        ui.WriteLine($"  2. run {SqlScriptFiles.SeedScript}  (load {SchemaInfo.SeedTotalRows} sample rows)");
         ui.WriteLine($"  3. run {SqlScriptFiles.HistoryScript}  (migration history + baseline)");
-        ui.WriteLine("  4. apply every migration in database/postgres/migrations (V002 Company Reviewer ...), like db migrate");
+        ui.WriteLine("  4. apply every migration in database/postgres/migrations (none at the moment), like db migrate");
         if (!ui.Confirm(yes)) return 1;
 
         await RunScriptAsync(create, "28 tables and 4 views created.");
-        await RunScriptAsync(seed, $"{SchemaInfo.Seed02TotalRows} sample rows loaded.");
+        await RunScriptAsync(seed, $"{SchemaInfo.SeedTotalRows} sample rows loaded.");
         await RunScriptAsync(history, "Migration history created, baseline (version 1) recorded.");
         if (await ApplyPendingAsync() != 0) return 1;
 
@@ -161,11 +164,10 @@ public sealed class DbCommands(
         }
 
         ui.WriteLine();
-        ui.WriteLine($"This will run {SqlScriptFiles.SeedScript} and load {SchemaInfo.Seed02TotalRows} rows into the 28 empty tables.");
-        ui.WriteLine("(It is the baseline data. Then run db baseline + db migrate to add the newer changes, e.g. V002.)");
+        ui.WriteLine($"This will run {SqlScriptFiles.SeedScript} and load {SchemaInfo.SeedTotalRows} rows into the 28 empty tables.");
         if (!ui.Confirm(yes)) return 1;
 
-        await RunScriptAsync(seed, $"{SchemaInfo.Seed02TotalRows} sample rows loaded.");
+        await RunScriptAsync(seed, $"{SchemaInfo.SeedTotalRows} sample rows loaded.");
         return await PrintTotalsAsync();
     }
 
@@ -301,11 +303,11 @@ public sealed class DbCommands(
         ui.WriteLine();
         if (counts.All(c => c.Matches))
         {
-            ui.Ok("EF Core can read the database and the counts match the fresh seed (26 / 6 / 10 / 3).");
+            ui.Ok("EF Core can read the database and the counts match the fresh seed (25 / 5 / 10 / 3).");
             return 0;
         }
 
-        ui.Error("EF Core can read the database, but the counts differ from the fresh seed (26 / 6 / 10 / 3).");
+        ui.Error("EF Core can read the database, but the counts differ from the fresh seed (25 / 5 / 10 / 3).");
         ui.ErrorLine("That is normal on a database people already use; on a freshly seeded database it means something is wrong.");
         return 1;
     }

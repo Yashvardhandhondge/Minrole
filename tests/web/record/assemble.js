@@ -1,6 +1,6 @@
 // Builds the full-stack demo videos from the recorded chapters (ffmpeg + ffprobe):
 //   node record/assemble.js <rawDir> <outDir>
-// rawDir: 00-start.mp4 (VHS), 01..07-*.webm + *.captions.json (Playwright), 08-console.mp4 (VHS)
+// rawDir: 00-start.mp4 (VHS), 01..06-*.webm + *.captions.json (Playwright), 07-console.mp4 (VHS)
 // outDir: SecureShift-fullstack-FULL.mp4 (+ parts < 120 MB if needed), one video per chapter (= per role), .srt subtitles,
 //         CHAPTERS.md and check/ (contact sheets to look at the frames).
 'use strict';
@@ -16,13 +16,13 @@ const CARD = 2.5, MAX_PART = 115 * 1024 * 1024;
 const X264 = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '26', '-pix_fmt', 'yuv420p', '-r', '25', '-g', '50', '-c:a', 'aac', '-b:a', '64k', '-ar', '48000', '-ac', '2'];
 
 const VHS = {
-  '00-start': { title: 'Start the app', small: 'db status (baseline V001 + migration V002), then dotnet run --project src\\SecureShift.Api',
-    captions: [[0, 'Terminal: db status shows 28 tables, 4 views, 49 foreign keys - the baseline + migration V002 (Company Reviewer)'],
+  '00-start': { title: 'Start the app', small: 'db status (the baseline schema), then dotnet run --project src\\SecureShift.Api',
+    captions: [[0, 'Terminal: db status shows 28 tables, 4 views, 46 foreign keys - the baseline schema, the same as the faculty database'],
                [0.55, 'dotnet run --project src\\SecureShift.Api: the Web API and the pages on http://localhost:5080']] },
-  '08-console': { title: 'The console app', small: 'The same services and the same database: reports, company logins, the CareWell reviewer',
-    captions: [[0, 'Console: the Cloud Admin sees RPT-1111 Rejected (with the reason) and RPT-1112 Accepted'],
-               [0.35, 'Companies > CareWell Hospitals > Company logins: Anita Desai'],
-               [0.6, 'Anita (Company Reviewer) logs in to the console: only CareWell Hospitals']] },
+  '07-console': { title: 'The console app', small: 'The same services and the same database: reports and companies',
+    captions: [[0, 'Console: the Cloud Admin sees RPT-1111 of CareWell Hospitals, made in the web app'],
+               [0.3, 'Report preview: Fix First and the risk bands (the full report can be saved as an HTML file)'],
+               [0.6, 'Companies > CareWell Hospitals: its numbers and last analysis']] },
 };
 
 function run(args) { execFileSync(FFMPEG, ['-v', 'error', '-y', ...args], { stdio: ['ignore', 'inherit', 'inherit'] }); }
@@ -125,10 +125,9 @@ const md = [
   '## Logins used', '',
   '| Role | Email | Password |', '|---|---|---|',
   '| Super Admin | arya.mujumdar@secureshift.io | Super@2026 |', '| Cloud Admin | aarav.mehta@secureshift.io | Cloud@2026 |',
-  '| Company Reviewer (CareWell Hospitals, created in chapter 2) | anita.desai@carewellhospitals.in | temporary password, then CareWell@2026x |',
   '| Admin | sachin.kumar@secureshift.io | Admin@2026 |', '| Architect | amanjeet.sharma@secureshift.io | Architect@2026 |',
   '| Executive | shivanand.kumatekar@secureshift.io | Exec@2026 |', '',
-  'All companies and people are fictional. The flow of chapters 2-3 is docs/demo/ONBOARD_NEW_COMPANY.md.', '',
+  'All companies and people are fictional. The flow of chapter 2 is docs/demo/ONBOARD_NEW_COMPANY.md.', '',
 ];
 fs.writeFileSync(path.join(OUT, 'CHAPTERS.md'), md.join('\n'));
 

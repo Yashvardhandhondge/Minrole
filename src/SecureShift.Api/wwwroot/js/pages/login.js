@@ -3,7 +3,7 @@
    1. Enter email + password (checked here AND on the server)
    2. POST /api/auth/login -> a JWT token + the user (role, home page)
    3. A temporary password must be changed first (Profile > Change Password); otherwise go to the role's dashboard
-      (Cloud Admin / Company Reviewer -> Governance, Super Admin / Admin / Architect / Executive -> Modernization)
+      (Cloud Admin -> Governance, Super Admin / Admin / Architect / Executive -> Modernization)
    ========================================================= */
 (function () {
   "use strict";
@@ -43,11 +43,11 @@
     pw.type = pw.type === "password" ? "text" : "password";
   });
 
-  // No email is sent: the Super Admin (or, for a company login, the Cloud Admin) resets the password
+  // No email is sent: the Super Admin resets the password
   SS.$("#forgot").addEventListener("click", function () {
     SS.ui.modal({
       title: "Forgot Password",
-      body: '<p class="muted">Please contact your <b>Super Admin</b> (company logins: your <b>SecureShift Cloud Admin</b>).</p>' +
+      body: '<p class="muted">Please contact your <b>Super Admin</b>.</p>' +
             '<p class="muted small mt">They will reset your password and give you a temporary password directly. You change it at the next login.</p>',
       buttons: [{ label: "OK", id: "forgot-ok" }]
     });

@@ -1,9 +1,8 @@
 /* =====================================================================
    SecureShift - 03_verify_dev.sql   (READ-ONLY: changes nothing)
 
-   Checks that schema dev has everything 01 + 02 + the migrations (V002 Company Reviewer) create:
-     28 tables, 4 views, 49 foreign keys, 572 rows (fresh database = db setup).
-   Before V002 is applied (only 01 + 02) it says FAIL with fks=46, rows=569: run "db migrate" first.
+   Checks that schema dev has everything 01 + 02 create:
+     28 tables, 4 views, 46 foreign keys, 569 rows (fresh seed).
    The last result line says  VERIFY RESULT: PASS  or  VERIFY RESULT: FAIL.
 
    How to run (psql):
@@ -20,12 +19,12 @@ SELECT current_database() AS database_name,
        COALESCE(host(inet_server_addr()), 'local socket') AS server,
        current_setting('server_version') AS postgres_version;
 
--- 2. Rows per table (expected = fresh database: 02 seed + the V002 demo rows)
+-- 2. Rows per table (expected = fresh seed from 02)
 WITH expected(table_name, expected_rows) AS (VALUES
-    ('Roles', 6), ('Users', 26), ('AuditLogs', 8),
+    ('Roles', 5), ('Users', 25), ('AuditLogs', 8),
     ('Companies', 10), ('Analyses', 4), ('Identities', 128), ('IdentityScores', 128),
     ('PermissionUsage', 12), ('Findings', 37), ('GeneratedRoles', 5), ('GeneratedRoleActions', 16),
-    ('RuleSettings', 1), ('HighRiskPatterns', 4), ('Reports', 4), ('Notifications', 4),
+    ('RuleSettings', 1), ('HighRiskPatterns', 4), ('Reports', 4), ('Notifications', 3),
     ('Enterprises', 3), ('Classifications', 2), ('ClassificationTechnologies', 5), ('ClassificationPolicies', 6),
     ('Applications', 10), ('Components', 19), ('Dependencies', 20), ('Assessments', 5),
     ('AssessmentFactors', 55), ('Simulations', 6), ('SimulationImpacts', 18), ('Plans', 6), ('PlanPhases', 24)
@@ -105,10 +104,10 @@ counts AS (
          + (SELECT COUNT(*) FROM dev."PlanPhases"))                                                                  AS total_rows
 )
 SELECT table_count, view_count, fk_count, total_rows,
-       CASE WHEN table_count = 28 AND view_count = 4 AND fk_count = 49 THEN 'PASS' ELSE 'FAIL' END AS schema_check,
-       CASE WHEN total_rows = 572 THEN 'PASS' ELSE 'FAIL' END AS seed_rows_check,
+       CASE WHEN table_count = 28 AND view_count = 4 AND fk_count = 46 THEN 'PASS' ELSE 'FAIL' END AS schema_check,
+       CASE WHEN total_rows = 569 THEN 'PASS' ELSE 'FAIL' END AS seed_rows_check,
        'VERIFY RESULT: '
-         || CASE WHEN table_count = 28 AND view_count = 4 AND fk_count = 49 AND total_rows = 572 THEN 'PASS' ELSE 'FAIL' END
+         || CASE WHEN table_count = 28 AND view_count = 4 AND fk_count = 46 AND total_rows = 569 THEN 'PASS' ELSE 'FAIL' END
          || format(' (tables=%s, views=%s, fks=%s, rows=%s)', table_count, view_count, fk_count, total_rows) AS result
 FROM counts;
 

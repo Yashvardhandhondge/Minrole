@@ -18,10 +18,4 @@ window.SS = window.SS || {};
   SS.GOV.identityCell = function (row) {
     return "<b>" + SS.esc(row.displayName || row.identityName || "") + '</b><div class="small muted mono">' + SS.esc(row.userName || "") + "</div>";
   };
-
-  /* Draft / Sent / Accepted / Rejected badge of a report */
-  SS.GOV.statusBadge = function (status) {
-    var cls = { Draft: "badge-soft", Sent: "", Accepted: "badge-solid", Rejected: "badge-strong" }[status];
-    return '<span class="badge ' + (cls === undefined ? "" : cls) + '">' + SS.esc(status) + "</span>";
-  };
 })(window.SS);

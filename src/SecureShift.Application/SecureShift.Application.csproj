@@ -3,7 +3,7 @@
   <!--
     SecureShift.Application: ALL the business logic (formulas, validations, status rules, every database read/write).
       Services/               login, users, audit logs, db tooling (setup / migrate / status)
-      Services/Governance/    Cloud Admin + Company Reviewer (analysis, scores, findings, roles, reports)
+      Services/Governance/    Cloud Admin (analysis, scores, findings, roles, reports)
       Services/Modernization/ Admin, Architect, Executive (EMDT)
     Used by BOTH front ends: SecureShift.Console (menus) and SecureShift.Api (Web API + web pages).
     Rule: no Console.* calls and no HTTP code in here. Register everything with services.AddSecureShiftApplication(...).

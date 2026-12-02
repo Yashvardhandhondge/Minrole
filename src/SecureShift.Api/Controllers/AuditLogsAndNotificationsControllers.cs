@@ -30,10 +30,10 @@ public sealed class AuditLogsController(AuditLogService logs) : ControllerBase
         new(await logs.ActionsAsync(), (await logs.UsersAsync()).Select(u => new AuditUserOption(u.UserId, u.FullName)).ToList());
 }
 
-/// <summary>The bell of Cloud Governance (Cloud Admin and Company Reviewer): my notifications, mark all read.</summary>
+/// <summary>The bell of Cloud Governance (Cloud Admin): my notifications, mark all read.</summary>
 [ApiController]
 [Route("api/notifications")]
-[Authorize(Policy = Policies.Governance)]
+[Authorize(Policy = Policies.CloudAdmin)]
 public sealed class NotificationsController(GovernanceService gov) : ControllerBase
 {
     [HttpGet]
