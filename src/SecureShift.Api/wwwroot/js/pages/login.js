@@ -16,10 +16,6 @@
   SS.$("#auth-foot").innerHTML =
     "<span>" + SS.icon("lock") + "Secure Authentication</span><span>" + SS.icon("users") + "RBAC</span><span>" + SS.icon("shield") + "Governance</span>";
 
-  // remembered email (a UI preference, the only thing kept in localStorage)
-  var remembered = SS.store.get("rememberEmail", "");
-  if (remembered) { SS.$("#email").value = remembered; SS.$("#remember").checked = true; }
-
   function showAlert(msg) {
     SS.$("#login-alert").innerHTML = '<div class="alert-box">' + SS.icon("alert") + "<span>" + SS.esc(msg) + "</span></div>";
   }
@@ -64,7 +60,6 @@
     btn.disabled = true;
     btn.textContent = "Signing in...";
     SS.api.post("/api/auth/login", { email: email, password: pw }).then(function (r) {
-      if (SS.$("#remember").checked) SS.store.set("rememberEmail", email); else SS.store.remove("rememberEmail");
       SS.session.start(r);
       var s = SS.session.get();
       if (r.hashUpgraded) SS.flash.set("Your password was stored in an old format; it has been upgraded to the new secure format.");

@@ -105,3 +105,10 @@
 .check-row small { display: block; }
 .notif-item.unread { background: var(--bg); }
 .form-alert { margin-bottom: 12px; }
+
+/* Clean-up (v8): the wizard stepper fits a phone (smaller steps, no side margin) */
+@media (max-width: 700px) {
+  .stepper { margin: 6px 0 18px; }
+  .step { min-width: 0; flex: 1; }
+  .step .label { font-size: 10.5px; text-align: center; }
+}

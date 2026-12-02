@@ -112,3 +112,9 @@ details.snapshot { background: #f8fafc; border-color: var(--accent-line); }
 
 /* Layout fix (v6): category boxes fit narrow cards */
 .cat-scale { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+
+/* Clean-up (v8): the enterprise picker fits a phone */
+@media (max-width: 700px) {
+  .ent-picker { width: 100%; }
+  .ent-picker .select { min-width: 0; flex: 1; }
+}

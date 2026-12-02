@@ -2,7 +2,8 @@ namespace SecureShift.Application.Services;
 
 /// <summary>
 /// What the SecureShift part of schema dev must contain (same numbers as 03_verify_dev.sql):
-/// the baseline (01 + 02) - the faculty DB and a fresh "db setup" database.
+/// the baseline (01 + 02, 28 tables) - the faculty DB - plus the tables added later by migrations
+/// (V003: Appointments). A fresh "db setup" database has all 29.
 /// </summary>
 public static class SchemaInfo
 {
@@ -11,7 +12,7 @@ public static class SchemaInfo
     public const int ExpectedForeignKeys = 46;
     public const int SeedTotalRows = 569;
 
-    /// <summary>The 28 tables, in the order 01/02 create and fill them (parents first).</summary>
+    /// <summary>The 28 baseline tables, in the order 01/02 create and fill them (parents first).</summary>
     public static readonly IReadOnlyList<string> Tables =
     [
         "Roles", "Users", "AuditLogs",
@@ -21,6 +22,15 @@ public static class SchemaInfo
         "Applications", "Components", "Dependencies", "Assessments", "AssessmentFactors",
         "Simulations", "SimulationImpacts", "Plans", "PlanPhases",
     ];
+
+    /// <summary>Tables added after the baseline by a migration file (01 creates them too, so "db setup" has them).</summary>
+    public static readonly IReadOnlyList<MigrationTable> MigrationTables =
+    [
+        new("Appointments", 3, "V003__appointments.sql"),
+    ];
+
+    /// <summary>Every table of a database that is up to date: the 28 baseline tables + the migration tables (29).</summary>
+    public static IReadOnlyList<string> AllTables { get; } = Tables.Concat(MigrationTables.Select(m => m.Table)).ToList();
 
     public static readonly IReadOnlyList<string> Views =
     [
@@ -37,8 +47,12 @@ public static class SchemaInfo
         ["Enterprises"] = 3, ["Classifications"] = 2, ["ClassificationTechnologies"] = 5, ["ClassificationPolicies"] = 6,
         ["Applications"] = 10, ["Components"] = 19, ["Dependencies"] = 20, ["Assessments"] = 5,
         ["AssessmentFactors"] = 55, ["Simulations"] = 6, ["SimulationImpacts"] = 18, ["Plans"] = 6, ["PlanPhases"] = 24,
+        ["Appointments"] = 0,
     };
 
     /// <summary>Quoted, schema-qualified name, e.g. dev."Users". Only used with the fixed names above.</summary>
     public static string Qualified(string name) => $"{Schema}.\"{name.Replace("\"", "\"\"")}\"";
 }
+
+/// <summary>A table that a migration file adds after the baseline, e.g. Appointments (V003__appointments.sql).</summary>
+public sealed record MigrationTable(string Table, int Version, string FileName);

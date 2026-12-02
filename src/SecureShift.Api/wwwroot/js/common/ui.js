@@ -23,6 +23,19 @@ window.SS = window.SS || {};
     setTimeout(function () { t.remove(); }, 3000);
   };
 
+  /* ---------- Tooltip for cut text ----------
+     Table cells show one line; text that does not fit ends in "..." (css/base.css). When the mouse is over such a
+     cell (or a part of it), its full text becomes the tooltip. Works for every table, also the hand-made ones. */
+  document.addEventListener("mouseover", function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var td = t.closest(".table td");
+    if (!td) return;
+    [t, td].forEach(function (el) {
+      if (!el.getAttribute("title") && el.scrollWidth > el.clientWidth + 1) el.setAttribute("title", (el.textContent || "").replace(/\s+/g, " ").trim());
+    });
+  });
+
   /* ---------- Modal ---------- */
   // opts: { title, body (html), wide, buttons: [{label, cls, onClick(close) }] }
   ui.modal = function (opts) {
@@ -148,9 +161,9 @@ window.SS = window.SS || {};
     var soft = /^(LOW|PENDING|DRAFT|SUBMITTED|REGISTERED|OPEN|NEVER|NOT ASSESSED)$/i.test(t);
     // colour tone (v3): red = bad, amber = needs attention, green = good, blue = info, violet = big category
     var tone = strong ? "red" :
-      /^(MEDIUM|PENDING|SUBMITTED|WARN|IN PROGRESS|GROWTH|NEVER)$/i.test(t) ? "amber" :
-      solid || /^(LOW|FOUNDATION|ADMIN)$/i.test(t) ? "green" :
-      /^(DRAFT|REGISTERED|OPEN|NOT ASSESSED|ARCHITECT)$/i.test(t) ? "blue" :
+      /^(MEDIUM|PENDING|SUBMITTED|WARN|IN PROGRESS|GROWTH|NEVER|CONTACTED)$/i.test(t) ? "amber" :
+      solid || /^(LOW|FOUNDATION|ADMIN|CLOSED)$/i.test(t) ? "green" :
+      /^(DRAFT|REGISTERED|OPEN|NOT ASSESSED|ARCHITECT|NEW)$/i.test(t) ? "blue" :
       /^(STRATEGIC|ENTERPRISE|SUPER ADMIN|EXECUTIVE)$/i.test(t) ? "violet" : "accent";
     return '<span class="badge ' + (strong ? "badge-strong" : solid ? "badge-solid" : soft ? "badge-soft" : "") + " tone-" + tone + '">' + SS.esc(t) + "</span>";
   };

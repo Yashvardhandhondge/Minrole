@@ -44,29 +44,93 @@
     btn.setAttribute("href", s.home);
   }
 
-  // book appointment form
+  // Book an Appointment: POST /api/appointments (public, no login) saves it in dev."Appointments";
+  // the Modernization Admin sees it on modernization/appointments.html. Checked here AND on the server.
+  var PRODUCT_OPTIONS = ["Cloud Governance", "Application Modernization - EMDT", "Both"];
+  var FIELD_IDS = { "Full Name": "ap-name", "Work Email": "ap-email", "Product": "ap-product", "Preferred Date": "ap-date" };
+  function isoDay(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+
+  function rules() {
+    var today = isoDay(new Date());
+    var last = new Date(); last.setDate(last.getDate() + 365);
+    return [
+      { id: "ap-name", label: "Full Name", rule: function (v) {
+        if (!v) return "Full Name is required";
+        return v.length >= 3 && v.length <= 100 && /^\p{L}[\p{L} .'-]*[\p{L}.]$/u.test(v) ? "" : "Letters, spaces and . ' - only, 3-100 characters";
+      } },
+      { id: "ap-email", label: "Work Email", rule: function (v) {
+        if (!v) return "Work Email is required";
+        if (v.length > 150) return "At most 150 characters";
+        return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(v) ? "" : "Enter a valid email (name@domain.com)";
+      } },
+      { id: "ap-product", label: "Product", rule: function (v) { return PRODUCT_OPTIONS.indexOf(v) > -1 ? "" : "Choose a product"; } },
+      { id: "ap-date", label: "Preferred Date", rule: function (v) {
+        if (!v) return "Preferred Date is required";
+        if (v < today) return "The date cannot be in the past";
+        return v > isoDay(last) ? "Choose a date within the next 12 months" : "";
+      } }
+    ];
+  }
+
+  // the server answers 400 with one line per field ("Work Email: Enter a valid email ..."): show each under its field
+  function showServerErrors(root, err) {
+    var other = [];
+    (err.errors && err.errors.length ? err.errors : [err.message]).forEach(function (line) {
+      var i = String(line).indexOf(": ");
+      var id = i > -1 ? FIELD_IDS[line.slice(0, i)] : null;
+      var el = id ? SS.$("#" + id, root) : null;
+      if (!el) { other.push(line); return; }
+      el.classList.add("invalid");
+      var e = document.createElement("div");
+      e.className = "error-text"; e.textContent = line.slice(i + 2);
+      (el.closest(".field") || el.parentNode).appendChild(e);
+    });
+    SS.$("#ap-alert", root).innerHTML = other.length
+      ? '<div class="alert-box">' + SS.icon("alert") + "<span>" + SS.esc(other.join(" ")) + "</span></div>" : "";
+  }
+
   SS.$("#btn-appointment").addEventListener("click", function () {
-    SS.ui.modal({
+    var m = SS.ui.modal({
       title: "Book an Appointment",
       body:
+        '<div id="ap-alert"></div>' +
         '<div class="form-grid">' +
-        '<div class="field full"><label>Full Name <span class="req">*</span></label><input class="input" id="ap-name" placeholder="Your name"></div>' +
-        '<div class="field full"><label>Work Email <span class="req">*</span></label><input class="input" id="ap-email" placeholder="name@company.com"></div>' +
-        '<div class="field"><label>Product</label><select class="select" id="ap-product"><option>Cloud Governance</option><option>Application Modernization - EMDT</option><option>Both</option></select></div>' +
-        '<div class="field"><label>Preferred Date <span class="req">*</span></label><input class="input" type="date" id="ap-date"></div>' +
+        '<div class="field full"><label for="ap-name">Full Name <span class="req">*</span></label><input class="input" id="ap-name" maxlength="100" placeholder="Your name" autocomplete="name"></div>' +
+        '<div class="field full"><label for="ap-email">Work Email <span class="req">*</span></label><input class="input" id="ap-email" type="email" maxlength="150" placeholder="name@company.com" autocomplete="email"></div>' +
+        '<div class="field"><label for="ap-product">Product <span class="req">*</span></label><select class="select" id="ap-product">' +
+          PRODUCT_OPTIONS.map(function (p) { return "<option>" + SS.esc(p) + "</option>"; }).join("") + "</select></div>" +
+        '<div class="field"><label for="ap-date">Preferred Date <span class="req">*</span></label><input class="input" type="date" id="ap-date" min="' + isoDay(new Date()) + '"></div>' +
         "</div>",
+      live: rules,
       buttons: [
         { label: "Cancel", cls: "btn-outline" },
         { label: "Book Demo", id: "ap-submit", onClick: function (close, root) {
-          var ok = SS.ui.validate(root, [
-            { id: "ap-name", label: "Name" },
-            { id: "ap-email", label: "Email", rule: function (v) { return /^\S+@\S+\.\S+$/.test(v) ? "" : "Enter a valid email"; } },
-            { id: "ap-date", label: "Date" }
-          ]);
-          if (!ok) return false;
-          SS.ui.toast("Appointment booked. We will email you soon.");
+          SS.$("#ap-alert", root).innerHTML = "";
+          if (!SS.ui.validate(root, rules())) return false;
+          var btn = SS.$("#ap-submit", root);
+          btn.disabled = true; btn.textContent = "Saving...";
+          SS.api.post("/api/appointments", {
+            fullName: SS.$("#ap-name", root).value.trim(),
+            workEmail: SS.$("#ap-email", root).value.trim(),
+            product: SS.$("#ap-product", root).value,
+            preferredDate: SS.$("#ap-date", root).value
+          }).then(function (r) {
+            close();   // only now: the server has saved it (201)
+            SS.ui.modal({
+              title: "Appointment booked",
+              body: '<div class="center"><div class="modal-icon">' + SS.icon("checkCircle", "ic-lg") + "</div>" +
+                    '<p id="ap-success">' + SS.esc(r.message) + "</p>" +
+                    '<p class="muted small mt">Reference #' + r.appointmentId + "</p></div>",
+              buttons: [{ label: "OK", id: "ap-ok" }]
+            });
+          }).catch(function (err) {
+            btn.disabled = false; btn.textContent = "Book Demo";
+            showServerErrors(root, err);
+          });
+          return false;   // the modal stays open until the server answers
         } }
       ]
     });
+    return m;
   });
 })();

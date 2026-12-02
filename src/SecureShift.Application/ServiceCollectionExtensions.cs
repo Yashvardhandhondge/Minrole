@@ -39,6 +39,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AnalysisService>();
         services.AddSingleton<ModernizationService>();
         services.AddSingleton<PlanningService>();
+        services.AddSingleton<AppointmentService>();
         return services;
     }
 }

@@ -13,6 +13,7 @@ namespace SecureShift.Api.Security;
 ///   UserFacingException ("... not found.")   -> 404      other business rule  -> 400 (+ "errors": one line per field)
 ///   bad input files of the Analysis Wizard   -> 400 (+ "steps": the 4 checks)
 ///   someone else changed the row             -> 409      database refused / unreachable -> 400 / 503
+///   a table of a newer migration is missing  -> 503 "run db migrate" (e.g. Appointments before V003 on the faculty DB)
 ///   anything else                             -> 500 "Unexpected problem" (never a stack trace)
 /// </summary>
 public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> log) : IExceptionHandler
@@ -39,6 +40,8 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> log) : IExc
         DbConfigurationException c => Problem(503, "Database not configured", c.Message),
         DbUpdateConcurrencyException => Problem(409, "Changed by someone else",
             "Someone else changed or deleted this record in the meantime. Nothing was saved. Open it again to see the latest data."),
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UndefinedTable } pg } => MissingTable(pg),
+        PostgresException { SqlState: PostgresErrorCodes.UndefinedTable } pg => MissingTable(pg),
         DbUpdateException { InnerException: PostgresException pg } => Problem(400, "The database refused the change",
             "The database refused the change: " + pg.MessageText + (pg.ConstraintName is { } c ? $" (rule {c})" : "") + ". Nothing was saved."),
         PostgresException pg => Problem(400, "The database refused the request", $"The database refused the request: {pg.MessageText} (SQLSTATE {pg.SqlState}). Nothing was saved."),
@@ -48,6 +51,9 @@ public sealed class ApiExceptionHandler(ILogger<ApiExceptionHandler> log) : IExc
         UnauthorizedAccessException => Problem(401, "Not logged in", "Please log in to continue."),
         _ => null,
     };
+
+    private static ProblemDetails MissingTable(PostgresException pg) => Problem(503, "Database not up to date",
+        $"The database is not up to date ({pg.MessageText}). Run 'db migrate' once (run\\db-migrate.bat). Nothing was saved.");
 
     private static ProblemDetails Problem(int status, string title, string detail)
     {

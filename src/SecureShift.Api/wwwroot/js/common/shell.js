@@ -49,7 +49,9 @@ window.SS = window.SS || {};
           { id: "deps", label: "Dependencies", icon: "link", href: "modernization/dependencies.html" },
           { id: "twin", label: "Digital Twin", icon: "network", href: "modernization/digital-twin.html" },
           { id: "apps", label: "Application Inventory", icon: "grid", href: "modernization/applications.html" }] },
-        { group: "Account", items: [{ id: "profile", label: "Profile & Settings", icon: "settings", href: "profile.html" }] }
+        { group: "Account", items: [
+          { id: "appointments", label: "Appointments", icon: "calendar", href: "modernization/appointments.html" },   // Admin only
+          { id: "profile", label: "Profile & Settings", icon: "settings", href: "profile.html" }] }
       ],
       architect: [
         { group: "Menu", items: [
@@ -131,11 +133,25 @@ window.SS = window.SS || {};
     if (flash) setTimeout(function () { SS.ui.toast(flash, "alert"); }, 300);
     SS.fillIcons(document);
 
-    /* collapse sidebar (remember choice) */
+    /* collapse sidebar (remember choice). On a phone (<= 700px, css/layout.css) the menu is a drawer instead:
+       the button opens it, a tap outside it or on a menu item closes it. */
+    var phone = window.matchMedia ? window.matchMedia("(max-width: 700px)") : { matches: false };
     if (SS.store.get("sidebarCollapsed", false)) frame.classList.add("collapsed");
-    SS.$("#btn-collapse").addEventListener("click", function () {
+    SS.$("#btn-collapse").addEventListener("click", function (e) {
+      if (phone.matches) {
+        e.stopPropagation();
+        this.setAttribute("aria-expanded", String(frame.classList.toggle("nav-open")));
+        return;
+      }
       frame.classList.toggle("collapsed");
       SS.store.set("sidebarCollapsed", frame.classList.contains("collapsed"));
+    });
+    frame.addEventListener("click", function (e) {
+      if (!frame.classList.contains("nav-open")) return;
+      if (!e.target.closest(".sidebar") || e.target.closest(".nav a")) {
+        frame.classList.remove("nav-open");
+        SS.$("#btn-collapse").setAttribute("aria-expanded", "false");
+      }
     });
 
     /* notifications (GET /api/notifications; the dot shows when something is unread) */

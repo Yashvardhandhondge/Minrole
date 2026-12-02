@@ -109,10 +109,11 @@ public sealed class CommandRouter(IServiceProvider services, ConsoleUi ui)
 
             SecureShift console - commands
               (no arguments)  start the app: login, then the menu of your role
-              db status       show server, database, user, the 28 tables / 4 views, rows per table, migrations
+              db status       show server, database, user, the 28 baseline tables (+ Appointments, V003) / 4 views, rows, migrations
               db setup        brand-new EMPTY dev schema only: runs 01 + 02, records the baseline, applies the migrations
               db seed         loads the 569 baseline sample rows (only when all 28 tables are empty)
               db migrate      applies new database/postgres/migrations/V*.sql files, each in its own transaction
+                  (a database set up by hand, like the faculty DB, is baselined first: one command is enough)
               db baseline     faculty DB that was set up by hand: only creates the migration history (baseline)
               smoke           counts Users / Roles / Companies / Enterprises through EF Core (expected 25 / 5 / 10 / 3)
               help            this text

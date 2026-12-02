@@ -108,8 +108,9 @@ test.describe('Executive', () => {
     await expect(page.locator('#phases tbody tr')).toHaveCount(5);
     await expect(page.locator('#phases tbody tr').last()).toContainText(String(p.snapshot.effort));
     await expect(page.locator('#affected tbody tr')).toHaveCount(Math.max(1, p.affected.length));
-    await page.locator('details.snapshot summary').click();
-    await expect(page.locator('#snapshot')).toContainText(lakh(p.snapshot.labour));
+    // the "View Breakdown (calculation snapshot)" panel was removed from the Executive's page (faculty change)
+    await expect(page.locator('details.snapshot')).toHaveCount(0);
+    await expect(page.locator('#page')).not.toContainText('View Breakdown');
 
     // Reject without a reason -> error under the comment box, nothing sent
     const noteError = page.locator('.field:has(#note) .error-text');

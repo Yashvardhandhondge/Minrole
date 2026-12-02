@@ -39,13 +39,6 @@
       var items = [["Technical Debt", sim.td], ["Governance Risk", sim.gr], ["Dependency Impact", sim.di], ["Modernization Risk", sim.mr + " · " + sim.mrLevel],
                    ["Strategy", p.strategy], ["Estimated Effort", sim.effort + " weeks"], ["Estimated Cost", C.lakh(sim.cost)], ["EMSI Category", emsiCat]];
       SS.$("#summary").innerHTML = items.map(function (x) { return '<div class="ro"><small>' + x[0] + "</small><b>" + SS.esc(x[1]) + "</b></div>"; }).join("");
-      // the raw dependency points of a stored simulation are not stored (only its Dependency Impact) -> DI only
-      var snap = [["EMSI score", sim.emsi === null || sim.emsi === undefined ? "Not classified" : Number(sim.emsi).toFixed(2)], ["Strategy Risk", sim.sr],
-                  sim.raw !== undefined ? ["Raw dependency points", sim.raw] : ["Dependency Impact", sim.di], ["Base effort", sim.baseWeeks + " wk"],
-                  ["Team size", sim.team], ["Person-months", sim.personMonths], ["Cost per person-month", C.lakh(sim.perPersonMonth)], ["Labour", C.lakh(sim.labour)],
-                  ["Testing (10%)", C.lakh(sim.testing)], ["Tools", C.lakh(sim.tools)], ["Other fixed", C.lakh(sim.otherFixed)],
-                  ["Contingency", Math.round(sim.contingencyPct * 100) + "%"], ["Final cost", C.lakh(sim.cost)], ["Simulation date", sim.date]];
-      SS.$("#snapshot").innerHTML = '<div class="table-wrap"><table class="table"><tbody>' + snap.map(function (x) { return "<tr><td>" + x[0] + "</td><td><b>" + SS.esc(x[1]) + "</b></td></tr>"; }).join("") + "</tbody></table></div>";
       SS.$("#details").innerHTML = "<dt>Application</dt><dd>" + SS.esc(p.appName) + "</dd><dt>Enterprise</dt><dd>" + SS.esc(p.entName || entName(p.ent)) +
         "</dd><dt>Business Criticality</dt><dd>" + SS.ui.badge(sim.criticality) + "</dd><dt>Submitted By</dt><dd>" + SS.esc(p.by) + " (Architect)</dd><dt>Submitted On</dt><dd>" +
         p.submitted + "</dd><dt>Source</dt><dd>Simulation " + p.sim + "</dd>" + (p.execComment ? "<dt>Executive Comment</dt><dd>" + SS.esc(p.execComment) + "</dd>" : "");

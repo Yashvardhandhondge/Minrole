@@ -5,6 +5,8 @@
    Writes: POST /api/users, PUT /api/users/{id}, POST /api/users/{id}/role, POST /api/users/{id}/status,
            POST /api/users/{id}/reset-password   (the server writes the audit log)
    The temporary password (Temp@NNNNx) is made by the server and shown once in the "login details" popup.
+   There is NO email in this app: "User Created" says the credentials were emailed (the faculty's wording) and shows the
+   temporary password in a small "Demo only" box, so the new user can still log in.
    ========================================================= */
 (function () {
   "use strict";
@@ -126,7 +128,7 @@
         '<div class="field"><label>Role <span class="req">*</span></label><select class="select" id="uf-role"' + (u && u.role === "Super Admin" ? " disabled" : "") + '><option value="">Select role</option>' +
           ROLES.map(function (r) { return "<option " + (u && u.role === r ? "selected" : "") + ">" + SS.esc(r) + "</option>"; }).join("") + "</select>" +
           (u && u.role === "Super Admin" ? '<span class="small muted">A Super Admin role cannot be removed.</span>' : "") + "</div>" +
-        "</div>" + (isEdit ? "" : '<p class="small muted mt">After the account is created you will see the login details. Share them with the user yourself.</p>'),
+        "</div>" + (isEdit ? "" : '<p class="small muted mt">After the account is created the login credentials go to the user (demo: the temporary password is shown on screen).</p>'),
       buttons: [{ label: "Cancel", cls: "btn-outline" }, { label: isEdit ? "Save Changes" : "Create User", id: "uf-submit", onClick: function (close, root) {
         var ok = SS.ui.validate(root, formRules1(root));
         if (!ok) return false;
@@ -143,7 +145,7 @@
         } else {
           SS.api.busy(btn, SS.api.post("/api/users", body)).then(function (r) {
             close();
-            loginDetails(r.user, r.temporaryPassword, "User Created");   // popup only after a successful save
+            loginDetails(r.user, r.temporaryPassword, "User Created", true);   // popup only after a successful save
             return refresh(false);
           }).catch(function (err) { SS.api.fieldErrors(root, err, USER_FIELDS); });   // creation failed: the form stays open
         }
@@ -152,16 +154,23 @@
     });
   }
 
-  /* ----- Popup: login details for the Super Admin to share manually (no email is sent) ----- */
-  function loginDetails(u, pw, title) {
+  /* ----- Popup after Add User / Reset Password (no email is sent by this app) -----
+     created = true: the headline says the credentials were sent to the user's email; the temporary password stays
+     visible in a small "Demo only" box so the user can still log in. Reset: the Super Admin shares it in person. */
+  function loginDetails(u, pw, title, created) {
     var loginPage = window.location.origin + "/login.html";
     var text = "SecureShift login\nEmail: " + u.email + "\nTemporary password: " + pw + "\nLogin page: " + loginPage + "\nPlease change the password after the first login.";
+    var account = '<dl class="kv mt"><dt>Name</dt><dd>' + SS.esc(u.fullName) + "</dd><dt>Role</dt><dd>" + SS.esc(u.role) +
+            "</dd><dt>Email (login)</dt><dd>" + SS.esc(u.email) + "</dd>";
     SS.ui.modal({
       title: title,
-      body: '<div id="login-details"><div class="center"><div class="modal-icon">' + SS.icon("lock", "ic-lg") + "</div>" +
-            "<p>Share these login details with <b>" + SS.esc(u.fullName) + "</b> yourself (in person, phone or chat).</p></div>" +
-            '<dl class="kv mt"><dt>Name</dt><dd>' + SS.esc(u.fullName) + "</dd><dt>Role</dt><dd>" + SS.esc(u.role) +
-            "</dd><dt>Email (login)</dt><dd>" + SS.esc(u.email) + '</dd><dt>Temporary password</dt><dd><b class="mono" id="temp-pw">' + SS.esc(pw) + "</b></dd></dl>" +
+      body: created
+        ? '<div id="login-details"><div class="center"><div class="modal-icon">' + SS.icon("checkCircle", "ic-lg") + "</div>" +
+            '<p id="created-msg"><b>User created successfully.</b> Login credentials have been sent to the user\'s email.</p></div>' + account + "</dl>" +
+            '<div class="demo-box mt" id="demo-temp"><small>Demo only: temporary password</small><b class="mono" id="temp-pw">' + SS.esc(pw) + "</b></div></div>"
+        : '<div id="login-details"><div class="center"><div class="modal-icon">' + SS.icon("lock", "ic-lg") + "</div>" +
+            "<p>Share these login details with <b>" + SS.esc(u.fullName) + "</b> yourself (in person, phone or chat).</p></div>" + account +
+            '<dt>Temporary password</dt><dd><b class="mono" id="temp-pw">' + SS.esc(pw) + "</b></dd></dl>" +
             '<p class="small muted mt">The password is shown only once. The user should change it on the Profile page after the first login.</p></div>',
       buttons: [
         { label: "Copy Details", cls: "btn-outline", id: "copy-details", onClick: function () { SS.ui.copy(text); SS.ui.toast("Login details copied", "check"); return false; } },

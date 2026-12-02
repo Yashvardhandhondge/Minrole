@@ -16,6 +16,8 @@ public partial class SecureShiftDbContext : DbContext
 
     public virtual DbSet<Application> Applications { get; set; }
 
+    public virtual DbSet<Appointment> Appointments { get; set; }
+
     public virtual DbSet<Assessment> Assessments { get; set; }
 
     public virtual DbSet<AssessmentFactor> AssessmentFactors { get; set; }
@@ -132,6 +134,21 @@ public partial class SecureShiftDbContext : DbContext
                 .HasForeignKey(d => d.EnterpriseId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Applications_Ent");
+        });
+
+        modelBuilder.Entity<Appointment>(entity =>
+        {
+            entity.ToTable("Appointments", "dev");
+
+            entity.HasIndex(e => e.CreatedAt, "IX_Appointments_Created").IsDescending();
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            entity.Property(e => e.FullName).HasMaxLength(100);
+            entity.Property(e => e.Product).HasMaxLength(60);
+            entity.Property(e => e.Status)
+                .HasMaxLength(20)
+                .HasDefaultValueSql("'New'::character varying");
+            entity.Property(e => e.WorkEmail).HasMaxLength(150);
         });
 
         modelBuilder.Entity<Assessment>(entity =>

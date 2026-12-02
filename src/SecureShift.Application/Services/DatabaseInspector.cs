@@ -13,10 +13,14 @@ public sealed record SchemaSnapshot(
     IReadOnlyList<string> PresentViews,
     IReadOnlyList<string> MissingViews,
     int ForeignKeyCount,
-    bool HasMigrationHistory)
+    bool HasMigrationHistory,
+    IReadOnlyList<MigrationTable> MissingMigrationTables)
 {
+    /// <summary>The 28 baseline tables and the 4 views are there (the faculty DB, also before V003).</summary>
     public bool IsComplete => SchemaExists && MissingTables.Count == 0 && MissingViews.Count == 0;
     public bool IsEmpty => PresentTables.Count == 0 && PresentViews.Count == 0;
+    /// <summary>Baseline complete AND every table of the migration files (Appointments) is there.</summary>
+    public bool IsUpToDate => IsComplete && MissingMigrationTables.Count == 0;
 }
 
 /// <summary>Read-only questions about the database (used by db status / setup / seed / baseline).</summary>
@@ -77,7 +81,8 @@ public sealed class DatabaseInspector(DbSettings settings)
             SchemaInfo.Views.Where(views.Contains).ToList(),
             SchemaInfo.Views.Where(v => !views.Contains(v)).ToList(),
             fkCount,
-            tables.Contains(SchemaInfo.MigrationsTable));
+            tables.Contains(SchemaInfo.MigrationsTable),
+            SchemaInfo.MigrationTables.Where(m => !tables.Contains(m.Table)).ToList());
     }
 
     /// <summary>Row count of every table that exists (in the fixed SchemaInfo order).</summary>

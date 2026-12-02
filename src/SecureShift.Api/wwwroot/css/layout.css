@@ -136,3 +136,32 @@
 /* web app: a server message inside a page, a form or a modal (SS.api.formError); same look as on the login page */
 .alert-box { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid #fca5a5; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; background: #fef2f2; color: #991b1b; }
 .alert-box .ic { flex-shrink: 0; margin-top: 1px; }
+
+/* =========================================================
+   Clean-up (v8): tablet = icon rail (above), phone = menu drawer
+   ========================================================= */
+.content { padding: var(--sp-5) 28px var(--sp-6); }
+.page-head { margin-bottom: var(--sp-5); }
+
+@media (max-width: 900px) {
+  .content { padding: 18px; }
+}
+
+@media (max-width: 700px) {
+  /* the page title block keeps its own height (flex-basis 320px became a 320px HEIGHT in the column layout) */
+  .page-head > :first-child { flex: 0 0 auto; }
+  .page-actions { width: 100%; }
+  .content { padding: 14px; }
+
+  /* the menu is a drawer: hidden until the menu button is pressed, then shown WITH its labels */
+  .app, .app.collapsed { grid-template-columns: minmax(0, 1fr); }
+  .app .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: 264px; height: 100%; z-index: 1200;
+                  transform: translateX(-105%); transition: transform .2s ease; }
+  .app.nav-open .sidebar { transform: none; box-shadow: 0 0 40px rgba(15, 23, 42, .35); }
+  .app.nav-open::after { content: ""; position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 1100; }
+  .app .sidebar .brand-text, .app.collapsed .sidebar .brand-text,
+  .app .sidebar .nav-group, .app.collapsed .sidebar .nav-group,
+  .app .sidebar .side-user .who, .app.collapsed .sidebar .side-user .who { display: block; }
+  .app .sidebar .nav a span, .app.collapsed .sidebar .nav a span { display: inline; }
+  .app .sidebar .nav a, .app.collapsed .sidebar .nav a { justify-content: flex-start; }
+}

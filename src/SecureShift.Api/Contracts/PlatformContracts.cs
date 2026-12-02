@@ -81,3 +81,25 @@ public sealed record NotificationRow(int NotificationId, string Message, bool Is
 }
 
 public sealed record NotificationsResponse(int Unread, IReadOnlyList<NotificationRow> Items);
+
+/* ------------------------------------------------------------------ appointments (landing page + Admin) */
+
+/// <summary>The landing page form. PreferredDate = yyyy-MM-dd (the value of the date input).</summary>
+public sealed record AppointmentRequest(string? FullName, string? WorkEmail, string? Product, string? PreferredDate);
+
+public sealed record AppointmentStatusRequest(string? Status);
+
+/// <summary>The answer to the visitor (201): what was saved.</summary>
+public sealed record AppointmentBookedResponse(int AppointmentId, string FullName, string Product, string PreferredDate, string Message)
+{
+    public static AppointmentBookedResponse From(Appointment a) => new(a.AppointmentId, a.FullName, a.Product, Fmt.Date(a.PreferredDate),
+        $"Thank you, {a.FullName}. Your appointment request for {a.Product} on {Fmt.Date(a.PreferredDate)} has been saved. Our team will contact you at {a.WorkEmail}.");
+}
+
+/// <summary>One row of the Admin's Appointments page. BookedOn = when the visitor sent it (app time zone).</summary>
+public sealed record AppointmentRow(int AppointmentId, string FullName, string WorkEmail, string Product, string PreferredDate,
+    string Status, string BookedOn)
+{
+    public static AppointmentRow From(Appointment a) => new(a.AppointmentId, a.FullName, a.WorkEmail, a.Product, Fmt.Date(a.PreferredDate),
+        a.Status, Fmt.DateTime(a.CreatedAt));
+}

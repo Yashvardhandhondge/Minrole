@@ -34,8 +34,10 @@ public sealed class DbCommands(
         }
 
         ui.Section($"SecureShift objects in schema {SchemaInfo.Schema}");
-        ui.WriteLine($"Tables       : {snap.PresentTables.Count} of {SchemaInfo.Tables.Count}");
+        ui.WriteLine($"Tables       : {snap.PresentTables.Count} of {SchemaInfo.Tables.Count} (baseline)");
         if (snap.MissingTables.Count > 0) ui.WriteLine($"  missing    : {string.Join(", ", snap.MissingTables)}");
+        foreach (var m in SchemaInfo.MigrationTables)
+            ui.WriteLine($"  + {m.Table,-10} : {(snap.MissingMigrationTables.Contains(m) ? $"MISSING (added by {m.FileName}) -> run: db migrate" : $"present (V{m.Version:000})")}");
         ui.WriteLine($"Views        : {snap.PresentViews.Count} of {SchemaInfo.Views.Count}");
         if (snap.MissingViews.Count > 0) ui.WriteLine($"  missing    : {string.Join(", ", snap.MissingViews)}");
         ui.WriteLine($"Foreign keys : {snap.ForeignKeyCount} (expected {SchemaInfo.ExpectedForeignKeys})");
@@ -43,7 +45,7 @@ public sealed class DbCommands(
         if (snap.PresentTables.Count > 0)
         {
             ui.Section("Rows per table");
-            var counts = await inspector.GetRowCountsAsync(conn, snap.PresentTables);
+            var counts = await inspector.GetRowCountsAsync(conn, PresentTables(snap));
             var rows = counts
                 .Select(c => (IReadOnlyList<string>)new[] { $"dev.\"{c.Table}\"", N(c.Rows), N(SchemaInfo.SeedRowCounts[c.Table]) })
                 .ToList();
@@ -56,7 +58,13 @@ public sealed class DbCommands(
         ui.WriteLine();
         if (snap.IsComplete && snap.ForeignKeyCount >= SchemaInfo.ExpectedForeignKeys)
         {
-            ui.Ok($"All {SchemaInfo.Tables.Count} tables, {SchemaInfo.Views.Count} views and {SchemaInfo.ExpectedForeignKeys} foreign keys are present.");
+            if (!snap.IsUpToDate)
+            {
+                ui.Error($"The baseline is complete, but the database is not up to date: table(s) {string.Join(", ", snap.MissingMigrationTables.Select(m => m.Table))} missing.");
+                ui.ErrorLine("Run once: db migrate   (run\\db-migrate.bat in the ready-to-run package). It records the baseline first if needed.");
+                return 1;
+            }
+            ui.Ok($"All {SchemaInfo.AllTables.Count} tables, {SchemaInfo.Views.Count} views and {SchemaInfo.ExpectedForeignKeys} foreign keys are present.");
             // e.g. a database that got the old (removed) V002 migration: its extra columns / keys are simply not used
             if (snap.ForeignKeyCount > SchemaInfo.ExpectedForeignKeys)
                 ui.WriteLine($"({snap.ForeignKeyCount - SchemaInfo.ExpectedForeignKeys} extra foreign key(s) from an older migration; the app does not use them.)");
@@ -77,7 +85,7 @@ public sealed class DbCommands(
         if (!snap.HasMigrationHistory)
         {
             ui.WriteLine("No migration history yet.");
-            ui.WriteLine("  Faculty DB (already set up by hand) -> run: db baseline");
+            ui.WriteLine("  Faculty DB (already set up by hand) -> run: db migrate (records the baseline first, then applies the files)");
             ui.WriteLine("  Brand-new empty dev schema          -> run: db setup");
         }
         else
@@ -124,13 +132,13 @@ public sealed class DbCommands(
 
         ui.WriteLine();
         ui.WriteLine("This will:");
-        ui.WriteLine($"  1. run {SqlScriptFiles.CreateScript}  (create 28 tables + 4 views)");
+        ui.WriteLine($"  1. run {SqlScriptFiles.CreateScript}  (create {SchemaInfo.AllTables.Count} tables + 4 views)");
         ui.WriteLine($"  2. run {SqlScriptFiles.SeedScript}  (load {SchemaInfo.SeedTotalRows} sample rows)");
         ui.WriteLine($"  3. run {SqlScriptFiles.HistoryScript}  (migration history + baseline)");
-        ui.WriteLine("  4. apply every migration in database/postgres/migrations (none at the moment), like db migrate");
+        ui.WriteLine("  4. record every migration in database/postgres/migrations (01 already made their tables), like db migrate");
         if (!ui.Confirm(yes)) return 1;
 
-        await RunScriptAsync(create, "28 tables and 4 views created.");
+        await RunScriptAsync(create, $"{SchemaInfo.AllTables.Count} tables and 4 views created.");
         await RunScriptAsync(seed, $"{SchemaInfo.SeedTotalRows} sample rows loaded.");
         await RunScriptAsync(history, "Migration history created, baseline (version 1) recorded.");
         if (await ApplyPendingAsync() != 0) return 1;
@@ -173,19 +181,30 @@ public sealed class DbCommands(
 
     /* ------------------------------------------------------------------ db migrate */
 
+    /// <summary>
+    /// Applies the pending migration files. A database that was set up by hand (the faculty DB: the 28 baseline tables,
+    /// no dev."__SchemaMigrations") is baselined first (= db baseline), so ONE command brings it up to date.
+    /// </summary>
     public async Task<int> MigrateAsync(bool yes)
     {
         ui.Title("SecureShift - db migrate");
         MigrationPlan plan;
+        var needsBaseline = false;
         await using (var conn = await inspector.OpenAsync())
         {
             await PrintServerAsync(conn);
             if (!await MigrationService.HistoryTableExistsAsync(conn))
             {
-                ui.Error($"There is no migration history (dev.\"{SchemaInfo.MigrationsTable}\") yet. Nothing was changed.");
-                ui.ErrorLine("  Faculty DB (already set up by hand) -> run 'db baseline' first.");
-                ui.ErrorLine("  Brand-new empty dev schema          -> run 'db setup' first.");
-                return 1;
+                var snap = await inspector.GetSnapshotAsync(conn);
+                if (!snap.IsComplete)
+                {
+                    ui.Error($"There is no migration history (dev.\"{SchemaInfo.MigrationsTable}\") and the SecureShift baseline is not complete, so nothing was changed.");
+                    if (snap.MissingTables.Count > 0) ui.ErrorLine($"  missing tables: {string.Join(", ", snap.MissingTables)}");
+                    if (snap.MissingViews.Count > 0) ui.ErrorLine($"  missing views : {string.Join(", ", snap.MissingViews)}");
+                    ui.ErrorLine("  Brand-new empty dev schema -> run 'db setup' instead.");
+                    return 1;
+                }
+                needsBaseline = true;
             }
             plan = await migrations.PlanAsync(conn);
         }
@@ -199,19 +218,29 @@ public sealed class DbCommands(
         }
 
         var latest = plan.Applied.Count == 0 ? 0 : plan.Applied.Max(a => a.Version);
-        if (plan.Pending.Count == 0)
+        if (needsBaseline)
+        {
+            ui.WriteLine();
+            ui.WriteLine($"No migration history yet (a database set up by hand, like the faculty DB). First {SqlScriptFiles.HistoryScript}");
+            ui.WriteLine($"creates dev.\"{SchemaInfo.MigrationsTable}\" and records version 1 = baseline (same as 'db baseline', no table or row is changed).");
+        }
+        else if (plan.Pending.Count == 0)
         {
             ui.Ok($"The database is up to date (latest applied version: V{latest:000}). No migration files to apply.");
             return 0;
         }
 
         ui.WriteLine();
-        ui.WriteLine($"{plan.Pending.Count} migration file(s) will be applied, in this order, each in its own transaction:");
+        ui.WriteLine(plan.Pending.Count == 0
+            ? "No migration files to apply after that."
+            : $"{plan.Pending.Count} migration file(s) will be applied, in this order, each in its own transaction:");
         foreach (var f in plan.Pending) ui.WriteLine($"  V{f.Version:000}  {f.FileName}");
         if (!ui.Confirm(yes)) return 1;
 
+        if (needsBaseline) await RunScriptAsync(files.PathOf(SqlScriptFiles.HistoryScript), "Baseline (version 1) recorded.");
         if (await ApplyAsync(plan.Pending) != 0) return 1;
-        ui.Ok($"{plan.Pending.Count} migration(s) applied. Next: run the scaffold workflow so the EF models match (see RUNNING.md).");
+        if (plan.Pending.Count == 0) return 0;
+        ui.Ok($"{plan.Pending.Count} migration(s) applied. The database is up to date (latest version: V{plan.Pending.Max(f => f.Version):000}).");
         return 0;
     }
 
@@ -314,6 +343,10 @@ public sealed class DbCommands(
 
     /* ------------------------------------------------------------------ helpers */
 
+    /// <summary>The baseline tables and the migration tables (Appointments) that exist.</summary>
+    private static IEnumerable<string> PresentTables(SchemaSnapshot snap) =>
+        snap.PresentTables.Concat(SchemaInfo.MigrationTables.Where(m => !snap.MissingMigrationTables.Contains(m)).Select(m => m.Table));
+
     private async Task PrintServerAsync(NpgsqlConnection conn)
     {
         var s = await inspector.GetServerInfoAsync(conn);
@@ -344,9 +377,9 @@ public sealed class DbCommands(
     {
         await using var conn = await inspector.OpenAsync();
         var snap = await inspector.GetSnapshotAsync(conn);
-        var total = (await inspector.GetRowCountsAsync(conn, snap.PresentTables)).Sum(c => c.Rows);
+        var total = (await inspector.GetRowCountsAsync(conn, PresentTables(snap))).Sum(c => c.Rows);
         ui.WriteLine();
-        ui.WriteLine($"Now: {snap.PresentTables.Count} tables, {snap.PresentViews.Count} views, {snap.ForeignKeyCount} foreign keys, {N(total)} rows.");
+        ui.WriteLine($"Now: {PresentTables(snap).Count()} tables, {snap.PresentViews.Count} views, {snap.ForeignKeyCount} foreign keys, {N(total)} rows.");
         if (!snap.IsComplete)
         {
             ui.Error("Some objects are missing after the scripts ran. Run 'db status' for details.");
