@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SecureShift - Application Modernization Guide</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #1e1b4b; --text: #1f2937; --muted: #4b5563; --line: #e2e5ef; --soft: #f5f6fb;
+    --brand: #4f46e5; --brand2: #7c3aed; --role: #4f46e5; --role-soft: #eef0ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif; color: var(--text); font-size: 10.5pt; line-height: 1.42;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  b, strong { color: var(--ink); font-weight: 600; }
+  h1, h2, h3 { color: var(--ink); margin: 0; line-height: 1.2; }
+
+  /* ---------- A4 page ---------- */
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+          display: flex; flex-direction: column; padding: 11mm 15mm 9mm; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .run { display: flex; justify-content: space-between; align-items: center; font-size: 10pt; color: var(--muted);
+         border-bottom: 1px solid var(--line); padding-bottom: 2.2mm; margin-bottom: 4mm; flex: none; }
+  .run .tag { display: inline-flex; align-items: center; gap: 2mm; font-weight: 600; color: var(--role); }
+  .run .tag i { width: 3mm; height: 3mm; border-radius: 50%; background: var(--role); display: inline-block; }
+  .main { flex: 1; min-height: 0; overflow: visible; display: flex; flex-direction: column; }
+  .foot { flex: none; display: flex; justify-content: space-between; font-size: 10pt; color: var(--muted);
+          border-top: 1px solid var(--line); padding-top: 2mm; margin-top: 3mm; }
+
+  /* ---------- screen pages ---------- */
+  .shead { display: flex; align-items: baseline; gap: 3mm; margin-bottom: 1mm; flex: none; }
+  .shead .no { font-size: 13pt; font-weight: 700; color: var(--role); min-width: 9mm; }
+  .shead h2 { font-size: 17pt; font-weight: 700; }
+  .where { font-size: 10pt; color: var(--muted); margin: 0 0 3.5mm 12mm; flex: none; }
+  .where span { background: var(--role-soft); color: var(--ink); border-radius: 1.2mm; padding: .4mm 2mm; }
+  h3.lbl { font-size: 10.5pt; text-transform: uppercase; letter-spacing: .06em; color: var(--role); margin: 0 0 1.4mm; font-weight: 700; }
+  .purpose { background: var(--role-soft); border-left: 1.2mm solid var(--role); border-radius: 1.5mm; padding: 2.4mm 3.5mm; margin-bottom: 3.5mm; }
+  .purpose p { margin: 0; }
+  ol.parts, ol.flow, ul.bul { margin: 0; padding: 0; list-style: none; }
+  ol.parts li, ul.bul li { position: relative; padding-left: 7.5mm; margin-bottom: 1.5mm; }
+  ol.parts li .n { position: absolute; left: 0; top: .2mm; width: 5.2mm; height: 5.2mm; border-radius: 50%; background: var(--role); color: #fff;
+                   font-size: 10pt; font-weight: 700; display: flex; align-items: center; justify-content: center; line-height: 1; }
+  ol.parts li.plain::before, ul.bul li::before { content: ""; position: absolute; left: 1.6mm; top: 2.1mm; width: 1.8mm; height: 1.8mm;
+                   border-radius: 50%; background: var(--role); opacity: .55; }
+  ol.flow { counter-reset: f; }
+  ol.flow li { counter-increment: f; position: relative; padding-left: 7.5mm; margin-bottom: 1.5mm; }
+  ol.flow li::before { content: counter(f); position: absolute; left: 0; top: .2mm; width: 5.2mm; height: 5.2mm; border-radius: 1.2mm;
+                   border: .35mm solid var(--role); color: var(--role); font-size: 10pt; font-weight: 700;
+                   display: flex; align-items: center; justify-content: center; line-height: 1; box-sizing: border-box; }
+
+  .tip { margin-top: 4mm; border: .35mm dashed var(--role); border-radius: 2mm; padding: 2.4mm 3.5mm; background: #fff; }
+  .tip b { color: var(--role); }
+  figure { margin: 0; }
+  .shot { position: relative; }
+  .shot .img { position: absolute; inset: 0; border: .3mm solid #d5d9e6; border-radius: 2mm; overflow: hidden; box-shadow: 0 1mm 3mm rgba(30, 27, 75, .10); background: #fff; }
+  .shot img { position: absolute; display: block; max-width: none; height: auto; }
+  .mk.badge { border: none; }
+  .dlg-row > figure { flex: none; }
+  .mk { position: absolute; border: .45mm solid var(--role); border-radius: 1.4mm; background: rgba(255, 255, 255, 0); }
+  .mk b { position: absolute; width: 5.2mm; height: 5.2mm; border-radius: 50%; background: var(--role); color: #fff; font-size: 10pt;
+          font-weight: 700; display: flex; align-items: center; justify-content: center; line-height: 1; box-shadow: 0 0 0 .5mm #fff; }
+  figcaption { font-size: 10pt; color: var(--muted); margin-top: 1.4mm; text-align: center; }
+
+  .wide .fig { display: flex; justify-content: center; margin-bottom: 4mm; flex: none; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; }
+  .side { display: grid; gap: 6mm; align-items: start; }
+  .side .txt > div + div { margin-top: 3.5mm; }
+  .dlg-row { display: flex; justify-content: center; align-items: flex-start; gap: 5mm; margin-bottom: 4mm; flex: none; }
+  .dside { display: grid; gap: 6mm; align-items: start; }
+  .dside .txt > div + div { margin-top: 3.5mm; }
+
+  /* ---------- cover ---------- */
+  .cover { padding: 0; background: linear-gradient(160deg, #1e1b4b 0%, #312e81 45%, #4c1d95 100%); color: #fff; }
+  .cover .in { padding: 26mm 20mm 0; flex: none; }
+  .cover .brand { display: flex; align-items: center; gap: 4mm; font-size: 13pt; letter-spacing: .25em; font-weight: 700; color: #e0e7ff; }
+  .cover .brand i { width: 11mm; height: 11mm; border-radius: 3mm; background: linear-gradient(135deg, #6366f1, #a855f7); display: inline-flex;
+                    align-items: center; justify-content: center; }
+  .cover h1 { color: #fff; font-size: 34pt; line-height: 1.1; margin: 16mm 0 5mm; font-weight: 700; }
+  .cover .sub { font-size: 15pt; color: #c7d2fe; margin: 0 0 9mm; }
+  .cover .chips { display: flex; gap: 3mm; flex-wrap: wrap; }
+  .cover .chips span { border: .3mm solid rgba(255,255,255,.35); border-radius: 10mm; padding: 1.4mm 4.5mm; font-size: 11pt; color: #fff; display: inline-flex; gap: 2mm; align-items: center; }
+  .cover .chips span i { width: 3mm; height: 3mm; border-radius: 50%; display: inline-block; }
+  .cover .art { flex: 1; position: relative; margin: 12mm 0 0 20mm; }
+  .cover .art .shot { position: absolute; }
+  .cover .art .shot .img { border: .5mm solid rgba(255,255,255,.4); box-shadow: 0 4mm 12mm rgba(0,0,0,.35); }
+  .cover .bottom { position: absolute; left: 20mm; right: 20mm; bottom: 12mm; display: flex; justify-content: space-between; font-size: 10.5pt; color: #c7d2fe; }
+
+  /* ---------- contents ---------- */
+  .toc h1 { font-size: 22pt; margin-bottom: 4mm; }
+  .toc { line-height: 1.3; }
+  .toc .row { display: flex; align-items: baseline; gap: 2mm; padding: .45mm 0; }
+  .toc .row .t { white-space: nowrap; }
+  .toc .row .dots { flex: 1; border-bottom: .35mm dotted #b8bdd0; transform: translateY(-1mm); }
+  .toc .row .p { min-width: 8mm; text-align: right; color: var(--muted); }
+  .toc .row.top { font-weight: 700; color: var(--ink); font-size: 11.5pt; padding-top: 1.8mm; }
+  .toc .row.sub { padding-left: 9mm; }
+  .toc .row .no { color: var(--muted); min-width: 9mm; display: inline-block; }
+  .toc .row.top .sw { width: 3.2mm; height: 3.2mm; border-radius: 50%; display: inline-block; margin-right: 2mm; }
+
+  /* ---------- intro / role pages ---------- */
+  .lead { font-size: 11.5pt; }
+  .h { font-size: 15pt; margin: 5mm 0 2.6mm; }
+  .roles4 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .rcard { border: .3mm solid var(--line); border-top: 1.4mm solid var(--c); border-radius: 2mm; padding: 3mm 4mm; background: #fff; }
+  .rcard h3 { font-size: 12.5pt; color: var(--c); margin-bottom: 1mm; }
+  .rcard p { margin: 0; }
+  .note { background: var(--soft); border-radius: 2mm; padding: 3mm 4mm; }
+  .rolehero { border-radius: 3mm; padding: 7mm 9mm; color: #fff; background: linear-gradient(135deg, var(--role), #1e1b4b); margin-bottom: 5mm; }
+  .rolehero .k { font-size: 11pt; letter-spacing: .2em; text-transform: uppercase; opacity: .85; }
+  .rolehero h1 { color: #fff; font-size: 26pt; margin: 1.5mm 0 1.5mm; }
+  .rolehero p { margin: 0; font-size: 13pt; opacity: .95; }
+  .slist { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 8mm; }
+  .slist li { display: flex; gap: 3mm; padding: 1.3mm 0; border-bottom: .3mm solid var(--line); align-items: baseline; }
+  .slist li .no { color: var(--role); font-weight: 700; min-width: 10mm; }
+  .slist li .p { margin-left: auto; color: var(--muted); white-space: nowrap; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+</style>
+</head>
+<body>
+<!--PAGES-->
+</body>
+</html>

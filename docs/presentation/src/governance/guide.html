@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SecureShift Governance Guide</title>
+<!-- Template of the presenter guide. build.js replaces the double-brace tokens with real screenshots, real code and real data,
+     lays the blocks of #flow out on A4 pages and prints the PDF. Edit the text here, never the PDF. -->
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #0f172a; --text: #1e293b; --muted: #475569; --line: #dbe2ea; --soft: #f4f6fd;
+    --accent: #4f46e5; --accent2: #7c3aed;
+    --p1: #4f46e5; --p2: #0e7490; --p3: #b45309; --p4: #be185d; --p5: #15803d; --pc: #334155;
+  }
+  html, body { margin: 0; padding: 0; background: #fff; }
+  body { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-size: 10.5pt; line-height: 1.42; color: var(--text);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #flow { width: 180mm; }
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #fff; }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page-body { position: absolute; top: 13mm; left: 15mm; right: 15mm; bottom: 16mm; overflow: hidden; }
+  .page-body > *:first-child { margin-top: 0 !important; }
+  .page-foot { position: absolute; left: 15mm; right: 15mm; bottom: 7mm; display: flex; justify-content: space-between;
+               font-size: 10pt; color: #64748b; border-top: 0.3mm solid var(--line); padding-top: 1.6mm; }
+  .cover-page .page-body { top: 0; left: 0; right: 0; bottom: 0; }
+  .cover-page .page-foot { display: none; }
+
+  h2.sec { font-size: 15pt; color: var(--ink); margin: 5mm 0 2.6mm; padding: 1mm 0 1mm 3mm; border-left: 1.4mm solid var(--accent);
+           display: flex; justify-content: space-between; align-items: baseline; gap: 4mm; line-height: 1.25; }
+  h2.sec .who { font-size: 10pt; font-weight: 600; color: #fff; background: var(--accent); border-radius: 10mm; padding: 0.6mm 3mm; white-space: nowrap; }
+  h2.p1 { border-color: var(--p1); } h2.p1 .who { background: var(--p1); }
+  h2.p2 { border-color: var(--p2); } h2.p2 .who { background: var(--p2); }
+  h2.p3 { border-color: var(--p3); } h2.p3 .who { background: var(--p3); }
+  h2.p4 { border-color: var(--p4); } h2.p4 .who { background: var(--p4); }
+  h2.p5 { border-color: var(--p5); } h2.p5 .who { background: var(--p5); }
+  h2.pc { border-color: var(--pc); } h2.pc .who { background: var(--pc); }
+  h3 { font-size: 12pt; color: var(--ink); margin: 4mm 0 2mm; }
+  p { margin: 0 0 2.6mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1mm; }
+  b, strong { color: var(--ink); }
+  .mono, code { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 10pt; }
+  code { background: #eef1fb; border-radius: 1mm; padding: 0 0.8mm; color: #1e1b4b; }
+  .muted { color: var(--muted); }
+
+  /* part title */
+  .part-title { border-radius: 3mm; padding: 7mm 8mm 6mm; color: #fff; margin-bottom: 5mm;
+                background: linear-gradient(120deg, var(--pc-c, #4f46e5), #1e1b4b); }
+  .part-title.p1 { --pc-c: var(--p1); } .part-title.p2 { --pc-c: var(--p2); } .part-title.p3 { --pc-c: var(--p3); }
+  .part-title.p4 { --pc-c: var(--p4); } .part-title.p5 { --pc-c: var(--p5); } .part-title.pc { --pc-c: var(--pc); }
+  .pt-label { font-size: 10pt; letter-spacing: 0.4mm; text-transform: uppercase; opacity: 0.85; }
+  .pt-name { font-size: 22pt; font-weight: 700; line-height: 1.15; margin: 1.5mm 0 1mm; }
+  .pt-who { font-size: 12pt; opacity: 0.95; }
+  .pt-list { margin: 4mm 0 0; padding-left: 5mm; font-size: 10.5pt; columns: 2; column-gap: 8mm; }
+  .pt-list li { margin-bottom: 0.8mm; break-inside: avoid; }
+
+  /* screenshot boxes */
+  figure.shot { margin: 0 0 4.5mm; border: 0.3mm solid var(--line); border-radius: 2.5mm; padding: 3mm 3.5mm 2.5mm; background: #fff; }
+  figure.shot figcaption { font-weight: 700; font-size: 11pt; color: var(--ink); margin-bottom: 2mm; display: flex; align-items: center; gap: 2.5mm; }
+  .fignum { background: var(--ink); color: #fff; border-radius: 1.2mm; padding: 0.3mm 2mm; font-size: 10pt; font-weight: 600; white-space: nowrap; }
+  .pic { text-align: center; }
+  .pic img { display: inline-block; border: 0.3mm solid #c7d0dd; border-radius: 1.5mm; vertical-align: top; }
+  .pic.two img { margin-bottom: 2mm; }
+  .pic.row { display: flex; justify-content: center; gap: 4mm; align-items: flex-start; }
+  dl.notes { display: grid; grid-template-columns: 28mm 1fr; gap: 1.3mm 3mm; margin: 2.6mm 0 0; font-size: 10pt; }
+  dl.notes dt { font-weight: 700; font-size: 10pt; border-radius: 1mm; padding: 0.4mm 1.6mm; height: fit-content; text-align: center; white-space: nowrap; }
+  .pic .crop { display: inline-block; overflow: hidden; border: 0.3mm solid #c7d0dd; border-radius: 1.5mm; vertical-align: top; }
+  .pic .crop img { border: none; border-radius: 0; display: block; max-width: none; }
+  .part-title b { color: #fff; text-decoration: underline; }
+  .diagram { margin: 0 0 3.5mm; }
+  dl.notes dt:nth-of-type(1) { background: #e2e8f0; color: #1e293b; }
+  dl.notes dt:nth-of-type(2) { background: #e0e7ff; color: #3730a3; }
+  dl.notes dt:nth-of-type(3) { background: #dcfce7; color: #166534; }
+  dl.notes dd { margin: 0; }
+  figure.side { display: grid; grid-template-columns: auto 1fr; gap: 0 5mm; align-items: start; }
+  figure.side figcaption { grid-column: 1 / -1; }
+  figure.side dl.notes { grid-template-columns: 1fr; margin-top: 0; gap: 0.8mm; }
+  figure.side dl.notes dt { justify-self: start; }
+  figure.side dl.notes dd { margin-bottom: 1.4mm; }
+
+  /* code */
+  .code { border: 0.3mm solid #cfd6e4; border-left: 1.2mm solid var(--accent); border-radius: 1.6mm; background: #f8fafc; margin: 0 0 3.5mm; overflow: hidden; }
+  .code[data-lang]::before { content: attr(data-lang); display: block; font-size: 10pt; font-weight: 600; color: #334155; background: #eef2f7;
+                             padding: 0.8mm 3mm; border-bottom: 0.3mm solid #dfe5ee; }
+  .code .src { font-size: 10pt; color: #64748b; padding: 0.8mm 3mm 0; font-family: Consolas, monospace; }
+  .code pre { margin: 0; padding: 2mm 3mm 2.4mm; font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 10pt; line-height: 1.32;
+              white-space: pre-wrap; overflow-wrap: anywhere; color: #0f172a; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .two-col > .code { margin: 0; }
+  .two-col { margin-bottom: 3.5mm; }
+
+  /* tables */
+  table.t { width: 100%; border-collapse: collapse; margin: 0 0 3.5mm; font-size: 10pt; }
+  table.t th { background: #eef1fb; color: #1e1b4b; text-align: left; font-weight: 700; padding: 1.4mm 2mm; border: 0.3mm solid var(--line); }
+  table.t td { padding: 1.3mm 2mm; border: 0.3mm solid var(--line); vertical-align: top; overflow-wrap: break-word; }
+  table.t.fixed td { overflow-wrap: anywhere; }
+  table.t td.path { font-family: Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
+  table.t.fixed { table-layout: fixed; }
+  table.t td.num, table.t th.num { text-align: right; white-space: nowrap; }
+  table.t td.st { font-weight: 700; text-align: center; white-space: nowrap; }
+  table.t td.s2 { color: #166534; background: #f0fdf4; } table.t td.s4 { color: #b91c1c; background: #fef2f2; }
+  table.t tr.total td { font-weight: 700; background: #f8fafc; }
+
+  /* callouts */
+  .callout { border-radius: 2mm; padding: 2.6mm 3.5mm; margin: 0 0 3.5mm; background: var(--soft); border-left: 1.2mm solid var(--accent); }
+  .callout.tip { background: #f0fdf4; border-color: #16a34a; }
+  .callout.warn { background: #fff7ed; border-color: #ea580c; }
+  .callout.qa { padding: 1.8mm 3.5mm; margin-bottom: 2.2mm; }
+  .callout .ct { font-weight: 700; color: var(--ink); display: block; margin-bottom: 0.8mm; }
+  .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
+
+  /* flow strip + diagrams */
+  .strip { display: flex; align-items: stretch; gap: 0; margin: 0 0 4mm; }
+  .strip .s { flex: 1; border: 0.3mm solid #c7d2fe; background: #eef2ff; border-radius: 2mm; padding: 2mm; font-size: 10pt; text-align: center; color: #1e1b4b; }
+  .strip .s b { display: block; font-size: 10.5pt; }
+  .strip .a { width: 6mm; display: flex; align-items: center; justify-content: center; color: var(--accent); font-weight: 700; font-size: 13pt; }
+  .arch { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 0 0 4mm; }
+  .arch .box { width: 160mm; border-radius: 2.5mm; padding: 1.8mm 4mm; border: 0.4mm solid; font-size: 10pt; line-height: 1.35; }
+  .arch .box .bt { font-weight: 700; font-size: 11pt; display: flex; justify-content: space-between; gap: 3mm; }
+  .arch .box .bt span { font-weight: 600; font-size: 10pt; opacity: 0.8; }
+  .arch .down { height: 5.6mm; display: flex; align-items: center; gap: 2mm; font-size: 10pt; color: #475569; }
+  .arch .down::before { content: "\2193"; font-size: 15pt; color: #334155; font-weight: 700; }
+  .b-page { background: #eef2ff; border-color: #6366f1; } .b-js { background: #ecfeff; border-color: #0891b2; }
+  .b-api { background: #fdf4ff; border-color: #a855f7; } .b-svc { background: #fff7ed; border-color: #ea580c; }
+  .b-ef { background: #f0fdf4; border-color: #16a34a; } .b-db { background: #f1f5f9; border-color: #334155; }
+  .arch .inner { display: flex; gap: 2mm; margin-top: 1.5mm; }
+  .arch .inner div { flex: 1; background: rgba(255,255,255,0.8); border: 0.3mm dashed #c084fc; border-radius: 1.5mm; padding: 1mm 2mm; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+
+  /* lanes (sequence as a table) */
+  table.lanes { width: 100%; border-collapse: collapse; font-size: 10pt; margin: 0 0 3.5mm; table-layout: fixed; }
+  table.lanes th { background: #1e1b4b; color: #fff; padding: 1.6mm; font-size: 10pt; border: 0.3mm solid #1e1b4b; }
+  table.lanes td { border: 0.3mm solid var(--line); padding: 1.3mm 1.8mm; vertical-align: top; }
+  table.lanes td.n { width: 7mm; text-align: center; font-weight: 700; color: #4f46e5; }
+  table.lanes td.on { background: #eef2ff; }
+  table.lanes td.on.db { background: #f1f5f9; } table.lanes td.on.svc { background: #fff7ed; } table.lanes td.on.api { background: #fdf4ff; }
+
+  /* cover */
+  .cover { height: 297mm; position: relative; background: #fff; }
+  .cv-band { background: linear-gradient(125deg, #4f46e5 0%, #7c3aed 55%, #1e1b4b 100%); color: #fff; padding: 22mm 18mm 14mm; }
+  .cv-logo { width: 15mm; height: 15mm; border-radius: 4mm; background: rgba(255,255,255,0.16); display: flex; align-items: center; justify-content: center; margin-bottom: 7mm; }
+  .cv-kicker { font-size: 11pt; letter-spacing: 0.5mm; text-transform: uppercase; opacity: 0.85; }
+  .cover h1 { font-size: 36pt; line-height: 1.05; margin: 3mm 0 4mm; font-weight: 800; }
+  .cover h1 span { font-weight: 600; opacity: 0.92; }
+  .cv-sub { font-size: 13pt; max-width: 160mm; opacity: 0.95; margin: 0; }
+  .cv-img { margin: -6mm 18mm 0; text-align: center; }
+  .cv-img img { border-radius: 2.5mm; box-shadow: 0 2mm 6mm rgba(15,23,42,0.25); border: 0.3mm solid #cbd5e1; }
+  .cv-speakers { margin: 7mm 18mm 0; width: calc(100% - 36mm); border-collapse: collapse; font-size: 10.5pt; }
+  .cv-speakers td { padding: 1.7mm 2mm; border-bottom: 0.3mm solid var(--line); vertical-align: top; }
+  .cv-speakers td:first-child { width: 17mm; font-weight: 700; color: #fff; text-align: center; border-radius: 1mm; }
+  .cv-speakers td.who { font-weight: 700; color: var(--ink); width: 62mm; }
+  .cv-foot { position: absolute; left: 18mm; right: 18mm; bottom: 12mm; font-size: 10pt; color: #64748b; border-top: 0.3mm solid var(--line); padding-top: 2mm; }
+
+  /* toc */
+  .toc-h { font-size: 20pt; color: var(--ink); margin: 0 0 5mm; }
+  .toc-row { display: flex; align-items: baseline; gap: 2mm; font-size: 10.5pt; line-height: 1.3; padding: 0.45mm 0 0.45mm 6mm; }
+  .toc-row.toc-part { font-weight: 700; font-size: 11pt; padding: 2.2mm 0 0.6mm 0; color: var(--ink); }
+  .toc-dots { flex: 1; border-bottom: 0.3mm dotted #94a3b8; transform: translateY(-1mm); }
+  .toc-pg { min-width: 8mm; text-align: right; font-weight: 600; }
+  .missing { background: #fee2e2; color: #b91c1c; }
+</style>
+</head>
+<body>
+<div id="book"></div>
+<div id="flow">
+
+<!-- =============================================================== COVER -->
+<div class="cover">
+  <div class="cv-band">
+    <div class="cv-logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+    <div class="cv-kicker">TCS training project &middot; Presenter guide for the demo</div>
+    <h1>SecureShift<br><span>Cloud Governance</span></h1>
+    <p class="cv-sub">Least-privilege access for Azure RBAC. The running web app, step by step, with real screenshots: what you see, what to say and where to click.</p>
+  </div>
+  <div class="cv-img">{{img:s1-dashboard-top:174}}</div>
+  <table class="cv-speakers">
+    <tr><td style="background:var(--p1)">Part 1</td><td class="who">Yashvardhan Dhondge</td><td>Introduction, starting the app, login, JWT, the dashboard</td></tr>
+    <tr><td style="background:var(--p2)">Part 2</td><td class="who">Mohit Deore and Vedant Mahanavar</td><td>The 3 JSON files, the risk score, the database, Companies, the Analysis Wizard</td></tr>
+    <tr><td style="background:var(--p3)">Part 3</td><td class="who">Suhas Sambargi</td><td>Identities, identity detail, Findings, Generated Roles</td></tr>
+    <tr><td style="background:var(--p4)">Part 4</td><td class="who">Ashwini Rathod</td><td>Rule Settings and High-Risk Patterns</td></tr>
+    <tr><td style="background:var(--p5)">Part 5</td><td class="who">Ashish Kumar</td><td>Reports, Notifications, Logout, closing lines</td></tr>
+    <tr><td style="background:var(--pc)">Code</td><td class="who">For every speaker</td><td>Architecture, real code front end to database, JWT login, one full example, 15 questions</td></tr>
+  </table>
+  <div class="cv-foot">Every screenshot shows the real app after a real click (ASP.NET Core 8 Web API + PostgreSQL 16, fresh demo database, 12/02/2026).
+    Every number, message and line of code in this guide was taken from that run or from the source code.</div>
+</div>
+
+<!-- =============================================================== TOC -->
+<div class="newpage"><h2 class="toc-h">Contents</h2><div id="toc-list"></div></div>
+
+<!-- =============================================================== HOW TO USE -->
+<h2 class="sec newpage">How to use this guide</h2>
+<p>The demo has <b>5 speakers</b> in a fixed order (Part 1 to Part 5). Every screenshot is in a box with the same 3 notes:</p>
+<table class="t">
+  <tr><th style="width:30mm">Note</th><th>Meaning</th></tr>
+  <tr><td><b>What you see</b></td><td>What is on the screen at that moment, so you can point at it.</td></tr>
+  <tr><td><b>What to say</b></td><td>2-3 sentences you can say in your own words.</td></tr>
+  <tr><td><b>Clicks</b></td><td>The exact clicks and text to type to reach that screen.</td></tr>
+</table>
+<h3>Logins used in the demo (seeded accounts)</h3>
+<table class="t">
+  <tr><th>Who</th><th>Email</th><th>Password</th><th>Used for</th></tr>
+  <tr><td>Cloud Admin (Aarav Mehta)</td><td class="mono">aarav.mehta@secureshift.io</td><td class="mono">Cloud@2026</td><td>the whole demo</td></tr>
+  <tr><td>Cloud Admin, wrong password</td><td class="mono">aarav.mehta@secureshift.io</td><td class="mono">Cloud@2025</td><td>the error message (Part 1)</td></tr>
+  <tr><td>Seeded user with a temporary password (Rohan Kapoor)</td><td class="mono">rohan.kapoor@company.com</td><td class="mono">Welcome@2026</td><td>the forced password change (Part 1)</td></tr>
+</table>
+<p>Only the <b>Cloud Admin</b> works in Cloud Governance. The other roles of SecureShift (Super Admin, Admin, Architect, Executive) belong to the second product, Application Modernization, and are not part of this demo.</p>
+<h3>Before the demo</h3>
+<ul>
+  <li>Start the app (Part 1, section 1.4) and open <b>http://localhost:5080</b>. Browser zoom 100 %.</li>
+  <li>Use a <b>fresh demo database</b>. The codes in this guide (<b>AN-2026-1115</b>, <b>RPT-1111</b>) are the next free numbers on a fresh database; on a database that was already used they are higher.</li>
+  <li>Keep the folder <span class="mono">samples\governance</span> of the repository open: the Analysis Wizard needs its files (and <span class="mono">samples\governance\bad</span> for the error demo).</li>
+  <li>Do not press <b>Update Password</b> on Rohan Kapoor's screen if you want to show it again later.</li>
+</ul>
+<h3>The demo data at a glance</h3>
+<table class="t">
+  <tr><th>When</th><th>Latest analysis on the dashboard</th><th>Numbers</th></tr>
+  <tr><td>Start (seed data)</td><td>AN-2026-1110, Northwind Traders</td><td>128 identities, average score 54.00, 37 high-risk unused, 4 roles pending</td></tr>
+  <tr><td>After Part 2 (our analysis)</td><td>{{f:run.analysis.code}}, Northwind Traders, {{f:run.analysis.period}}</td><td>{{f:run.analysis.identities}} identities, average score {{f:run.analysis.avgScore}}, {{f:run.analysis.highRisk}} high-risk unused, {{f:run.rolesGenerated}} roles</td></tr>
+  <tr><td>Part 5</td><td>report {{f:generate.response.code}} from {{f:generate.response.analysisCode}}</td><td>{{f:generate.response.identities}} identities, {{f:generate.response.avgScore}}, {{f:generate.response.highRisk}} high-risk unused</td></tr>
+</table>
+
+<!-- =============================================================== PART 1 -->
+<div class="part-title p1" data-part="1">
+  <div class="pt-label">Part 1 &middot; Speaker</div>
+  <div class="pt-name">Yashvardhan Dhondge</div>
+  <div class="pt-who">Introduction, starting the app, login, JWT and the dashboard</div>
+  <ul class="pt-list"><li>The problem and the solution</li><li>Tech stack</li><li>Start the app in 3 commands</li><li>Login, wrong password, temporary password</li><li>JWT in simple words, 401 vs 403</li><li>The Governance dashboard</li></ul>
+</div>
+
+<h2 class="sec p1">1.1 The problem: too much access in Azure <span class="who">Yashvardhan</span></h2>
+<p>Companies that run on Microsoft Azure give access with <b>Azure RBAC</b> (role-based access control): an <b>identity</b> gets a <b>role</b> (Owner, Contributor, Reader ...) on a <b>scope</b> (a whole subscription, one resource group, or one resource).</p>
+<p>There are 3 kinds of identities: people (<b>User</b>), programs such as a deployment pipeline (<b>Service Principal</b>) and Azure services (<b>Managed Identity</b>).</p>
+<p>Roles are often given generously ("make it Contributor, then it works") and never taken back. Example from our sample company: the pipeline <span class="mono">svc-webapp-deploy</span> is <b>Contributor on the whole subscription</b>. In our sample role catalog that role allows <b>{{contribCount}} actions</b>. In 90 days the pipeline used only <b>14</b> of them, all in one resource group.</p>
+<p>Every unused permission is a risk. If the pipeline's secret leaks, an attacker can delete virtual machines, read Key Vault secrets or open the firewall - things the pipeline never needed. Checking this by hand means comparing every role with thousands of log events: our small sample company alone has <b>{{eventCount}} activity log events</b> in 90 days.</p>
+<div class="callout"><span class="ct">In one sentence</span>SecureShift finds Azure identities that have more permissions than they use, scores the risk, shows the evidence and proposes a smaller (least-privilege) role.</div>
+
+<h2 class="sec p1">1.2 The solution: SecureShift Cloud Governance <span class="who">Yashvardhan</span></h2>
+<div class="strip">
+  <div class="s"><b>3 JSON files</b>exported by the customer with the Azure CLI</div><div class="a">&rarr;</div>
+  <div class="s"><b>4 checks</b>bad files are refused, nothing saved</div><div class="a">&rarr;</div>
+  <div class="s"><b>Score</b>every identity 0-100, HIGH / MEDIUM / LOW</div><div class="a">&rarr;</div>
+  <div class="s"><b>Results</b>findings, evidence, least-privilege roles</div><div class="a">&rarr;</div>
+  <div class="s"><b>Report</b>view, print, download for the customer</div>
+</div>
+<ul>
+  <li><b>Input:</b> 3 files the customer exports from its own Azure tenant: <b>role assignments</b> (who has which role, where), <b>activity log</b> (what they really did) and the <b>role catalog</b> (what each role allows).</li>
+  <li><b>Analysis:</b> for every identity SecureShift compares granted and used actions, counts unused high-risk actions and looks at the scope. Result: a score from 0 to 100.</li>
+  <li><b>Output:</b> findings (dangerous permissions never used), a least-privilege custom role per over-privileged identity (ready for <span class="mono">az role definition create</span>) and a report for the company.</li>
+  <li><b>Offline:</b> SecureShift never logs in to the customer's Azure and never stores an Azure password or key. Only the 3 files are used.</li>
+  <li><b>Who:</b> only the <b>Cloud Admin</b> (role code <span class="mono">cloudadmin</span>) works in Cloud Governance. The customer gets the finished report from the Cloud Admin.</li>
+</ul>
+
+<h2 class="sec p1">1.3 Tech stack <span class="who">Yashvardhan</span></h2>
+<table class="t">
+  <tr><th style="width:38mm">Layer</th><th>Technology</th><th style="width:52mm">Where in the code</th></tr>
+  <tr><td>Web pages</td><td>HTML, CSS and plain JavaScript (the look of the v7 prototype). One file, <b>js/api.js</b>, talks to the server with <span class="mono">fetch</span>.</td><td class="mono">src/SecureShift.Api/wwwroot</td></tr>
+  <tr><td>Web API</td><td>ASP.NET Core 8 Web API, 20 controllers, small response records (Contracts), Swagger in Development</td><td class="mono">src/SecureShift.Api</td></tr>
+  <tr><td>Security</td><td>JWT bearer tokens (HMAC-SHA256, 8 hours), role policies, fresh user check on every request, ASP.NET Core Identity V3 password hashes</td><td class="mono">src/SecureShift.Api/Security</td></tr>
+  <tr><td>Business logic</td><td>C# services, one transaction per write, audit rows. The console app uses the same services.</td><td class="mono">src/SecureShift.Application</td></tr>
+  <tr><td>Data access</td><td>EF Core 8, database-first (classes scaffolded from the database), Npgsql 8</td><td class="mono">src/SecureShift.Data</td></tr>
+  <tr><td>Database</td><td>PostgreSQL 16, schema <span class="mono">dev</span>: 28 tables, 4 views</td><td class="mono">database/postgres</td></tr>
+  <tr><td>Tests</td><td>xUnit (also the real API in memory on a real PostgreSQL), Playwright browser tests, GitHub Actions on every push</td><td class="mono">tests/</td></tr>
+  <tr><td>Runtime</td><td>.NET 8 (<span class="mono">net8.0</span> in every project)</td><td></td></tr>
+</table>
+
+<h2 class="sec p1">1.4 Start the app in 3 commands <span class="who">Yashvardhan</span></h2>
+<p>From the source code, in PowerShell, in the repository folder (.NET 8 SDK installed, PostgreSQL running with the SecureShift tables in schema <span class="mono">dev</span>):</p>
+<div class="code" data-lang="PowerShell"><pre># 1. Where is the database? (this window only - never commit a real password)
+$env:ConnectionStrings__SecureShiftDb = "Host=127.0.0.1;Port=5434;Database=secureshift;Username=postgres;Password=&lt;your password&gt;"
+
+# 2. Build all projects (.NET 8)
+dotnet build SecureShift.sln
+
+# 3. Start the Web API together with the web pages
+dotnet run --project src\SecureShift.Api</pre></div>
+<p>Then open <b>http://localhost:5080</b> in the browser (Swagger: http://localhost:5080/swagger). Stop the app with <b>Ctrl+C</b>.</p>
+<p><b>Shortcut:</b> the ready-made <span class="mono">run\start-web.bat</span> starts the same web app with one double-click.</p>
+<div class="callout tip"><span class="ct">Tip: show the SQL live</span>Before step 3, run <span class="mono">$env:Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command = "Information"</span>. Every SQL statement then appears in the window. The SQL in the code section of this guide was captured exactly like that.</div>
+
+<h2 class="sec p1">1.5 Login, wrong password, temporary password <span class="who">Yashvardhan</span></h2>
+<figure class="shot side" id="f-login">
+  <figcaption><span class="fignum"></span>The login page</figcaption>
+  <div class="pic">{{img:s1-login:74}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The SecureShift login card: email, password (dots; the eye icon shows it), <b>Remember Me</b> (keeps only the email in this browser) and <b>Forgot Password</b> (no email is sent - it says: contact your Super Admin).</dd>
+    <dt>What to say</dt><dd>"There is no sign-up page: every account is created inside SecureShift. The page checks the email format first, then sends email and password to the server: <span class="mono">POST /api/auth/login</span>."</dd>
+    <dt>Clicks</dt><dd>Open <b>http://localhost:5080/login.html</b>. Type <span class="mono">aarav.mehta@secureshift.io</span>.</dd>
+  </dl>
+</figure>
+<figure class="shot side" id="f-wrong">
+  <figcaption><span class="fignum"></span>A wrong password</figcaption>
+  <div class="pic">{{img:s1-wrong-password:74}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>A red box: <b>{{f:wrongPasswordMessage}}</b></dd>
+    <dt>What to say</dt><dd>"The server answers <b>401</b>. The message is the same for a wrong password and for an unknown email, so nobody can find out which emails exist. The failed try is written to the audit log as <b>Login Failed</b>."</dd>
+    <dt>Clicks</dt><dd>Password <span class="mono">Cloud@2025</span> (wrong on purpose) &rarr; <b>LOGIN</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-forced">
+  <figcaption><span class="fignum"></span>A temporary password must be changed first</figcaption>
+  <div class="pic">{{img:s1-forced-change:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Profile &amp; Settings</b> opens by itself on <b>Change Password</b> with the red box <b>You are using a temporary password.</b> Rohan Kapoor is a seeded Super Admin, so the frame shows the Modernization product; the screen is the same for every role.</dd>
+    <dt>What to say</dt><dd>"New users and reset passwords get a temporary password (<span class="mono">Temp@NNNNx</span>) shown once on screen - there is no email. While <span class="mono">MustChangePassword</span> is true, the server refuses every other request with <b>403</b>. The new password needs at least 8 characters with an upper case letter, a lower case letter, a number and a special character."</dd>
+    <dt>Clicks</dt><dd>Log in with <span class="mono">rohan.kapoor@company.com</span> / <span class="mono">Welcome@2026</span>. The page <span class="mono">{{f:forcedUrl}}</span> opens by itself. (Do not press Update Password in the demo.)</dd>
+  </dl>
+</figure>
+
+<h2 class="sec p1">1.6 JWT in simple words <span class="who">Yashvardhan</span></h2>
+<p>After a correct login the server gives the browser a <b>JWT</b> (JSON Web Token): a small signed text, like a <b>visitor pass with a stamp</b>. It has 3 parts separated by dots: <span class="mono">header.payload.signature</span>. Parts 1 and 2 are only Base64URL-encoded - anyone can read them, so a token never contains a password. Part 3 is the stamp.</p>
+<p>Aarav's real token in our demo run was {{jwtLen}} characters long and started with <span class="mono">{{jwtStart}}...</span> Decoded:</p>
+<div class="two-col">{{jwtHeader}}{{jwtPayload}}</div>
+<table class="t">
+  <tr><th style="width:22mm">Claim</th><th style="width:50mm">Value in our token</th><th>Meaning</th></tr>
+  <tr><td class="mono">sub</td><td class="mono">{{f:jwt.payload.sub}}</td><td>the user id (<span class="mono">dev."Users"."UserId"</span> of Aarav Mehta)</td></tr>
+  <tr><td class="mono">role</td><td class="mono">{{f:jwt.payload.role}}</td><td>the role code; the Governance API needs <span class="mono">cloudadmin</span></td></tr>
+  <tr><td class="mono">name</td><td>{{f:jwt.payload.name}}</td><td>the full name</td></tr>
+  <tr><td class="mono">jti</td><td>random</td><td>a unique id of this token</td></tr>
+  <tr><td class="mono">nbf / exp</td><td>{{jwtNbf}}<br>{{jwtExp}}</td><td>valid from / valid until: <b>{{jwtHours}} hours</b> (setting <span class="mono">Jwt:Hours</span>)</td></tr>
+  <tr><td class="mono">iss / aud</td><td class="mono">{{f:jwt.payload.iss}} / {{f:jwt.payload.aud}}</td><td>who made the token / for whom it is</td></tr>
+</table>
+<ul>
+  <li><b>The stamp:</b> part 3 is an <b>HMAC-SHA256</b> signature of parts 1 and 2, made with the server's secret key (<span class="mono">Jwt:Key</span>, environment variable <span class="mono">Jwt__Key</span>). Without the key nobody can make or change a token. When no key is set, the server makes a random key at start-up (everyone logs in again after a restart).</li>
+  <li><b>Where it is kept:</b> <span class="mono">js/api.js</span> stores it in the browser's <b>sessionStorage</b> under <span class="mono">secureshift.token</span> (the name and role for the page under <span class="mono">secureshift.session</span>). sessionStorage belongs to one tab: closing the tab = logged out.</li>
+  <li><b>How it is sent:</b> every call from <span class="mono">js/api.js</span> adds the header <span class="mono">Authorization: Bearer &lt;token&gt;</span>.</li>
+  <li><b>The server does not trust the token alone:</b> on <b>every</b> request, after checking signature, issuer, audience and expiry, <b>ActiveUserHandler</b> reads the user again from the database: still there? Active? same role? password not temporary? So a deactivated user is stopped at the next click, not after 8 hours.</li>
+</ul>
+{{code:tokenCreate|C# - TokenService.Create: the 3 facts in the token}}
+
+<h2 class="sec p1">1.7 401 or 403? Real answers from the server <span class="who">Yashvardhan</span></h2>
+<p>Simple rule: <b>401 = "I do not know who you are"</b> (no token, broken token, expired, or the account was deactivated) - log in again. <b>403 = "I know you, but you may not do this"</b> (wrong role, or the temporary password is not changed yet). These answers were recorded from the running app:</p>
+<table class="t fixed">
+  <tr><th>Request</th><th style="width:15mm">Status</th><th style="width:72mm">Answer (ProblemDetails title: detail)</th></tr>
+  {{httpRows}}
+</table>
+<p>What the page does (<span class="mono">js/api.js</span>, <span class="mono">handleAuthFailure</span>): on <b>401</b> it deletes the token and opens the login page with the server's message; on the <b>temporary-password 403</b> it opens the Change Password page; any other error is shown as a red message.</p>
+
+<h2 class="sec p1">1.8 The Governance dashboard <span class="who">Yashvardhan</span></h2>
+<p>The Cloud Admin's home page. <b>One API call</b> fills the whole page: <span class="mono">GET /api/analyses/dashboard?trend=6</span> (<span class="mono">GovernanceService.DashboardAsync</span>). It always shows the <b>latest analysis</b> - at the start of the demo that is the seeded analysis AN-2026-1110.</p>
+<figure class="shot" id="f-dash-top">
+  <figcaption><span class="fignum"></span>Dashboard: status card and the 4 number cards</figcaption>
+  <div class="pic">{{img:s1-dashboard-top:172}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>"Welcome back, Aarav Mehta", the button <b>Start New Analysis</b>, the status card of the latest analysis (Northwind Traders, 128 identities, 90 days of Activity Log 08/12/2026 - 11/09/2026, AN-2026-1110, run time) with <b>View Report</b>, and 4 cards.</dd>
+    <dt>What to say</dt><dd>"These 4 numbers tell the Cloud Admin where to start: how many identities, how bad on average, how many dangerous unused permissions, and how many proposed roles still need a review."</dd>
+    <dt>Clicks</dt><dd>Log in with <span class="mono">aarav.mehta@secureshift.io</span> / <span class="mono">Cloud@2026</span>. The dashboard opens (sidebar: Overview &rarr; Dashboard).</dd>
+  </dl>
+</figure>
+<table class="t">
+  <tr><th style="width:44mm">Card</th><th>What it means</th><th style="width:58mm">Where the number comes from</th></tr>
+  <tr><td><b>Total Identities</b> 128</td><td>identities scored in the latest analysis. Link: View identities.</td><td><span class="mono">Analyses.IdentityCount</span></td></tr>
+  <tr><td><b>Average Over-Privilege Score</b> 54.00</td><td>average of all identity scores (2 decimals). Lower is better.</td><td><span class="mono">Analyses.AvgScore</span></td></tr>
+  <tr><td><b>High-Risk Unused Permissions</b> 37</td><td>dangerous permissions that were granted but never used (open findings). Link: View findings.</td><td>count of <span class="mono">Findings</span> with Status = Open in this analysis</td></tr>
+  <tr><td><b>Roles Pending Review</b> 4</td><td>proposed least-privilege roles nobody has reviewed yet. Link: Review roles.</td><td>count of <span class="mono">GeneratedRoles</span> with IsReviewed = false</td></tr>
+</table>
+<figure class="shot" id="f-dash-charts">
+  <figcaption><span class="fignum"></span>Dashboard: score trend and risk distribution</figcaption>
+  <div class="pic">{{img:s1-dashboard-charts:172}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Average Over-Privilege Score Trend</b>: one point per analysis of the same company, oldest to newest (AN-2026-1103 = 57 on 11/02, AN-2026-1110 = 54 on 11/09); "Lower is better. Goal: below 40"; the box switches between the last 6 and the last 12 analyses. <b>Risk Distribution</b>: the 128 identities by score band - High 70-100: 6, Medium 40-69: 48, Low 0-39: 74 - then the analysis period and <b>Review Generated Roles</b>.</dd>
+    <dt>What to say</dt><dd>"The trend shows if the customer is getting better from analysis to analysis. The donut shows that most identities are fine, and exactly how many need attention."</dd>
+    <dt>Clicks</dt><dd>Scroll down. Optional: change <b>Last 6 Analyses</b> to <b>Last 12 Analyses</b> (the page calls the API again with <span class="mono">trend=12</span>).</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-dash-top5">
+  <figcaption><span class="fignum"></span>Dashboard: Top Over-Privileged Identities</figcaption>
+  <div class="pic">{{img:s1-dashboard-top5:165}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The 5 identities with the highest score in the latest analysis: name and user name, type, current role, scope, score bar and <b>View</b>. First: Web App Deploy Pipeline (<span class="mono">svc-webapp-deploy</span>), Service Principal, Contributor on the Subscription, score <b>91</b>.</dd>
+    <dt>What to say</dt><dd>"This is the to-do list. Each row opens the evidence for that identity. My colleagues now show where these numbers come from - starting with the 3 input files."</dd>
+    <dt>Clicks</dt><dd>Scroll to the bottom. A click on a row or on <b>View</b> opens the identity detail (Part 3). <b>View All</b> opens Identities.</dd>
+  </dl>
+</figure>
+
+<!-- =============================================================== PART 2 -->
+<div class="part-title p2" data-part="2">
+  <div class="pt-label">Part 2 &middot; Speakers</div>
+  <div class="pt-name">Mohit Deore and Vedant Mahanavar</div>
+  <div class="pt-who">The 3 JSON files, the risk score, the database, Companies and the Analysis Wizard</div>
+  <ul class="pt-list"><li>Suggested split: <b>Mohit</b> 2.1 - 2.3</li><li><b>Vedant</b> 2.4 - 2.6</li><li>The 3 input files and the az commands</li><li>The risk score, worked example = 91</li><li>The Governance tables</li><li>Companies (form checks)</li><li>Analysis Wizard: bad-file demo</li><li>Analysis Wizard: a real analysis</li></ul>
+</div>
+
+<h2 class="sec p2">2.1 The 3 input files <span class="who">Mohit</span></h2>
+<p>The <b>customer's</b> Azure administrator runs 3 standard Azure CLI commands in their own tenant (Reader rights are enough; Azure Cloud Shell also works) and sends us the 3 files:</p>
+<div class="code" data-lang="Azure CLI (run by the customer)"><pre>az role assignment list --all --include-inherited --output json &gt; role-assignments.json
+az monitor activity-log list --offset 90d --output json &gt; activity-log-90d.json
+az role definition list --output json &gt; roles-catalog.json</pre></div>
+<table class="t">
+  <tr><th style="width:36mm">File</th><th style="width:38mm">In plain words</th><th>Fields SecureShift reads (everything else is ignored)</th></tr>
+  <tr><td class="mono">role-assignments.json</td><td><b>Who</b> has which role, <b>where</b></td><td><span class="mono">principalId, principalName, principalType</span> (User / ServicePrincipal / ManagedIdentity), <span class="mono">displayName, roleDefinitionId, roleDefinitionName, scope</span></td></tr>
+  <tr><td class="mono">activity-log-90d.json</td><td>What they <b>really did</b> (90 days)</td><td><span class="mono">caller, operationName.value, eventTimestamp, resourceGroupName, status.value</span> (only Succeeded counts)</td></tr>
+  <tr><td class="mono">roles-catalog.json</td><td>What each role <b>allows</b></td><td><span class="mono">id, roleName, permissions[].actions</span> minus <span class="mono">notActions</span></td></tr>
+</table>
+<p>Each file may be a JSON array or Azure's <span class="mono">{"value": [...]}</span> format. Our samples (fictional company Northwind Traders, made by <span class="mono">samples/governance/make-samples.js</span>) have <b>{{assignCount}}</b> role assignments, <b>{{eventCount}}</b> events and <b>{{roleCount}}</b> role definitions. Real snippets:</p>
+{{sampleAssign}}
+{{sampleEvent}}
+{{sampleRole}}
+<p>So: <span class="mono">svc-webapp-deploy</span> has role <b>Contributor</b> on scope <span class="mono">/subscriptions/6f1c...</span> (the whole subscription). The activity log shows what it did and in which resource group. The catalog says Contributor allows {{contribCount}} actions.</p>
+
+<h2 class="sec p2">2.2 The risk score <span class="who">Mohit</span></h2>
+<p>Every identity gets 3 signals, each from 0 to 100, and a weighted total. This is the real code (<span class="mono">GovernanceScoring.cs</span>); the weights come from Rule Settings (Part 4), default 50 / 30 / 20:</p>
+{{code:scoring|C# - GovernanceScoring: the 3 signals and the score}}
+<p><span class="mono">JsMath.RoundInt</span> rounds like JavaScript's <span class="mono">Math.round</span> (.5 goes up), so the numbers match the original prototype. Risk level: <b>70 or more = HIGH</b>, <b>40-69 = MEDIUM</b>, <b>below 40 = LOW</b> (also a generated column <span class="mono">RiskLevel</span> in the database).</p>
+<h3>Worked example: svc-webapp-deploy = 91</h3>
+<table class="t">
+  <tr><th>Signal</th><th>Input from the files</th><th class="num">Value</th><th class="num">Weight</th><th class="num">Value x weight</th></tr>
+  <tr><td>Unused permission ratio</td><td>granted 76, used 14: (1 - 14 / 76) x 100 = 81.58, rounded</td><td class="num">82</td><td class="num">50</td><td class="num">4,100</td></tr>
+  <tr><td>Unused high-risk actions</td><td>20 unused actions match a high-risk pattern: 20 x 10 = 200, max 100</td><td class="num">100</td><td class="num">30</td><td class="num">3,000</td></tr>
+  <tr><td>Scope breadth</td><td>scope = Subscription</td><td class="num">100</td><td class="num">20</td><td class="num">2,000</td></tr>
+  <tr class="total"><td colspan="4">Score = round(9,100 / 100)</td><td class="num">91 = HIGH</td></tr>
+</table>
+<p>The app shows exactly these values on the identity page (Part 3: 82 %, 20, Subscription, score 91), and the database row says the same (section 2.3). A second example shows the rounding: <span class="mono">mi-notify-func</span> (Contributor on resource group rg-notify, 76 granted, 7 used, 21 unused high-risk): (50 x 91 + 30 x 100 + 20 x 40) / 100 = 83.5, rounded up to <b>84</b>.</p>
+<div class="callout"><span class="ct">What is "high-risk"?</span>An action that the role grants, that was <b>never used</b> in the period, and that matches an <b>enabled</b> high-risk pattern, for example <span class="mono">*/delete</span> or <span class="mono">Microsoft.KeyVault/*</span> (Part 4). The 20 actions of svc-webapp-deploy are listed in Part 3.</div>
+
+<h2 class="sec p2">2.3 The database: Governance tables <span class="who">Mohit</span></h2>
+<p>PostgreSQL, schema <span class="mono">dev</span>, quoted PascalCase names (<span class="mono">dev."Analyses"</span>). Every customer company is one row of <b>Companies</b>; every analysis is one row of <b>Analyses</b>; the per-identity results need <b>both</b> an AnalysisId and an IdentityId:</p>
+<div class="diagram">
+<svg viewBox="0 0 760 440" width="180mm" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker></defs>
+  <g stroke="#475569" stroke-width="1.6" fill="none">
+    <path d="M118,68 L118,130" marker-end="url(#ar)"/>
+    <path d="M225,39 L642,39 L642,130" marker-end="url(#ar)"/>
+    <path d="M118,200 L118,262" marker-end="url(#ar)"/>
+    <path d="M225,165 L282,112" marker-end="url(#ar)" stroke="#4f46e5"/>
+    <path d="M225,165 L282,170" marker-end="url(#ar)" stroke="#4f46e5"/>
+    <path d="M225,165 L282,228" marker-end="url(#ar)" stroke="#4f46e5"/>
+    <path d="M225,165 L282,286" marker-end="url(#ar)" stroke="#4f46e5"/>
+    <path d="M535,165 L478,112" marker-end="url(#ar)" stroke="#c2410c"/>
+    <path d="M535,165 L478,170" marker-end="url(#ar)" stroke="#c2410c"/>
+    <path d="M535,165 L478,228" marker-end="url(#ar)" stroke="#c2410c"/>
+    <path d="M535,165 L478,286" marker-end="url(#ar)" stroke="#c2410c"/>
+    <path d="M380,308 L380,336" marker-end="url(#ar)"/>
+  </g>
+  <g font-size="15">
+    <rect x="10" y="10" width="215" height="58" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="22" y="33" font-weight="700" font-size="16" fill="#1e1b4b">Companies</text><text x="22" y="55" fill="#334155">CompanyName, TenantId</text>
+    <rect x="10" y="130" width="215" height="70" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="22" y="153" font-weight="700" font-size="16" fill="#1e1b4b">Analyses</text><text x="22" y="173" fill="#334155">Code, period, AvgScore</text><text x="22" y="192" fill="#334155">CompanyId, RunBy</text>
+    <rect x="10" y="262" width="215" height="58" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.5"/>
+    <text x="22" y="285" font-weight="700" font-size="16" fill="#1e1b4b">Reports</text><text x="22" y="307" fill="#334155">Code, AnalysisId</text>
+    <rect x="10" y="345" width="215" height="72" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="22" y="367" font-weight="700" font-size="16" fill="#1e1b4b">RuleSettings,</text><text x="22" y="386" font-weight="700" font-size="16" fill="#1e1b4b">HighRiskPatterns</text><text x="22" y="406" fill="#334155">read by every analysis</text>
+    <rect x="282" y="90" width="196" height="44" rx="7" fill="#fff" stroke="#334155" stroke-width="1.4"/><text x="294" y="118" font-weight="700" fill="#0f172a">IdentityScores</text>
+    <rect x="282" y="148" width="196" height="44" rx="7" fill="#fff" stroke="#334155" stroke-width="1.4"/><text x="294" y="176" font-weight="700" fill="#0f172a">PermissionUsage</text>
+    <rect x="282" y="206" width="196" height="44" rx="7" fill="#fff" stroke="#334155" stroke-width="1.4"/><text x="294" y="234" font-weight="700" fill="#0f172a">Findings</text>
+    <rect x="282" y="264" width="196" height="44" rx="7" fill="#fff" stroke="#334155" stroke-width="1.4"/><text x="294" y="292" font-weight="700" fill="#0f172a">GeneratedRoles</text>
+    <rect x="282" y="336" width="196" height="44" rx="7" fill="#fff" stroke="#334155" stroke-width="1.4"/><text x="294" y="364" font-weight="700" fill="#0f172a">GeneratedRoleActions</text>
+    <text x="380" y="70" text-anchor="middle" fill="#475569">AnalysisId + IdentityId</text>
+    <rect x="535" y="130" width="215" height="70" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5"/>
+    <text x="547" y="153" font-weight="700" font-size="16" fill="#7c2d12">Identities</text><text x="547" y="173" fill="#334155">UserName, IdentityType</text><text x="547" y="192" fill="#334155">AssignedRole, Scope</text>
+    <rect x="535" y="262" width="215" height="58" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+    <text x="547" y="285" font-weight="700" font-size="16" fill="#0f172a">Users</text><text x="547" y="307" fill="#334155">RunBy, GeneratedBy ...</text>
+    <rect x="535" y="345" width="215" height="72" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+    <text x="547" y="368" font-weight="700" font-size="16" fill="#0f172a">Notifications,</text><text x="547" y="387" font-weight="700" font-size="16" fill="#0f172a">AuditLogs</text><text x="547" y="406" fill="#334155">UserId</text>
+    <text x="380" y="420" text-anchor="middle" fill="#475569">view vw_IdentityRisk =</text><text x="380" y="437" text-anchor="middle" fill="#475569">IdentityScores + Identities + Analyses</text>
+  </g>
+</svg>
+</div>
+<p>Rules the database checks by itself: one score per identity per analysis (<span class="mono">UQ_IdentityScores</span>), used can never be more than granted (<span class="mono">CK_IdentityScores_UsedLeGranted</span>), score 0-100, period 7-180 days (<span class="mono">CK_Analyses_Period</span>), only the 4 finding categories, unique report codes, and every foreign key. <b>One real SQL example</b> on the demo database after the analysis of Part 2:</p>
+<div class="code" data-lang="SQL"><pre>SELECT i."UserName", i."Scope", s."GrantedCount" AS granted, s."UsedCount" AS used,
+       s."UnusedHighRisk" AS unused_hr, s."RiskScore" AS score, s."RiskLevel" AS level
+FROM dev."IdentityScores" s
+JOIN dev."Identities" i ON i."IdentityId" = s."IdentityId"
+JOIN dev."Analyses"   a ON a."AnalysisId" = s."AnalysisId"
+WHERE a."Code" = 'AN-2026-1115'
+ORDER BY s."RiskScore" DESC, i."DisplayName"
+LIMIT 5;</pre></div>
+{{dbExample}}
+<p>What our one analysis wrote, all in <b>one transaction</b> ({{runCommands}} SQL commands, {{runInsertTotal}} new rows - all or nothing):</p>
+<table class="t" style="width:110mm">
+  <tr><th>Table</th><th class="num">New rows</th></tr>
+  {{runInserts}}
+</table>
+<p class="muted">Identities: only 3 new rows, because 17 of the 20 identities already existed for Northwind Traders (one row per company + user name; they are updated, not copied).</p>
+
+<h2 class="sec p2">2.4 Companies <span class="who">Vedant</span></h2>
+<figure class="shot" id="f-companies">
+  <figcaption><span class="fignum"></span>The Companies page</figcaption>
+  <div class="pic">{{img:s2-companies:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>10 customer companies (fictional), each with its Azure tenant ID, the numbers of its <b>latest</b> analysis (identities, average score bar, high-risk unused, date) and a risk level: <b>HIGH</b> = average 60 or more, <b>MEDIUM</b> = 40-59, <b>LOW</b> = below 40, <b>PENDING</b> = not analysed yet. Search box and Risk Level filter.</dd>
+    <dt>What to say</dt><dd>"Each customer company is one row in <span class="mono">dev."Companies"</span>; all results hang below it. <b>Open</b> shows the company's numbers and its analysis and report history."</dd>
+    <dt>Clicks</dt><dd>Sidebar &rarr; Organization &rarr; <b>Companies</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot side" id="f-company-errors">
+  <figcaption><span class="fignum"></span>Add Company Data: the form checks</figcaption>
+  <div class="pic">{{img:s2-add-company-errors:84}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>3 red messages: <b>{{f:companyErrors.0}}</b>, <b>{{f:companyErrors.1}}</b>, <b>{{f:companyErrors.2}}</b>.</dd>
+    <dt>What to say</dt><dd>"The page checks while you type. The server checks the same rules again, and the database has its own CHECK and UNIQUE rules - three walls."</dd>
+    <dt>Clicks</dt><dd><b>Add Company Data</b> &rarr; Company Name <span class="mono">AB</span>, Azure Tenant ID <span class="mono">1234</span>, Subscriptions <span class="mono">0</span> &rarr; <b>Add Company</b>.</dd>
+  </dl>
+</figure>
+<table class="t">
+  <tr><th style="width:30mm">Field</th><th style="width:50mm">Rule</th><th>Message (page and server)</th><th style="width:34mm">Database</th></tr>
+  <tr><td>Company Name</td><td>3-100 characters, unique (not case-sensitive)</td><td>Enter at least 3 characters / Max 100 characters / This company already exists</td><td class="mono">CK_Companies_Name, UQ_Companies_Name</td></tr>
+  <tr><td>Azure Tenant ID</td><td>8-36 characters (a GUID has 36)</td><td>Enter a valid tenant ID / Max 36 characters (a GUID)</td><td>VARCHAR(36)</td></tr>
+  <tr><td>Subscriptions</td><td>whole number 1-500</td><td>At least 1 (max 500)</td><td class="mono">CK_Companies_Subs</td></tr>
+</table>
+{{code:addCompany|C# - GovernanceService.AddCompanyAsync: the server checks}}
+<figure class="shot" id="f-company-added">
+  <figcaption><span class="fignum"></span>The new company is saved</figcaption>
+  <div class="pic">{{img:s2-company-added:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Blue Yonder Retail</b> is on top (newest first): 0 identities, Not analysed, <b>PENDING</b>. The subtitle now says 11 companies. Message: <b>{{f:companyAddedToast}}</b></dd>
+    <dt>What to say</dt><dd>"One transaction saves the company and the audit row <b>Company Added</b>. For a new customer the next step is the Analysis Wizard with its 3 files."</dd>
+    <dt>Clicks</dt><dd>Company Name <span class="mono">Blue Yonder Retail</span>, Tenant ID <span class="mono">5c2e7a91-3f4b-4d8e-9a6c-2b1d0e7f8a34</span>, Subscriptions <span class="mono">2</span> &rarr; <b>Add Company</b>.</dd>
+  </dl>
+</figure>
+
+<h2 class="sec p2">2.5 Analysis Wizard: first the bad-file demo <span class="who">Vedant</span></h2>
+<p>Show first that bad input is refused and <b>nothing is saved</b>. The repository has 3 broken files in <span class="mono">samples\governance\bad</span>: <span class="mono">role-assignments-missing-fields.json</span> (record 2 has no principalId and no scope), <span class="mono">activity-log-broken.json</span> (not valid JSON) and <span class="mono">role-assignments-wrong-shape.json</span> (an object instead of a list).</p>
+<figure class="shot" id="f-bad1">
+  <figcaption><span class="fignum"></span>Step 1 with a broken role assignments file</figcaption>
+  <div class="pic">{{img:s2-wizard-bad-step1:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The 4 steps on top (Upload Inputs, Validate Data, Run Analysis, Results). 3 green file cards; the first one is <span class="mono">role-assignments-missing-fields.json</span>. Analysis Period: Northwind Traders, Custom range; top right of the box: <b>{{f:periodSummary}}</b>.</dd>
+    <dt>What to say</dt><dd>"The wizard needs the 3 files, a company and a fixed period of 7 to 180 days that ends today or earlier. This first file is a broken export."</dd>
+    <dt>Clicks</dt><dd>Sidebar &rarr; <b>Analysis Wizard</b>. Role Assignments: <b>Choose File</b> &rarr; <span class="mono">samples\governance\bad\role-assignments-missing-fields.json</span>. Activity Log: <span class="mono">samples\governance\activity-log-90d.json</span>. Roles Catalog: <span class="mono">samples\governance\roles-catalog.json</span>. Company <b>Northwind Traders</b>, Period <b>Custom range</b>, From 08/12/2026, To 11/09/2026.</dd>
+  </dl>
+</figure>
+<div class="callout warn"><span class="ct">The date boxes follow the Windows date format</span>On the laptop used for these pictures Windows shows day-month-year, so the box shows <span class="mono">12-08-2026</span> for 12 August 2026. Type the dates in the order the box shows, then check the summary at the top right of the box: it must say <b>08/12/2026 - 11/09/2026 &middot; 90 days</b>.</div>
+<figure class="shot" id="f-bad2">
+  <figcaption><span class="fignum"></span>Step 2 refuses the file: Missing fields check</figcaption>
+  <div class="pic">{{img:s2-wizard-bad-missing:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>Schema validation passed (green). <b>Missing fields check</b> failed (red): <b>role-assignments-missing-fields.json record 2 has no principalId, scope</b>. The last 2 checks: <i>Not checked (an earlier check failed)</i>. Red box: <b>Nothing was saved.</b> The button Next: Run Analysis stays disabled.</dd>
+    <dt>What to say</dt><dd>"The server runs the checks in order and stops at the first problem (<span class="mono">POST /api/analyses</span> with <span class="mono">validateOnly=true</span>). The message names the file, the record number and the missing fields, so the customer knows exactly what to fix."</dd>
+    <dt>Clicks</dt><dd><b>Next: Validate Data &rarr;</b></dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-bad3">
+  <figcaption><span class="fignum"></span>A file that is not valid JSON</figcaption>
+  <div class="pic">{{img:s2-wizard-bad-broken:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Schema validation</b> failed: <b>activity-log-broken.json is not valid JSON (line 3, position 3). Open it in an editor and fix it, or export it again.</b></dd>
+    <dt>What to say</dt><dd>"A file that was cut off or edited by hand is caught by the first check, with the line and position of the problem."</dd>
+    <dt>Clicks</dt><dd><b>&larr; Back</b> &rarr; <b>Remove</b> on Role Assignments and on Activity Log &rarr; choose <span class="mono">role-assignments.json</span> and <span class="mono">bad\activity-log-broken.json</span> &rarr; <b>Next: Validate Data &rarr;</b></dd>
+  </dl>
+</figure>
+
+<h2 class="sec p2">2.6 Analysis Wizard: a real analysis in 4 steps <span class="who">Vedant</span></h2>
+<figure class="shot" id="f-step1">
+  <figcaption><span class="fignum"></span>Step 1 - Upload Inputs: the 3 real sample files</figcaption>
+  <div class="pic">{{img:s2-wizard-step1:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>3 green cards: <span class="mono">role-assignments.json</span> (13 KB), <span class="mono">activity-log-90d.json</span> (765 KB), <span class="mono">roles-catalog.json</span> (20 KB); Northwind Traders, Custom range, <b>08/12/2026 - 11/09/2026 &middot; 90 days</b>.</dd>
+    <dt>What to say</dt><dd>"These are the sample exports of Northwind Traders. The files are uploaded to the SecureShift server and checked there; they are not sent anywhere else. The period is fixed: only events inside it count."</dd>
+    <dt>Clicks</dt><dd><b>&larr; Back</b> &rarr; <b>Remove</b> on Activity Log &rarr; <b>Choose File</b> &rarr; <span class="mono">samples\governance\activity-log-90d.json</span>. (On a fresh wizard: choose the 3 files from <span class="mono">samples\governance</span>, or click <b>Use sample</b> on each card.) Check the period summary.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-step2">
+  <figcaption><span class="fignum"></span>Step 2 - Validate Data: the 4 checks pass</figcaption>
+  <div class="pic">{{img:s2-wizard-step2:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>4 green checks: Schema validation - <i>All 3 files match the expected JSON structure</i>; Missing fields check - <i>principalId, roleDefinitionId and scope present in every record</i>; Duplicate data check - <i>0 duplicate role assignments found</i>; Activity coverage - <i>Activity Log covers 08/12/2026 - 11/09/2026 (90 days) for Northwind Traders</i>. Below: <b>{{f:checksSummary}}</b>.</dd>
+    <dt>What to say</dt><dd>"1: valid JSON lists. 2: the required fields are there and every role exists in the catalog. 3: no assignment twice, one assignment per identity. 4: the log really has successful events of these identities in the period. Events outside the period, failed calls and unknown callers are counted and ignored."</dd>
+    <dt>Clicks</dt><dd><b>Next: Validate Data &rarr;</b></dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-step3">
+  <figcaption><span class="fignum"></span>Step 3 - Run Analysis</figcaption>
+  <div class="pic">{{img:s2-wizard-step3:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>A progress bar (here 50 %) and the 6 stages: Data Processing &amp; Validation, Identity &amp; Permission Analysis, Usage &amp; Telemetry Assessment, Over-Privilege &amp; Evidence Scoring, Recommendation Engine (least-privilege roles), Audit &amp; Reporting.</dd>
+    <dt>What to say</dt><dd>"Now the server scores every identity and saves the whole result in <b>one transaction</b> - in our run {{runCommands}} SQL commands and {{runInsertTotal}} new rows. If anything fails, nothing is saved."</dd>
+    <dt>Clicks</dt><dd><b>Next: Run Analysis &rarr;</b> and wait 2-3 seconds.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-step4">
+  <figcaption><span class="fignum"></span>Step 4 - Results</figcaption>
+  <div class="pic">{{img:s2-wizard-step4:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Analysis Complete!</b> Analysis ID <b>{{f:run.analysis.code}}</b>, completed {{f:run.analysis.runAt}}, Northwind Traders, {{f:run.analysis.period}} ({{f:run.analysis.days}} days), COMPLETE; <b>{{f:run.analysis.identities}}</b> identities, average score <b>{{f:run.analysis.avgScore}}</b>, high-risk unused <b>{{f:run.analysis.highRisk}}</b>, roles generated <b>{{f:run.rolesGenerated}}</b>.</dd>
+    <dt>What to say</dt><dd>"The code is AN-, the year, then 1111 + the number of analyses so far: the seed has 4, so ours is AN-2026-1115. 186 = the findings (dangerous unused permissions). 17 roles = every identity that used some, but not all, of its actions."</dd>
+    <dt>Clicks</dt><dd>Nothing: step 4 opens by itself. Buttons: View Identities, Return to Dashboard, Run Another.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-dash-after">
+  <figcaption><span class="fignum"></span>The dashboard now shows the new analysis</figcaption>
+  <div class="pic two">{{img:s2-dashboard-after:158}}<br>{{img:s2-dashboard-after-charts:158}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>Latest analysis {{f:run.analysis.code}}: 20 identities, 48.05, 186 high-risk unused permissions, 17 roles pending review. The trend has a third point (57 &rarr; 54 &rarr; 48.05); the donut shows High 7, Medium 2, Low 11.</dd>
+    <dt>What to say</dt><dd>"No page keeps old data: every page reads fresh from the database, so the new analysis is visible at once. The score went down - but 7 identities are still HIGH. Suhas shows them now."</dd>
+    <dt>Clicks</dt><dd><b>Return to Dashboard</b> (or sidebar &rarr; Dashboard).</dd>
+  </dl>
+</figure>
+
+<!-- =============================================================== PART 3 -->
+<div class="part-title p3" data-part="3">
+  <div class="pt-label">Part 3 &middot; Speaker</div>
+  <div class="pt-name">Suhas Sambargi</div>
+  <div class="pt-who">Identities, identity detail and evidence, Findings, Generated Roles</div>
+  <ul class="pt-list"><li>Identities list</li><li>Identity detail: why 91?</li><li>Evidence from the activity log</li><li>High-Risk Findings</li><li>Generated Roles</li><li>IsRare and Note in simple words</li></ul>
+</div>
+
+<h2 class="sec p3">3.1 Identities <span class="who">Suhas</span></h2>
+<figure class="shot" id="f-identities">
+  <figcaption><span class="fignum"></span>Identities and Over-Privilege Scores</figcaption>
+  <div class="pic">{{img:s3-identities:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The 20 identities of {{f:run.analysis.code}} (Northwind Traders, 08/12/2026 - 11/09/2026), highest score first, 8 per page: identity, type, current role, scope, <b>Granted</b>, <b>Used</b>, score bar, risk, View. Filters: search, Company, Type, Score; Clear; Export (CSV).</dd>
+    <dt>What to say</dt><dd>"Granted = actions the role allows; Used = different actions seen in the activity log. The pipeline has 76 and used 14: score 91, HIGH. The list comes from the database view <span class="mono">vw_IdentityRisk</span> in one query. The Company box shows the latest analysis of another company."</dd>
+    <dt>Clicks</dt><dd>Sidebar &rarr; Access Review &rarr; <b>Identities</b> (or <b>View Identities</b> on the wizard result).</dd>
+  </dl>
+</figure>
+
+<h2 class="sec p3">3.2 Identity detail: why this score? <span class="who">Suhas</span></h2>
+<figure class="shot" id="f-detail">
+  <figcaption><span class="fignum"></span>Identity detail of svc-webapp-deploy</figcaption>
+  <div class="pic">{{img:s3-identity-detail-top:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>Identity Summary (Web App Deploy Pipeline, <span class="mono">svc-webapp-deploy</span>, Service Principal, Contributor, Subscription, AN-2026-1115, suggested scope <b>rg-webapp-prod</b>). Over-Privilege Score <b>91 / 100 HIGH</b> with the 3 signals: Unused permission ratio <b>82 %</b> (weight 50 %), Unused high-risk actions <b>20</b> (30 %), Scope breadth <b>Subscription (work in 1 resource group)</b> (20 %). Cards: Granted 76, Used 14, Unused 62.</dd>
+    <dt>What to say</dt><dd>"This page answers 'why?'. It is exactly the formula from Part 2: 82 x 50 + 100 x 30 + 100 x 20 = 9,100, divided by 100 = 91. The suggested scope is the resource group where most of its events happened."</dd>
+    <dt>Clicks</dt><dd>On Identities: <b>View</b> in the row Web App Deploy Pipeline.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-evidence">
+  <figcaption><span class="fignum"></span>Permissions used and the evidence</figcaption>
+  <div class="pic two">{{img:s3-identity-detail-used:160}}<br>{{img:s3-identity-evidence:96}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Permissions Used (14 of 76)</b>: action, first seen, last seen, number of events, resource group (5 rows, then "+ 9 more"). <b>Evidence</b> for the selected action <span class="mono">Microsoft.Web/sites/read</span>: caller svc-webapp-deploy, first seen 08/14/2026, last seen 11/09/2026, 212 successful events, rg-webapp-prod, source: Activity Log file of AN-2026-1115.</dd>
+    <dt>What to say</dt><dd>"Every used action is stored in <span class="mono">dev."PermissionUsage"</span> with first use, last use and count. That is our proof for the customer. <b>Export Evidence</b> downloads it as JSON."</dd>
+    <dt>Clicks</dt><dd>Scroll down; click any row of Permissions Used to see its evidence.</dd>
+  </dl>
+</figure>
+<figure class="shot side" id="f-unused">
+  <figcaption><span class="fignum"></span>The 20 unused high-risk permissions</figcaption>
+  <div class="pic">{{img:s3-identity-detail-bottom:100}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Unused High-Risk Permissions (20)</b>, each <b>HIGH</b> and <b>NEVER USED</b>: delete actions (web apps, deployments, resource groups, VMs, disks, networks, storage, SQL, AKS), network security group changes and Key Vault actions.</dd>
+    <dt>What to say</dt><dd>"These 20 are the second signal. They are also this identity's findings. All are HIGH because the scope is the whole subscription. The fix is a smaller role: <b>View Generated Role</b> at the top of the page."</dd>
+    <dt>Clicks</dt><dd>Scroll to the bottom of the identity page.</dd>
+  </dl>
+</figure>
+
+<h2 class="sec p3">3.3 High-Risk Findings <span class="who">Suhas</span></h2>
+<figure class="shot" id="f-findings">
+  <figcaption><span class="fignum"></span>High-Risk Unused Permissions (Findings)</figcaption>
+  <div class="pic">{{img:s3-findings:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>5 cards for {{f:run.analysis.code}}: Total Findings <b>186</b>, Delete Actions 112, Network (NSG) 27, Key Vault 40, Role Assignment 7. Filters Category / Identity / Severity, Export Findings (CSV). Each row: identity, the unused action, category, last used (<b>Never</b>), current role, severity, View Identity.</dd>
+    <dt>What to say</dt><dd>"A finding is a dangerous permission that was granted but never used in the period. SecureShift only reports it - there is no revoke button in Azure from here; the fix is the generated role."</dd>
+    <dt>Clicks</dt><dd>Sidebar &rarr; Access Review &rarr; <b>High-Risk Findings</b>. A click on a card filters by that category.</dd>
+  </dl>
+</figure>
+<p><b>Category</b> and <b>severity</b> come from <span class="mono">GovernanceScoring</span> (an unused high-risk action that fits none of the 4 categories still counts in the score, but is not a finding):</p>
+<div class="two-col">{{code:category|C# - CategoryOf}}{{code:severity|C# - SeverityOf}}</div>
+<figure class="shot" id="f-findings-ra">
+  <figcaption><span class="fignum"></span>Filter: Role Assignment</figcaption>
+  <div class="pic">{{img:s3-findings-filtered:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>Category = <b>Role Assignment</b>: 7 findings, for example <span class="mono">Microsoft.Authorization/roleAssignments/write</span> of Rahul Verma and of the GitHub CI Pipeline (both Owner) - all HIGH.</dd>
+    <dt>What to say</dt><dd>"These are the most dangerous ones: an identity that can write role assignments can give itself - or an attacker - any other permission. That is why they are always HIGH, whatever the scope."</dd>
+    <dt>Clicks</dt><dd>Category &rarr; <b>Role Assignment</b> (or click the Role Assignment card). <b>Clear</b> removes the filter.</dd>
+  </dl>
+</figure>
+
+<h2 class="sec p3">3.4 Generated Roles <span class="who">Suhas</span></h2>
+<figure class="shot" id="f-roles">
+  <figcaption><span class="fignum"></span>Generated Custom Roles</figcaption>
+  <div class="pic">{{img:s3-roles:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>Left: the 17 roles of {{f:run.analysis.code}} (0 of 17 reviewed), all PENDING. Right: <b>svc-webapp-deploy-custom-role</b> - original role Contributor (Subscription), suggested scope rg-webapp-prod (Resource Group), <b>12</b> actions, and the role definition JSON.</dd>
+    <dt>What to say</dt><dd>"For every identity that used some - but not all - of its actions, SecureShift writes an Azure custom role with only the used actions, assignable only on the resource group where it works. 3 identities used everything they had, so they need no new role: 20 - 3 = 17."</dd>
+    <dt>Clicks</dt><dd>Sidebar &rarr; Roles &rarr; <b>Generated Roles</b> (or <b>View Generated Role</b> on the identity page) &rarr; click <b>svc-webapp-deploy-custom-role</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot side" id="f-role-detail">
+  <figcaption><span class="fignum"></span>The role JSON and the rare actions</figcaption>
+  <div class="pic">{{img:s3-roles-detail:100}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The role JSON: Name, IsCustom, Description, 12 Actions, NotActions [], AssignableScopes <span class="mono">.../resourceGroups/rg-webapp-prod</span>. Box <b>Rare / Review Actions (2)</b>: <span class="mono">Microsoft.Web/sites/delete - used once, 85 days ago</span> and <span class="mono">Microsoft.Web/sites/backup/action - used once, 70 days ago</span>. Buttons Download Role JSON, Copy az command, Mark as Reviewed.</dd>
+    <dt>What to say</dt><dd>"The customer creates this role with one command: <span class="mono">az role definition create --role-definition svc-webapp-deploy-custom-role.json</span>. The 2 rare actions are not in the JSON - a person must decide (next box)."</dd>
+    <dt>Clicks</dt><dd>Scroll down in the right panel. <b>Mark as Reviewed</b> sets the status to Reviewed.</dd>
+  </dl>
+</figure>
+<div class="callout"><span class="ct">IsRare and Note in simple words (table dev."GeneratedRoleActions")</span>
+<ul>
+  <li><b>IsRare</b> = TRUE when the identity used that action <b>fewer times than the "Rare action threshold"</b> of Rule Settings (default <b>3</b>) during the analysis period.</li>
+  <li><b>Note</b> = a short text, only for rare actions: how many times it was used and how long before the <b>end of the period</b> the last use was. "used once, 85 days ago" = 1 event, last use 85 days before 11/09/2026.</li>
+  <li><b>Why:</b> an action used once or twice may be a one-time job - or a mistake. It is <b>not</b> put into the role automatically; it is listed under Rare / Review Actions for a person to confirm. That is why svc-webapp-deploy used 14 actions but its role has 12.</li>
+  <li><b>Include baseline read permissions</b> (stored per role): ticked = the <span class="mono">/read</span> actions stay in the role; not ticked = only write / action entries.</li>
+  <li><b>Mark as Reviewed</b> stores IsReviewed, ReviewedBy and ReviewedAt and writes the audit row <b>Role Reviewed</b>; the dashboard card Roles Pending Review goes down by one.</li>
+</ul></div>
+{{code:rare|C# - AnalysisService: how IsRare and Note are set for each used action}}
+
+<!-- =============================================================== PART 4 -->
+<div class="part-title p4" data-part="4">
+  <div class="pt-label">Part 4 &middot; Speaker</div>
+  <div class="pt-name">Ashwini Rathod</div>
+  <div class="pt-who">Rule Settings and High-Risk Patterns</div>
+  <ul class="pt-list"><li>The 3 signals and their weights</li><li>Weights must add up to 100</li><li>Rare threshold, period, baseline read</li><li>High-risk patterns with *</li><li>Pattern checks</li><li>rules.json</li></ul>
+</div>
+
+<h2 class="sec p4">4.1 Rule Settings: the 3 signals and their weights <span class="who">Ashwini</span></h2>
+<figure class="shot" id="f-rules">
+  <figcaption><span class="fignum"></span>Rules Configuration</figcaption>
+  <div class="pic">{{img:s4-rules:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Score Weights</b> 50 / 30 / 20, Total 100 %, badge <b>VALID</b>. <b>High-Risk Patterns</b>: the 4 default patterns, all ticked. <b>Analysis Settings</b>: Default analysis period 90 days, Rare action threshold 3, Include baseline read permissions ticked. Buttons Reset to Default and Save Changes; View rules.json.</dd>
+    <dt>What to say</dt><dd>"These settings make the score. The Cloud Admin can change how important each signal is - for example a bank may care most about high-risk actions."</dd>
+    <dt>Clicks</dt><dd>Sidebar &rarr; Governance &rarr; <b>Rules Configuration</b>.</dd>
+  </dl>
+</figure>
+<table class="t">
+  <tr><th style="width:40mm">Signal</th><th class="num" style="width:18mm">Weight</th><th>Value from 0 to 100</th><th style="width:36mm">svc-webapp-deploy</th></tr>
+  <tr><td>Unused permission ratio</td><td class="num">50 %</td><td>round((1 - used / granted) x 100): the share of granted actions never used</td><td>14 of 76 used &rarr; 82</td></tr>
+  <tr><td>Unused high-risk actions</td><td class="num">30 %</td><td>10 points per unused action that matches an enabled high-risk pattern, max 100</td><td>20 actions &rarr; 100</td></tr>
+  <tr><td>Scope breadth</td><td class="num">20 %</td><td>Management Group or Subscription 100, Resource Group 40, one Resource 10</td><td>Subscription &rarr; 100</td></tr>
+</table>
+<ul>
+  <li><b>Default analysis period</b> (30 / 60 / 90 / 180 days): pre-selects the period in the Analysis Wizard. <b>Rare action threshold</b> (1-50): see IsRare in Part 3. <b>Include baseline read permissions</b>: the start value for new generated roles.</li>
+  <li><b>Save Changes</b> stores a <b>new</b> active row in <span class="mono">dev."RuleSettings"</span>; the old row stays as history (IsActive = false); audit row <b>Rules Updated</b>. New weights are used by the <b>next</b> analysis - stored scores of old analyses do not change.</li>
+  <li><b>Reset to Default</b>: 50 / 30 / 20, 90 days, rare &lt; 3, baseline read on, and the 4 default patterns.</li>
+</ul>
+<figure class="shot side" id="f-rules-bad">
+  <figcaption><span class="fignum"></span>Weights that do not add up to 100</figcaption>
+  <div class="pic">{{img:s4-rules-invalid:92}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>Unused permission ratio = 60: Total <b>{{f:invalidTotal}}</b>, badge <b>{{f:invalidBadge}}</b>.</dd>
+    <dt>What to say</dt><dd>"If I press Save now, the page refuses with <i>Weights must add up to 100% before saving</i>. The server has the same rule, and the database too (CHECK <span class="mono">CK_Rules_Total</span>). I do not save - after a reload the stored values are back."</dd>
+    <dt>Clicks</dt><dd>Type <span class="mono">60</span> in Unused permission ratio (do <b>not</b> save), then press <b>F5</b>.</dd>
+  </dl>
+</figure>
+{{code:saveRules|C# - GovernanceService.SaveRulesAsync: the server checks}}
+
+<h2 class="sec p4">4.2 High-Risk Patterns <span class="who">Ashwini</span></h2>
+<p>A pattern is an action name in which <span class="mono">*</span> means "any characters" (also <span class="mono">/</span>), not case-sensitive. An unused granted action is <b>high-risk</b> when it matches at least one <b>enabled</b> pattern.</p>
+<table class="t">
+  <tr><th style="width:78mm">Default pattern</th><th>Catches</th></tr>
+  <tr><td class="mono">*/delete</td><td>every delete action, e.g. Microsoft.Compute/virtualMachines/delete</td></tr>
+  <tr><td class="mono">Microsoft.Authorization/*/write</td><td>creating role assignments or role definitions = giving rights</td></tr>
+  <tr><td class="mono">Microsoft.KeyVault/*</td><td>everything in Key Vault (secrets, keys, certificates)</td></tr>
+  <tr><td class="mono">Microsoft.Network/networkSecurityGroups/write</td><td>changing firewall rules (network security groups)</td></tr>
+</table>
+{{code:matches|C# - GovernanceScoring.Matches: how a pattern is compared}}
+<figure class="shot side" id="f-pattern-bad">
+  <figcaption><span class="fignum"></span>Add High-Risk Pattern: a wrong character</figcaption>
+  <div class="pic">{{img:s4-pattern-invalid:88}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>Pattern <span class="mono">Microsoft.Sql/*/delete;</span> and the red text <b>{{f:patternError.0}}</b>.</dd>
+    <dt>What to say</dt><dd>"Allowed: letters, numbers, dot, slash, star and minus; at most 200 characters; no duplicates. Same rule in the page, on the server (<span class="mono">CheckPattern</span>) and in the database (CHECK <span class="mono">CK_Patterns_Chars</span>)."</dd>
+    <dt>Clicks</dt><dd><b>+ Add Pattern</b> &rarr; type <span class="mono">Microsoft.Sql/*/delete;</span> &rarr; <b>Add Pattern</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-pattern-ok">
+  <figcaption><span class="fignum"></span>The pattern is added</figcaption>
+  <div class="pic">{{img:s4-pattern-added:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>5 patterns; the new <span class="mono">Microsoft.Sql/*/delete</span> is ticked. Message: <b>Pattern added</b>.</dd>
+    <dt>What to say</dt><dd>"It is saved at once (<span class="mono">POST /api/high-risk-patterns</span>) with the audit row Pattern Added. The tick box switches a pattern on or off, the bin deletes it after a question. Changes count from the next analysis. This pattern is a safe demo: every Microsoft.Sql delete action already matches */delete, so no score changes."</dd>
+    <dt>Clicks</dt><dd>Remove the <span class="mono">;</span> &rarr; <b>Add Pattern</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot side" id="f-rules-json">
+  <figcaption><span class="fignum"></span>rules.json (current values)</figcaption>
+  <div class="pic">{{img:s4-rules-json:86}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The settings as JSON: weights 50 / 30 / 20, the 5 patterns with <span class="mono">"on": true</span>, window "90 days", baselineRead true, rareThreshold 3, and <i>Last saved ... by Aarav Mehta</i>.</dd>
+    <dt>What to say</dt><dd>"The same settings in the format of the prototype's rules.json. Download saves the file."</dd>
+    <dt>Clicks</dt><dd><b>View rules.json</b> (top right of Rules Configuration).</dd>
+  </dl>
+</figure>
+
+<!-- =============================================================== PART 5 -->
+<div class="part-title p5" data-part="5">
+  <div class="pt-label">Part 5 &middot; Speaker</div>
+  <div class="pt-name">Ashish Kumar</div>
+  <div class="pt-who">Reports, Notifications, Logout and the closing lines</div>
+  <ul class="pt-list"><li>Reports list and preview</li><li>Generate New Report</li><li>Open Full Report, Print, Download</li><li>Notifications (the bell)</li><li>Logout</li><li>Closing lines</li></ul>
+</div>
+
+<h2 class="sec p5">5.1 Reports <span class="who">Ashish</span></h2>
+<figure class="shot" id="f-reports">
+  <figcaption><span class="fignum"></span>Reports and the preview</figcaption>
+  <div class="pic">{{img:s5-reports:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Generated Reports</b>: 4 seeded reports (RPT-1110, RPT-1103, RPT-1027, RPT-1020). <b>Report Preview - RPT-1110</b>: 128 identities, 54.00 avg score, 37 high-risk unused; <b>Fix First</b> = the 3 highest scores; <b>Score by risk band</b> High 6, Medium 48, Low 74; buttons Open Full Report, Print, Download.</dd>
+    <dt>What to say</dt><dd>"A report is a snapshot of one analysis for the customer. It is never changed afterwards; a new analysis gives a new report."</dd>
+    <dt>Clicks</dt><dd>Sidebar &rarr; Governance &rarr; <b>Reports</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot side" id="f-generate">
+  <figcaption><span class="fignum"></span>Generate New Report</figcaption>
+  <div class="pic">{{img:s5-generate-modal:88}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>A Company box (only companies that have an analysis: Northwind Traders, Contoso Retail, Fabrikam Logistics) and the note <i>The report uses the latest analysis for the selected company.</i></dd>
+    <dt>What to say</dt><dd>"We generate the report from our new analysis, AN-2026-1115."</dd>
+    <dt>Clicks</dt><dd><b>+ Generate New Report</b> &rarr; Company: <b>Northwind Traders</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-generated">
+  <figcaption><span class="fignum"></span>{{f:generate.response.code}} is generated</figcaption>
+  <div class="pic">{{img:s5-report-generated:160}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>New first row <b>{{f:generate.response.code}}</b>, Northwind Traders, {{f:generate.response.date}}, 20, 48.05 (selected). Preview: 20 identities, 48.05, 186; Fix First: Web App Deploy Pipeline 91, Notify Function (Managed) 84, Rahul Verma 84; High 7, Medium 2, Low 11. Message: <b>{{f:generateToast}}</b>.</dd>
+    <dt>What to say</dt><dd>"The page sends <span class="mono">POST /api/reports {"companyId": 1}</span>. The server takes the latest analysis of the company, gives the next code (highest number + 1 = RPT-1111) and saves the report row and the audit row <b>Report Generated</b> in one transaction. The code walkthrough (C.5) shows every step with the real SQL."</dd>
+    <dt>Clicks</dt><dd><b>Generate</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot side" id="f-full">
+  <figcaption><span class="fignum"></span>Open Full Report</figcaption>
+  <div class="pic">{{img:s5-full-report:98}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>RPT-1111 - Full Report</b>: the printable report made by the server (<span class="mono">GET /api/reports/5/html</span>): title, code, company, date, the 3 numbers and a table of <b>all</b> identities (type, role, scope, granted, used, score).</dd>
+    <dt>What to say</dt><dd>"This is what the customer gets. <b>Print</b> opens the same page in a new window with the print dialog."</dd>
+    <dt>Clicks</dt><dd><b>Open Full Report</b>; close with X.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-download">
+  <figcaption><span class="fignum"></span>Download: the report as an HTML file</figcaption>
+  <div class="pic">{{crop:s5-downloaded-file:132:0.18:0.82}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The downloaded file <b>{{f:download.name}}</b> ({{f:download.size}} bytes) opened in the browser: the same report with every identity, highest score first.</dd>
+    <dt>What to say</dt><dd>"The Cloud Admin gives this file - or a print-out - to the customer. SecureShift sends no email."</dd>
+    <dt>Clicks</dt><dd><b>Download</b> (message: <i>{{f:downloadToast}}</i>) &rarr; open {{f:download.name}} from the Downloads folder.</dd>
+  </dl>
+</figure>
+
+<h2 class="sec p5">5.2 Notifications (the bell) <span class="who">Ashish</span></h2>
+<figure class="shot" id="f-bell">
+  <figcaption><span class="fignum"></span>The notifications panel</figcaption>
+  <div class="pic">{{img:s5-notifications:150}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>The bell (red dot = something unread) opens <b>Notifications</b>. Bold = unread: <i>186 new high-risk unused permissions found</i>, <i>17 generated roles are waiting for review</i>, <i>Analysis AN-2026-1115 completed for Northwind Traders</i> (from our analysis) and older messages. Link <b>Mark all read</b>.</dd>
+    <dt>What to say</dt><dd>"Every analysis writes these 3 messages into <span class="mono">dev."Notifications"</span>, in the same transaction as the results. The bell exists only in Cloud Governance. Mark all read calls <span class="mono">POST /api/notifications/read-all</span>; in our run the answer was: <i>{{f:markReadToast}}</i>."</dd>
+    <dt>Clicks</dt><dd>Click the <b>bell</b> (top right) &rarr; <b>Mark all read</b>.</dd>
+  </dl>
+</figure>
+
+<h2 class="sec p5">5.3 Logout <span class="who">Ashish</span></h2>
+<figure class="shot side" id="f-menu">
+  <figcaption><span class="fignum"></span>The user menu</figcaption>
+  <div class="pic">{{img:s5-user-menu:92}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd>My Profile, Change Password, Back to Home Page, <b>Logout</b>.</dd>
+    <dt>What to say</dt><dd>"Logout is always one click away from every page."</dd>
+    <dt>Clicks</dt><dd>Click the name <b>Aarav Mehta</b> (top right) &rarr; <b>Logout</b>.</dd>
+  </dl>
+</figure>
+<figure class="shot" id="f-logout">
+  <figcaption><span class="fignum"></span>Confirm Logout, then logged out</figcaption>
+  <div class="pic row">{{img:s5-logout-confirm:82}}{{img:s5-logged-out:82}}</div>
+  <dl class="notes">
+    <dt>What you see</dt><dd><b>Confirm Logout</b>: "Are you sure you want to logout, Aarav Mehta?" &rarr; <b>You have been logged out</b>. Thank you for using SecureShift (Login Again, Home Page).</dd>
+    <dt>What to say</dt><dd>"<span class="mono">POST /api/auth/logout</span> writes the audit row Logged Out, then the page deletes the token from sessionStorage and opens the login page after 2.5 seconds. We checked it: after logout the token in the browser was <b>null</b>."</dd>
+    <dt>Clicks</dt><dd><b>Logout</b> on the confirm card (Cancel goes back).</dd>
+  </dl>
+</figure>
+<p><b>The audit log of our demo run</b> (rows added after the seed, from <span class="mono">dev."AuditLogs"</span>; it also contains the extra logins made for the 401 / 403 examples of section 1.7):</p>
+<table class="t">
+  <tr><th style="width:34mm">Action</th><th style="width:40mm">Target</th><th>Detail</th></tr>
+  {{auditRows}}
+</table>
+
+<h2 class="sec p5">5.4 Closing lines <span class="who">Ashish</span></h2>
+<div class="callout tip"><span class="ct">What to say at the end</span>
+<ul>
+  <li>"SecureShift turns 3 standard Azure exports into a clear answer: <b>who</b> has too much access, <b>why</b> - with evidence from the activity log - and <b>which smaller role</b> to give instead."</li>
+  <li>"Bad input is refused with a clear message, and every change is saved in one transaction with an audit row."</li>
+  <li>"Only the Cloud Admin can use Cloud Governance: every request is checked with the JWT <b>and</b> a fresh read of the user from the database."</li>
+  <li>"The same business logic runs in the web app and in the console app, and automated tests - xUnit, API tests on a real PostgreSQL, Playwright in the browser - run on every push."</li>
+  <li>"Thank you. We are happy to answer your questions."</li>
+</ul></div>
+
+<!-- =============================================================== CODE -->
+<div class="part-title pc" data-part="C">
+  <div class="pt-label">For every speaker</div>
+  <div class="pt-name">Code walkthrough</div>
+  <div class="pt-who">How it works inside: architecture, real code from the page to the database, the JWT login, one full example, 15 questions</div>
+  <ul class="pt-list"><li>C.1 Architecture</li><li>C.2 Front end to back end</li><li>C.3 Back end to database</li><li>C.4 The JWT login sequence</li><li>C.5 Generate report, end to end</li><li>C.6 Folder map</li><li>C.7 15 likely questions</li></ul>
+</div>
+
+<h2 class="sec pc">C.1 Architecture</h2>
+<p>One request travels down these layers and the answer comes back up. The <b>same</b> services also run behind the console app.</p>
+<div class="arch">
+  <div class="box b-page"><div class="bt">Web page (HTML / CSS / JS) <span>src/SecureShift.Api/wwwroot</span></div>e.g. <span class="mono">governance/reports.html</span> + <span class="mono">governance/js/reports.js</span>: shows data, collects input, checks fields at once (red text)</div>
+  <div class="down">calls a function of the data layer</div>
+  <div class="box b-js"><div class="bt">js/api.js - the ONLY data layer <span>SS.api.get / post / put / del / upload</span></div><span class="mono">fetch</span> + header <span class="mono">Authorization: Bearer &lt;JWT&gt;</span>; token in sessionStorage; errors become messages</div>
+  <div class="down">HTTP + JSON (http://localhost:5080/api/...)</div>
+  <div class="box b-api"><div class="bt">ASP.NET Core 8 Web API <span>src/SecureShift.Api</span></div>
+    <div class="inner"><div><b>1. JWT check</b><br>signature, issuer, audience, expiry</div><div><b>2. Policy + ActiveUserHandler</b><br>fresh user read, role, temporary password</div><div><b>3. Controller</b><br>reads the request, calls one service, returns a small record</div></div></div>
+  <div class="down">C# method call (dependency injection)</div>
+  <div class="box b-svc"><div class="bt">Service - business rules <span>src/SecureShift.Application/Services</span></div>e.g. <span class="mono">GovernanceService</span>, <span class="mono">AnalysisService</span>, <span class="mono">GovernanceScoring</span>: validation, formulas, one transaction per write, audit rows. A broken rule throws <span class="mono">UserFacingException</span> &rarr; 400 / 404 ProblemDetails.</div>
+  <div class="down">LINQ queries, SaveChangesAsync</div>
+  <div class="box b-ef"><div class="bt">EF Core 8 <span>src/SecureShift.Data (scaffolded, never edited)</span></div><span class="mono">SecureShiftDbContext</span>: a new DbContext per action, <span class="mono">AsNoTracking()</span> for reads, one class per table and view</div>
+  <div class="down">SQL (Npgsql)</div>
+  <div class="box b-db"><div class="bt">PostgreSQL 16 <span>schema dev</span></div>28 tables, 4 views, CHECK / UNIQUE / FOREIGN KEY rules - the last wall</div>
+</div>
+
+<h2 class="sec pc">C.2 Front end to back end: js/api.js and a controller</h2>
+<p>Every page calls <span class="mono">SS.api.get/post/...</span>; they all end in this one function. It adds the JWT, sends JSON, and turns a ProblemDetails error into a message (401 &rarr; login page):</p>
+{{code:apiRequest|JavaScript - js/api.js request(): every call to the server}}
+<p>On the server, a controller only reads the request and calls one service method. The class attribute <span class="mono">[Authorize(Policy = Policies.CloudAdmin)]</span> on <span class="mono">ReportsController</span> protects every action:</p>
+{{code:ctrlGenerate|C# - ReportsController.Generate (Controllers/GovernanceControllers.cs)}}
+<p>The answer is a small record (<span class="mono">Contracts/GovernanceContracts.cs</span>, e.g. <span class="mono">ReportRow</span>) - never the entity itself, so server-only data such as a password hash can never leave the server.</p>
+
+<h2 class="sec pc">C.3 Back end to database: a service method and its SQL</h2>
+<p>Opened from the sidebar, the Identities page calls <span class="mono">GET /api/identities</span> (no parameter = the newest analysis, here AnalysisId {{f:run.analysis.analysisId}}). The controller calls this service method (a new DbContext, a read without tracking, filters, sorting):</p>
+{{code:svcIdentities|C# - GovernanceService.IdentitiesAsync}}
+<p>EF Core turns the LINQ into this SQL. It was printed in the API window when the Identities page opened in our run:</p>
+{{sqlIdentities}}
+<p>The view itself is defined in the database script:</p>
+{{code:viewDef|SQL - database/postgres/01_create_secureshift_in_dev.sql}}
+
+<h2 class="sec pc">C.4 The JWT login sequence</h2>
+<table class="lanes">
+  <tr><th style="width:7mm">#</th><th>Browser (login.js, api.js)</th><th>API (AuthController, security)</th><th>Service (AuthService)</th><th>PostgreSQL</th></tr>
+  <tr><td class="n">1</td><td class="on">Checks email + password are filled and the email looks valid. Sends <span class="mono">POST /api/auth/login</span> &rarr;</td><td></td><td></td><td></td></tr>
+  <tr><td class="n">2</td><td></td><td class="on api">Login action: calls <span class="mono">LoginAsync(email, password, "Web")</span> &rarr;</td><td></td><td></td></tr>
+  <tr><td class="n">3</td><td></td><td></td><td class="on svc">Opens a transaction, looks up the user by email &rarr;</td><td class="on db">SELECT user + role</td></tr>
+  <tr><td class="n">4</td><td></td><td></td><td class="on svc">Verifies the Identity V3 hash (an old SHA-256 hash is accepted once and upgraded). Wrong &rarr; audit "Login Failed", 401. Inactive &rarr; 403.</td><td></td></tr>
+  <tr><td class="n">5</td><td></td><td></td><td class="on svc">Success: LastLoginAt + audit "Logged In", COMMIT &rarr;</td><td class="on db">UPDATE Users, INSERT AuditLogs</td></tr>
+  <tr><td class="n">6</td><td></td><td class="on api"><span class="mono">TokenService.Create</span>: JWT with sub, role, name, jti; 8 hours; HMAC-SHA256</td><td></td><td></td></tr>
+  <tr><td class="n">7</td><td class="on">&larr; 200 <span class="mono">{token, expiresAtUtc, user, hashUpgraded}</span>. Saves the token in sessionStorage, opens the home page (or the forced password page).</td><td class="on api">&larr; returns LoginResponse</td><td></td><td></td></tr>
+  <tr><td class="n">8</td><td class="on">Every later call: <span class="mono">Authorization: Bearer &lt;token&gt;</span> &rarr;</td><td class="on api">JwtBearer checks the token; ActiveUserHandler re-reads the user &rarr;</td><td></td><td class="on db">SELECT user + role</td></tr>
+  <tr><td class="n">9</td><td class="on">&larr; data, or 401 / 403 (section 1.7)</td><td class="on api">Policy OK &rarr; controller &rarr; service</td><td></td><td></td></tr>
+</table>
+{{code:loginJs|JavaScript - js/pages/login.js: step 1 and 7}}
+{{code:jwtValidate|C# - Security.cs: what the server checks in every token (step 8)}}
+{{code:activeUser|C# - Security.cs ActiveUserHandler: the fresh user check on every request (step 8)}}
+
+<h2 class="sec pc">C.5 One full example: Generate report, end to end</h2>
+<p>Aarav Mehta (Cloud Admin, user 25) clicks <b>Generate</b> for Northwind Traders (company 1) in Part 5. Every piece below is real: the code from the repository, the HTTP and the SQL from our run.</p>
+<h3>1. The page: governance/js/reports.js</h3>
+{{code:reportsJs|JavaScript - the Generate button of the modal}}
+<h3>2. The HTTP request (sent by js/api.js)</h3>
+{{genRequest}}
+<h3>3. The controller: ReportsController.Generate</h3>
+<p>Shown in C.2: the policy <b>CloudAdmin</b> + ActiveUserHandler run first, then <span class="mono">gov.GenerateReportAsync(body.CompanyId, this.MeId())</span>, then a fresh read for the answer.</p>
+<h3>4. The service: GovernanceService.GenerateReportAsync</h3>
+{{code:svcGenerate|C# - Application/Services/Governance/GovernanceService.cs}}
+<h3>5. The SQL (from the API log of our run)</h3>
+{{sqlGenerate}}
+<p>If anything fails between BEGIN and COMMIT, both rows are rolled back. The database also protects itself: <span class="mono">UQ_Reports_Code</span> (no code twice), <span class="mono">FK_Reports_Analyses</span>, <span class="mono">FK_Reports_Users</span>.</p>
+<h3>6. The JSON response</h3>
+{{genResponse}}
+<h3>7. What the page shows</h3>
+<p>The modal closes, the message <b>{{f:generateToast}}</b> appears, the list is loaded again (<span class="mono">GET /api/reports</span>) and the new report is selected; its preview comes from <span class="mono">GET /api/reports/{{f:generate.response.reportId}}</span> (Fix First and the risk bands from <span class="mono">vw_IdentityRisk</span>). That is the screen in <a class="ref" data-ref="f-generated"></a>.</p>
+
+<h2 class="sec pc">C.6 Folder map</h2>
+<table class="t">
+  <tr><th style="width:62mm">Folder / file</th><th>What is inside</th></tr>
+  <tr><td class="path">SecureShift.sln</td><td>the solution; every project targets net8.0</td></tr>
+  <tr><td class="path">src/SecureShift.Api/</td><td>ASP.NET Core 8 Web API + the web pages (http://localhost:5080)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;Program.cs</td><td>start-up: services, JWT, Swagger, static pages</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;Controllers/</td><td>20 controllers; Governance: GovernanceControllers.cs, AuditLogsAndNotificationsControllers.cs (bell), AuthController.cs (login)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;Contracts/</td><td>small response records: GovernanceContracts.cs, PlatformContracts.cs ...</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;Security/</td><td>Security.cs (JWT, policies, ActiveUserHandler), ApiExceptionHandler.cs (errors &rarr; ProblemDetails)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;wwwroot/</td><td>the pages: login.html, logout.html, profile.html; js/api.js = THE data layer; js/common/ (core.js, ui.js, shell.js = menu and bell, governance.js); governance/ (dashboard, analysis, identities, identity-detail, findings, roles, rules, reports, companies: .html + js/*.js)</td></tr>
+  <tr><td class="path">src/SecureShift.Application/</td><td>ALL business logic. Services/Governance/: GovernanceService, AnalysisService, GovernanceScoring, GovernanceInput (the 4 checks)</td></tr>
+  <tr><td class="path">src/SecureShift.Data/</td><td>EF Core: Models/Generated and Context/Generated (scaffolded, never edited), Partials/</td></tr>
+  <tr><td class="path">src/SecureShift.Console/</td><td>the console app (same services)</td></tr>
+  <tr><td class="path">database/postgres/</td><td>01 create, 02 seed, 03 verify, 04 migration history, migrations/</td></tr>
+  <tr><td class="path">samples/governance/</td><td>the 3 sample files, bad/ (error demo), carewell-hospitals/</td></tr>
+  <tr><td class="path">tests/</td><td>SecureShift.Tests (xUnit + API tests), web (Playwright), e2e (console scripts)</td></tr>
+  <tr><td class="path">docs/</td><td>FULLSTACK_FLOW.md, DATA_FLOW.md, FACULTY_QA.md, presentation/ (this guide and its generator)</td></tr>
+</table>
+
+<h2 class="sec pc">C.7 15 likely questions and short answers</h2>
+<div class="callout qa"><span class="ct">1. Does SecureShift log in to the customer's Azure?</span>No. It only reads the 3 exported JSON files ("offline analysis"). It never stores an Azure password or key and never calls Azure.</div>
+<div class="callout qa"><span class="ct">2. Where do the 3 files come from?</span>The customer's Azure admin runs <span class="mono">az role assignment list --all --include-inherited</span>, <span class="mono">az monitor activity-log list --offset 90d</span> and <span class="mono">az role definition list</span> (all with <span class="mono">--output json</span>) in their own tenant; Reader rights are enough.</div>
+<div class="callout qa"><span class="ct">3. How is the score calculated?</span><span class="mono">round((50 x unused% + 30 x high-risk + 20 x scope) / 100)</span>, weights from Rule Settings. Unused% = 1 - used / granted; high-risk = 10 per unused high-risk action, max 100; scope = Subscription 100, Resource Group 40, Resource 10. svc-webapp-deploy: (4,100 + 3,000 + 2,000) / 100 = 91, HIGH. Code: <span class="mono">GovernanceScoring.cs</span>.</div>
+<div class="callout qa"><span class="ct">4. Can the weights change? What happens to old scores?</span>Yes, in Rules Configuration; they must add up to 100 (page, server and a database CHECK). A save adds a new active row (history is kept). New weights apply to the next analysis; stored scores stay as they were.</div>
+<div class="callout qa"><span class="ct">5. What is the difference between a finding and a generated role?</span>A finding is the problem: one dangerous permission that was granted but never used. A generated role is the fix: an Azure custom role with only the actions the identity really used, on the resource group where it works.</div>
+<div class="callout qa"><span class="ct">6. What happens with a bad file?</span>The 4 checks (schema, missing fields, duplicates, activity coverage) stop at the first problem with a message that names the file and the record. Nothing is saved; the analysis itself is one transaction (all or nothing).</div>
+<div class="callout qa"><span class="ct">7. What is a "rare" action?</span>A used action with fewer events than the rare threshold (default 3) in the period. It is stored with IsRare = true and a Note such as "used once, 85 days ago", and kept out of the role JSON until a person confirms it.</div>
+<div class="callout qa"><span class="ct">8. Why did 3 of the 20 identities get no generated role?</span>A role is generated only when an identity used some, but not all, of its granted actions (<span class="mono">usage.Count &gt; 0 &amp;&amp; usage.Count &lt; granted.Count</span>). These 3 used everything they had, so a smaller role is not possible.</div>
+<div class="callout qa"><span class="ct">9. How do you make sure only the Cloud Admin can use Governance?</span>Every Governance controller has <span class="mono">[Authorize(Policy = Policies.CloudAdmin)]</span>, and ActiveUserHandler checks the role again from the database on every request. Our real test: the Executive's token got 403 "You do not have access to this page."</div>
+<div class="callout qa"><span class="ct">10. What is inside the JWT and where is it kept?</span>sub (user id 25), role (cloudadmin), name, a random jti, nbf / exp (8 hours), issuer and audience, signed with HMAC-SHA256. The browser keeps it in sessionStorage and sends it as <span class="mono">Authorization: Bearer</span>. No password is inside.</div>
+<div class="callout qa"><span class="ct">11. What if a user is deactivated while logged in? And what does logout do?</span>The next request gets 401 "Your account is no longer active. You have been logged out." because the user is read fresh every time. Logout writes the audit row and the browser deletes the token; the token itself is not stored on the server and would expire after 8 hours.</div>
+<div class="callout qa"><span class="ct">12. How are passwords stored?</span>As ASP.NET Core Identity V3 hashes (PBKDF2 with HMAC-SHA512, 100,000 iterations, random salt). Old upper-case SHA-256 hashes are accepted once and upgraded at that login. Plain passwords are never stored or logged.</div>
+<div class="callout qa"><span class="ct">13. Is every change saved safely?</span>Every write runs in one transaction with its audit row: the analysis ({{runInsertTotal}} rows in our run), the report (report + audit row), a company, a rule change. On an error everything is rolled back. The database adds CHECK, UNIQUE and foreign-key rules.</div>
+<div class="callout qa"><span class="ct">14. Why database-first EF Core, and how is the schema changed?</span>The faculty database already existed, so the C# classes are scaffolded from it and never edited by hand. A change is a numbered SQL file in <span class="mono">database/postgres/migrations</span>, applied by <span class="mono">db migrate</span>, then the classes are scaffolded again. We never run EF migrations or EnsureCreated.</div>
+<div class="callout qa"><span class="ct">15. How do you know it works?</span>xUnit tests compare the formulas with the prototype's numbers and run the real API in memory on a real PostgreSQL; Playwright clicks through the pages in a real browser (e.g. <span class="mono">tests/web/specs/10-cloudadmin.spec.js</span>); GitHub Actions runs everything on every push with a <span class="mono">postgres:16</span> database.</div>
+
+</div>
+</body>
+</html>
