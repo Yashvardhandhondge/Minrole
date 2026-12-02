@@ -3,8 +3,8 @@ const { test, expect } = require('@playwright/test');
 const path = require('path');
 const { watch, login, settle, lastToast } = require('./helpers');
 
-const BAD = path.resolve(__dirname, '../../../samples/governance/bad');
-const NORTHWIND = path.resolve(__dirname, '../../../samples/governance');
+const BAD = path.resolve(__dirname, '../../../backend/samples/governance/bad');
+const NORTHWIND = path.resolve(__dirname, '../../../backend/samples/governance');
 
 test('dashboard, identities with filters, identity detail and its evidence', async ({ page }) => {
   const w = watch(page);

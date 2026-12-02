@@ -18,7 +18,7 @@ function arg(name, def) { const i = process.argv.indexOf('--' + name); return i 
 const BASE = arg('base', 'http://localhost:5091');
 const OUT = path.resolve(arg('out', 'shots'));
 const LOG = arg('log', '');
-const SAMPLES = path.join(REPO, 'samples/governance');
+const SAMPLES = path.join(REPO, 'backend/samples/governance');
 const DSF = Number(arg('scale', '1.25'));
 const QUALITY = Number(arg('quality', '80'));
 

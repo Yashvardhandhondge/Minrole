@@ -1,7 +1,7 @@
 // Book an Appointment (public home page, no login) -> POST /api/appointments -> dev."Appointments"
 // -> the Modernization ADMIN's Appointments page. Every other role: no menu item, the page sends them home, the API says 403.
 const { test, expect } = require('@playwright/test');
-const { watch, login, logout } = require('./helpers');
+const { API_URL, watch, login, logout } = require('./helpers');
 
 const RUN = Date.now().toString().slice(-6).split('').map(d => 'abcdefghij'[Number(d)]).join('');
 const NAME = 'Visitor ' + RUN.charAt(0).toUpperCase() + RUN.slice(1);
@@ -50,7 +50,7 @@ test.describe('Appointments', () => {
   });
 
   test('the server checks every field too (400, one line per field)', async ({ request }) => {
-    const res = await request.post('/api/appointments', {
+    const res = await request.post(API_URL + '/api/appointments', {
       data: { fullName: 'X1', workEmail: 'bad', product: 'Something else', preferredDate: isoDay(-3) },
     });
     expect(res.status()).toBe(400);

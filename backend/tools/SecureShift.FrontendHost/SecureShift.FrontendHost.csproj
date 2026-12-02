@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    A tiny static file server for the SecureShift FRONTEND (only .NET 8 needed, no Node / Python).
+    It contains NO pages: it serves the folder given as the first argument (default ..\frontend).
+      dotnet SecureShift.FrontendHost.dll <frontend folder> [port]      -> http://localhost:5500
+    run\start-frontend.bat uses it. Any other static server works too (VS Code Live Server, python -m http.server 5500).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>SecureShift.FrontendHost</RootNamespace>
+    <AssemblyName>SecureShift.FrontendHost</AssemblyName>
+  </PropertyGroup>
+
+</Project>

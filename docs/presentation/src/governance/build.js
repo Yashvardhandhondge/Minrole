@@ -145,7 +145,7 @@ function sqlIdentities() {
 }
 
 /* ---------------- samples (the real files) ---------------- */
-const S = f => JSON.parse(fs.readFileSync(path.join(REPO, 'samples/governance', f), 'utf8'));
+const S = f => JSON.parse(fs.readFileSync(path.join(REPO, 'backend/samples/governance', f), 'utf8'));
 const arr = x => Array.isArray(x) ? x : x.value;
 const assigns = arr(S('role-assignments.json'));
 const events = arr(S('activity-log-90d.json'));
