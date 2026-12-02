@@ -484,3 +484,11 @@ a.card:hover, button.card:hover { border-color: var(--accent); box-shadow: 0 6px
   .modal-foot .btn { flex: 1 1 auto; }
   .table td.empty { text-align: left; }   /* a wide empty table: the message stays in view */
 }
+
+/* v8.1: tables in half-width cards fit on a desktop: headers may use 2 lines, long text is cut a little earlier,
+   10px side padding (phones keep scrolling inside the card, see the @media block above) */
+.table th { white-space: normal; }
+.table td { max-width: 240px; }
+@media (min-width: 901px) {
+  .table th, .table td { padding-left: 10px; padding-right: 10px; }
+}
