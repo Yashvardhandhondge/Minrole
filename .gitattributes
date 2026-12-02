@@ -5,3 +5,4 @@ backend/tests/SecureShift.Tests/Data/*.json text eol=lf
 backend/samples/governance/**/*.json text eol=lf
 *.gif binary
 *.mp4 binary
+*.bat text eol=crlf

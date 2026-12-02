@@ -1,0 +1,171 @@
+SecureShift - ready to run (frontend + backend, nothing to build)
+=================================================================
+
+SecureShift is two separate apps:
+  backend    the SecureShift Web API (ASP.NET Core 8)    http://localhost:5080   (/swagger = API documentation)
+  frontend   the web pages (only HTML, CSS, JavaScript)  http://localhost:5500
+The pages call the backend by its URL. That URL is in ONE file:  SecureShift-project\frontend\js\config.js
+
+This folder (SecureShift-project\run):
+  start-backend.bat     start the backend on port 5080 (asks nothing: it reads the connection set in the window)
+  start-frontend.bat    start the frontend on port 5500 and open the browser (double-click it)
+  db-migrate.bat        update the FACULTY database ONCE (adds the Appointments table) - one person only
+  api\                  the backend, already built (SecureShift.Api.dll)
+  db-tool\              the database tool (db status / db migrate) + the SQL scripts
+  frontend-host\        a tiny .NET program that serves ..\frontend on port 5500 (no pages inside)
+Next to this folder: ..\frontend (the pages), ..\backend (all the source code), ..\presentation (the PDF guides).
+
+
+1. WHAT YOU NEED
+----------------
+- Windows with .NET 8. Open a Command Prompt and type:
+
+      dotnet --list-runtimes
+
+  The list must show BOTH lines (any 8.0.x number is fine):
+
+      Microsoft.AspNetCore.App 8.0.x
+      Microsoft.NETCore.App 8.0.x
+
+  If they are missing: install the ".NET 8.0 Hosting Bundle" (under "ASP.NET Core Runtime 8.0",
+  Windows) from https://dotnet.microsoft.com/download/dotnet/8.0  (or ask IT). It installs both.
+- For the faculty database: the PC must be on the college network (10.23.240.60, port 5432).
+- No Node.js, no Python, no Visual Studio and no internet are needed.
+
+Before you unzip: right-click the zip > Properties > tick "Unblock" (if you see it) > OK.
+Otherwise Windows may warn before running each .bat file ("More info" > "Run anyway" also works).
+
+
+2. SET THE DATABASE CONNECTION (in the window you use for steps 3 and 4)
+-------------------------------------------------------------------------
+  1. Open this run folder in File Explorer, click the address bar, type  cmd  and press Enter.
+     A Command Prompt opens IN this folder.
+  2. Type this ONE line, with the real password instead of PASSWORD, then press Enter:
+
+       set "ConnectionStrings__SecureShiftDb=Host=10.23.240.60;Port=5432;Database=Cloud_Governance_and_Modernization_db;Username=Cloud_Governance_and_Modernization_user;Password=PASSWORD"
+
+     It is kept only in THIS window and is never saved to a file. Do not show it on a projector.
+  Another PostgreSQL (your own): the same line with its own Host, Port, Database, Username and Password.
+
+
+3. FIRST TIME ONLY: UPDATE THE FACULTY DATABASE (db-migrate.bat - ONCE, ONE PERSON)
+------------------------------------------------------------------------------------
+"Book an Appointment" on the home page saves every request in a table, dev."Appointments"
+(the Modernization Admin sees them on the Appointments page). The faculty database gets that table
+with ONE command, run ONCE by ONE person (agree with the team who does it). In the SAME window type:
+
+      db-migrate.bat
+
+  1. Step 1 (db status) shows what is missing: "... not up to date: table(s) Appointments missing".
+  2. Step 2 (db migrate) asks "Type YES to continue": type YES > Enter. It records the baseline
+     (only the first time) and adds the Appointments table. No existing table or row is changed.
+  3. Step 3 (db status) must end with:   [OK] All 29 tables, 4 views and 46 foreign keys are present.
+  If the team already ran it, step 2 just says "The database is up to date". Running it again is safe.
+  (If the connection of part 2 is not set, db-migrate.bat asks for the faculty password, hidden.)
+  Until it has run, everything works except booking an appointment ("The database is not up to date").
+
+
+4. START THE BACKEND
+--------------------
+  In the SAME window (the one with the connection) type:
+
+      start-backend.bat
+
+  Wait for "Now listening on: http://localhost:5080". Keep this window open.
+  Check (optional): http://localhost:5080 shows {"name":"SecureShift API","swagger":"/swagger"}
+
+
+5. START THE FRONTEND AND OPEN THE APP
+--------------------------------------
+  Double-click start-frontend.bat (it opens its own window). The browser opens http://localhost:5500.
+  If it does not, open http://localhost:5500 yourself. Keep both windows open while you use the app.
+
+
+6. LOGINS
+---------
+  Role               Email                                 Password
+  -----------------  ------------------------------------  --------------
+  Cloud Admin        aarav.mehta@secureshift.io            Cloud@2026
+  Super Admin        arya.mujumdar@secureshift.io          Super@2026
+  Admin              sachin.kumar@secureshift.io           Admin@2026
+  Architect          amanjeet.sharma@secureshift.io        Architect@2026
+  Executive          shivanand.kumatekar@secureshift.io    Exec@2026
+
+  - All other seeded users: Welcome@2026 (they must change the password at first login).
+
+
+7. CHANGE THE BACKEND ADDRESS (API_BASE)
+----------------------------------------
+  The pages find the backend through ONE line in SecureShift-project\frontend\js\config.js:
+
+      window.SS_CONFIG = { API_BASE: "http://localhost:5080" };
+
+  - Backend on another PC or port: change API_BASE (for example "http://10.0.0.5:5080"), save the file,
+    press F5 in the browser.
+  - Pages on another address than http://localhost:5500 or http://127.0.0.1:5500: the backend must allow
+    that address. Before start-backend.bat type (in the same window):
+        set "Cors__AllowedOrigins__0=http://THE-ADDRESS:PORT"
+  - Other ways to serve the frontend folder instead of start-frontend.bat: VS Code "Live Server" on port
+    5500, or (if Python is installed)  python -m http.server 5500 --directory ..\frontend
+
+
+8. SWAGGER (the API itself)
+---------------------------
+  http://localhost:5080/swagger
+  1. POST /api/auth/login > "Try it out" > put an email and password from the table > Execute.
+  2. Copy the "token" from the answer.
+  3. Click "Authorize" (top right) > paste the token > Authorize. Now every API call works.
+
+
+9. STOP
+-------
+  Click each black window and press Ctrl+C. Answer Y to "Terminate batch job". (Or just close the windows.)
+
+
+10. ANALYSIS WIZARD SAMPLE FILES
+--------------------------------
+  Cloud Admin > Run Analysis: upload the 3 files from SecureShift-project\backend\samples\governance\
+    role-assignments.json, activity-log-90d.json, roles-catalog.json      (Northwind Traders)
+    carewell-hospitals\  the same 3 files for CareWell Hospitals
+    bad\                 broken files to show the error messages
+  Period of the sample activity log: 08/12/2026 - 11/09/2026 (choose the custom period).
+  Step-by-step tests for every role: SecureShift-project\TEST-FLOWS.md
+  How a page reaches the database: SecureShift-project\HOW-IT-CONNECTS.md
+  Presenter guides (PDF): SecureShift-project\presentation
+
+
+11. TROUBLESHOOTING
+-------------------
+"Cannot reach the SecureShift API at http://localhost:5080" (on a page)
+  - The backend window is not running (part 4), or API_BASE in frontend\js\config.js is wrong (part 7).
+
+"[ERROR] The database connection is not set in this window." (start-backend.bat)
+  - Do part 2 in that Command Prompt, then start start-backend.bat from the SAME window.
+
+Port 5080 is busy / Port 5500 is busy
+  - SecureShift is probably still running in another window: close that window.
+  - Still busy? Command Prompt:  netstat -ano | findstr :5080     (or :5500)
+    The last number is the process id. Close that program, or:  taskkill /PID <number> /F
+
+"Could not reach the database" / "Database not reachable" (on the login page)
+  - Check the network: PowerShell >  Test-NetConnection 10.23.240.60 -Port 5432
+    It must say  TcpTestSucceeded : True. If False: you are not on the college network / VPN.
+  - The backend window shows the full error.
+
+"password authentication failed" (SQLSTATE 28P01)
+  - Wrong password in part 2. Close the backend window, do part 2 again, start start-backend.bat again.
+
+"The database is not up to date ... Run 'db migrate' once (run\db-migrate.bat)"
+  - The Appointments table is missing. Run db-migrate.bat once (part 3), then try again.
+
+"Your session has ended. Please log in again." (401) after restarting the backend
+  - Normal. The login key is new on every start, so old logins stop working. Log in again.
+
+A red "CORS" error in the browser console (F12)
+  - The page address is not allowed by the backend. Use http://localhost:5500, or see part 7.
+
+"dotnet is not recognized" / "You must install or update .NET to run this application"
+  - Install .NET 8 (see part 1), then close and open the Command Prompt again.
+
+The browser did not open
+  - Open http://localhost:5500 yourself (both windows must be running).
