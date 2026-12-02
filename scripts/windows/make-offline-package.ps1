@@ -60,8 +60,7 @@ No Git, no build and no internet are needed. You only need .NET 8 on the laptop:
        powershell -ExecutionPolicy Bypass -File run-web.ps1      (the WEB app: opens http://localhost:5080)
        powershell -ExecutionPolicy Bypass -File run.ps1          (the CONSOLE app)
    The first time it unzips PostgreSQL to C:\SecureShiftTools (a few minutes), starts it on port 5434
-   (this computer only, no admin rights) and creates the tables + sample data. An older SecureShift
-   database there is updated with the new migration (V002 Company Reviewer). Both apps can run at the
+   (this computer only, no admin rights) and creates the tables + sample data. Both apps can run at the
    same time on the same data. Stop the web app with Ctrl+C.
 
 4. Log in:   Super Admin       arya.mujumdar@secureshift.io        Super@2026
@@ -69,7 +68,6 @@ No Git, no build and no internet are needed. You only need .NET 8 on the laptop:
              Admin             sachin.kumar@secureshift.io         Admin@2026
              Architect         amanjeet.sharma@secureshift.io      Architect@2026
              Executive         shivanand.kumatekar@secureshift.io  Exec@2026
-             Company Reviewer  rohan.iyer@northwind.com            Northwind@2026   (Northwind Traders)
 
 Next time:          powershell -ExecutionPolicy Bypass -File run-web.ps1   (or run.ps1)
 Stop the database:  powershell -ExecutionPolicy Bypass -File stop-postgres.ps1

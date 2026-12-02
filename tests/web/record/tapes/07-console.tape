@@ -1,5 +1,5 @@
-# Chapter 8 of the full-stack demo: the same flow in the console app (after the web chapters, same database).
-Output "08-console.mp4"
+# Chapter 7 of the full-stack demo: the same data in the console app (after the web chapters, same database).
+Output "07-console.mp4"
 Set Shell "powershell"
 Set FontSize 25
 Set Width 1920
@@ -30,22 +30,23 @@ Type "Cloud@2026"
 Enter
 Wait@30s /Choose:\s*$/
 Sleep 2s
-# Reports: RPT-1112 Accepted, RPT-1111 Rejected (with the reason)
+# Reports: RPT-1111 of CareWell Hospitals (made in the web chapter) is row 1
 Type "10"
 Enter
 Wait@30s /Choose:\s*$/
 Sleep 5s
-Type "2"
+# preview of RPT-1111, then "Save the full report as an HTML file ...? (y/n)" -> n
+Type "1"
 Enter
-Wait@30s /Choose:\s*$/
+Wait@30s /\(y.n\):\s*$/
 Sleep 7s
-Type "0"
+Type "n"
 Enter
 Wait@20s /Choose:\s*$/
 Type "0"
 Enter
 Wait@20s /Choose:\s*$/
-# Companies > CareWell Hospitals (page 2) > Company logins
+# Companies > CareWell Hospitals (page 2, row 1)
 Type "2"
 Enter
 Wait@20s /Choose:\s*$/
@@ -56,53 +57,14 @@ Wait@20s /Choose:\s*$/
 Type "1"
 Enter
 Wait@20s /Choose:\s*$/
-Sleep 3s
-Type "3"
-Enter
-Wait@20s /Choose:\s*$/
-Sleep 5s
-Type "0"
-Enter
-Wait@20s /Choose:\s*$/
-Type "0"
-Enter
-Wait@20s /Choose:\s*$/
-Type "0"
-Enter
-Sleep 2s
-Type "y"
-Enter
-Wait@20s /Choose:\s*$/
-Sleep 1s
-# the CareWell reviewer
-Type "1"
-Enter
-Wait@20s /Email:\s*$/
-Type "anita.desai@carewellhospitals.in"
-Enter
-Wait@20s /Password:\s*$/
-Type "CareWell@2026x"
-Enter
-Wait@30s /Choose:\s*$/
-Sleep 2s
-Type "1"
-Enter
-Wait@30s /Choose:\s*$/
 Sleep 6s
-Type "2"
-Enter
-Wait@30s /Choose:\s*$/
-Sleep 4s
-Type "1"
-Enter
-Wait@30s /Choose:\s*$/
-Sleep 7s
 Type "0"
 Enter
 Wait@20s /Choose:\s*$/
 Type "0"
 Enter
 Wait@20s /Choose:\s*$/
+# Logout, then Exit
 Type "0"
 Enter
 Sleep 2s

@@ -276,13 +276,10 @@ $env:ConnectionStrings__SecureShiftDb = "Host=FACULTY_HOST;Port=5432;Database=FA
 dotnet $app db status
 ```
 
-Only ONE person runs this ONE time on the faculty database (it only adds the migration history table):
-
-```powershell
-dotnet $app db baseline
-```
-
-Then `dotnet $app` runs the app on the faculty database. Never put the real password in a file that Git tracks.
+Nothing else has to be run on the faculty database: it already has the baseline schema (28 tables, 4 views, 46 foreign
+keys) and the app runs on exactly that. `dotnet $app` runs the app on the faculty database. (`db baseline` + `db migrate`
+are only needed if a migration file is added one day; the migrations folder is empty today.) Never put the real password
+in a file that Git tracks.
 
 ---
 
@@ -340,6 +337,6 @@ then close and reopen PowerShell. Without admin rights you can use the official 
 (`-InstallDir $HOME\.dotnet -Channel 8.0`) and add `$HOME\.dotnet` to PATH for your user.
 
 **"db setup" refuses ("already has SecureShift tables")** – the database is already set up. Just run the app, or use
-`run.ps1 -Reset` for a fresh local copy. On the faculty database use `db baseline`, never setup.
+`run.ps1 -Reset` for a fresh local copy. On the faculty database run nothing (it is already set up), never setup.
 
 **The app looks frozen** – it waits for your answer after `Choose:`. Type a number and press Enter.

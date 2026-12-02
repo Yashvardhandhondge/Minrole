@@ -195,5 +195,5 @@ In the app (logged in as Super Admin, User Management open) type `C`: the new na
 screen reads fresh from the database. Put it back the same way with `'Tejas Pathak'`.
 
 **Questions you may get:** formulas = the prototype JavaScript (tests compare the console with the numbers the
-prototype JS calculates); every write runs in a transaction with an audit row; no email anywhere; the faculty DB uses
-`db baseline` (never setup / seed).
+prototype JS calculates); every write runs in a transaction with an audit row; no email anywhere; the faculty DB already
+has the baseline schema, so nothing has to be run there (never setup / seed).

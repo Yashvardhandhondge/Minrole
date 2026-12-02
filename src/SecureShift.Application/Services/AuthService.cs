@@ -69,6 +69,15 @@ public sealed class AuthService(IDbContextFactory<SecureShiftDbContext> factory,
             return new(LoginStatus.InvalidCredentials, InvalidMessage);   // same message: does not reveal that the email exists
         }
 
+        // a role SecureShift has no screens for (e.g. one left over from an older migration) cannot sign in
+        if (!RoleCodes.IsKnown(user.Role.RoleCode))
+        {
+            Audit.Add(db, user.UserId, "Login Blocked", user.FullName, $"Role {user.Role.RoleName} is not used by SecureShift", now);
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+            return new(LoginStatus.InvalidCredentials, InvalidMessage);
+        }
+
         if (user.Status != "Active")
         {
             Audit.Add(db, user.UserId, "Login Blocked", user.FullName, "Inactive account", now);
@@ -177,6 +186,6 @@ public sealed class AuthService(IDbContextFactory<SecureShiftDbContext> factory,
     public async Task<User?> GetUserAsync(int userId)
     {
         await using var db = await NewDbAsync();
-        return await db.Users.AsNoTracking().Include(u => u.Role).Include(u => u.Company).FirstOrDefaultAsync(u => u.UserId == userId);
+        return await db.Users.AsNoTracking().Include(u => u.Role).FirstOrDefaultAsync(u => u.UserId == userId);
     }
 }

@@ -21,23 +21,7 @@ public partial class Report
 
     public DateTime GeneratedAt { get; set; }
 
-    public string Status { get; set; } = null!;
-
-    public DateTime? SentAt { get; set; }
-
-    public int? SentBy { get; set; }
-
-    public int? DecidedBy { get; set; }
-
-    public DateTime? DecidedAt { get; set; }
-
-    public string? DecisionComment { get; set; }
-
     public virtual Analysis Analysis { get; set; } = null!;
 
-    public virtual User? DecidedByNavigation { get; set; }
-
     public virtual User GeneratedByNavigation { get; set; } = null!;
-
-    public virtual User? SentByNavigation { get; set; }
 }

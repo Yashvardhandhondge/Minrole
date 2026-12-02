@@ -1,6 +1,6 @@
 # SecureShift - where the data comes from and where it goes
 
-Simple answers to the questions a reviewer asks first. Every name below is a real table of schema `dev`
+Simple answers to the questions the faculty asks first. Every name below is a real table of schema `dev`
 or a real file in this repository.
 
 ---
@@ -23,16 +23,19 @@ service principals, managed identities and role assignments).
 flowchart LR
   subgraph Customer["Customer company (e.g. CareWell Hospitals)"]
     AZ["Its Azure tenant"] -->|"3 az commands<br/>by its Azure admin"| F["3 JSON files"]
-    R["Company Reviewer<br/>(a person of the company)"]
+    T["Its IT / security team"]
   end
   subgraph SecureShift["SecureShift (us)"]
     CA["Cloud Admin"] -->|"uploads the files<br/>(Analysis Wizard)"| API["SecureShift API + services"]
     API --> DB[("PostgreSQL<br/>schema dev")]
+    API -->|"Generate report"| RPT["Report<br/>(view / print / download)"]
   end
   F -->|"sent to SecureShift"| CA
-  API -->|"report Sent"| R
-  R -->|"Accept / Reject + reason"| API
+  RPT -->|"given to the company by the Cloud Admin<br/>(outside the app)"| T
 ```
+
+The customer company has **no login** in SecureShift. Only the **Cloud Admin** works in Cloud Governance: uploads the
+files, reads the results, generates the report, then prints or downloads it and gives it to the company directly.
 
 ---
 
@@ -86,29 +89,27 @@ person must change it at the first login (`dev."Users"."MustChangePassword" = tr
 
 ```mermaid
 flowchart TD
-  S["Seed data (database scripts 02 + V002)"] --> SA["Super Admin<br/>arya.mujumdar@secureshift.io"]
+  S["Seed data (database script 02)"] --> SA["Super Admin<br/>arya.mujumdar@secureshift.io"]
   S --> CA["Cloud Admin<br/>aarav.mehta@secureshift.io"]
-  S --> RV0["Company Reviewer of Northwind Traders<br/>rohan.iyer@northwind.com (demo)"]
   SA -->|"Users > Add User<br/>(temporary password)"| P["Admins, Architects, Executives,<br/>other Super Admins (our staff)"]
-  CA -->|"Companies > company > Create company login<br/>(temporary password)"| RV["Company Reviewers<br/>(people of each customer company)"]
 ```
 
 | Who | Created by | Where | Table rows |
 |---|---|---|---|
 | The first Super Admin, the Cloud Admin, 23 more staff users | the seed script `database/postgres/02_seed_data_postgresql_dev.sql` | - | `dev."Users"` (25 rows) |
-| The demo Company Reviewer of Northwind Traders | migration `database/postgres/migrations/V002__company_reviewer.sql` | - | `dev."Users"` row 26, `CompanyId` = 1 |
 | Admins, Architects, Executives (SecureShift staff) | the **Super Admin** | web: Users > Add User; console: Users > A | `dev."Users"` + audit row "User Created" |
-| Company Reviewers (customer people) | the **Cloud Admin** | web: Companies > company > Create company login; console: Companies > company > 3 > A | `dev."Users"` with `RoleId` 6 and the company's `CompanyId` + audit row "Company Login Created" |
 
-Passwords are stored only as an **ASP.NET Core Identity V3 hash** (`PasswordHash`), never in plain text. A database
-rule (`CK_Users_CompanyReviewer`) makes sure a Company Reviewer **always** has a company and nobody else has one.
+Every user is SecureShift staff, in one of the **5 roles** (`dev."Roles"`: Super Admin, Admin, Architect, Executive,
+Cloud Admin). People of the customer companies do not get a login.
+
+Passwords are stored only as an **ASP.NET Core Identity V3 hash** (`PasswordHash`), never in plain text.
 
 ---
 
 ## 4. A new company wants SecureShift (e.g. a hospital)
 
-Short version: **add company -> create its company login -> it sends its 3 files -> analyse -> generate and send the
-report -> its reviewer accepts or rejects**. The exact clicks and keys, web and console:
+Short version: **add company -> it sends its 3 files -> analyse -> check identities, findings and generated roles ->
+generate the report -> view / print / download it and give it to the company**. The exact clicks and keys, web and console:
 [docs/demo/ONBOARD_NEW_COMPANY.md](demo/ONBOARD_NEW_COMPANY.md) (the demo company is the fictional **CareWell Hospitals**,
 files in `samples/governance/carewell-hospitals/`).
 
@@ -122,11 +123,8 @@ flowchart LR
   B -->|"any check fails:<br/>nothing is saved"| X["error shown"]
   B --> C["score every identity<br/>(granted vs used)"]
   C --> D[("tables<br/>(one transaction)")]
-  D --> E["report<br/>Draft"]
-  E -->|"Send to company"| F["Sent"]
-  F -->|"reviewer"| G["Accepted"]
-  F -->|"reviewer + reason"| H["Rejected"]
-  H -->|"Cloud Admin: Re-send"| E2["new report, Sent"]
+  D -->|"Cloud Admin:<br/>Generate New Report"| E["report<br/>RPT-1111"]
+  E --> F["View / Open Full Report /<br/>Print / Download"]
 ```
 
 1. **Upload** - the 3 files and a fixed period (7-180 days, ending today or earlier).
@@ -152,15 +150,13 @@ flowchart LR
    | `dev."Notifications"` | 3 messages for the Cloud Admin ("Analysis ... completed ...") |
    | `dev."AuditLogs"` | "Analysis Run" |
 
-5. **Report** - the Cloud Admin generates it from the company's latest analysis: `dev."Reports"` row, **Status Draft**.
-6. **Sent** - "Send to company": Status **Sent**, `SentAt`, `SentBy`; every active Company Reviewer of that company gets a
-   notification. (A company without a company login cannot get a report.)
-7. **Decision** - the Company Reviewer reads it (fix-first list, findings, generated roles) and **Accepts** or **Rejects
-   with a reason** (at least 5 characters, also a database rule). The row is locked (`SELECT ... FOR UPDATE`) and the
-   decision is **final**. The Cloud Admin who sent it gets a notification ("CareWell Hospitals rejected RPT-1112: ...").
-8. **Re-send** - after a rejection the Cloud Admin can re-send: a **new** report (next number, latest analysis) is made
-   and sent at once; the rejected one stays as history.
+5. **Report** - Reports > **Generate New Report** > choose the company: the report is made from the company's **latest**
+   analysis (`GovernanceService.GenerateReportAsync`): one `dev."Reports"` row (next code `RPT-...`, identity count,
+   average score, high-risk count) + audit row "Report Generated", in **one transaction**.
+6. **Use it** - the Reports list -> **View** shows the preview (the 3 identities to fix first and the HIGH / MEDIUM / LOW
+   counts, from the real scores); **Open Full Report**, **Print** and **Download** (an HTML file) give the full report with
+   every identity. The Cloud Admin gives it to the company directly (no email). A report is not changed
+   after it is generated; a new analysis gives a new report.
 
-A Company Reviewer **only ever** sees reports that were **sent** to **their own** company: the server reads the company
-from the reviewer's own user row (`dev."Users"."CompanyId"`), never from the request. Asking for any other report id
-answers "Report not found." (tested in `tests/SecureShift.Tests/CompanyReviewer` and `tests/SecureShift.Tests/Api`).
+Only the **Cloud Admin** can open the Governance pages and call the Governance API (policy `CloudAdmin`); every other role
+gets "You do not have access to this page." (tested in `tests/SecureShift.Tests/Api`).

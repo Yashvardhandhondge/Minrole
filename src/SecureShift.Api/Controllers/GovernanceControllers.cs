@@ -24,7 +24,7 @@ internal static class AnalysisPicker
     }
 }
 
-/// <summary>Cloud Admin > Companies (governance/js/companies.js) + the company logins (Company Reviewers, migration V002).</summary>
+/// <summary>Cloud Admin > Companies (governance/js/companies.js): the customer companies and their analyses.</summary>
 [ApiController]
 [Route("api/companies")]
 [Authorize(Policy = Policies.CloudAdmin)]
@@ -42,33 +42,6 @@ public sealed class CompaniesController(GovernanceService gov) : ControllerBase
     {
         var c = await gov.AddCompanyAsync(body.Name ?? "", body.TenantId ?? "", body.Subscriptions ?? "", this.MeId());
         return CompanyRow.From((await gov.CompanyAsync(c.CompanyId))!);
-    }
-
-    /// <summary>The Company Reviewer logins of this company.</summary>
-    [HttpGet("{id:int}/logins")]
-    public async Task<IReadOnlyList<CompanyLoginRow>> Logins(int id) => (await gov.CompanyLoginsAsync(id)).Select(CompanyLoginRow.From).ToList();
-
-    /// <summary>"Create company login": a person of the customer company gets the Company Reviewer role for THIS company only.
-    /// The temporary password is returned once (shown on screen, no email); it must be changed at the first login.</summary>
-    [HttpPost("{id:int}/logins")]
-    public async Task<CompanyLoginCreatedResponse> CreateLogin(int id, CompanyLoginRequest body)
-    {
-        var (u, temp) = await gov.CreateCompanyLoginAsync(id, body.FullName ?? "", body.Email ?? "", body.Phone ?? "", this.MeId());
-        return new CompanyLoginCreatedResponse(CompanyLoginRow.From(u), u.Company!.CompanyName, temp);
-    }
-
-    [HttpPost("logins/{userId:int}/reset-password")]
-    public async Task<CompanyLoginCreatedResponse> ResetLoginPassword(int userId)
-    {
-        var (u, temp) = await gov.ResetCompanyLoginPasswordAsync(userId, this.MeId());
-        return new CompanyLoginCreatedResponse(CompanyLoginRow.From(u), u.Company!.CompanyName, temp);
-    }
-
-    [HttpPost("logins/{userId:int}/status")]
-    public async Task<IActionResult> SetLoginStatus(int userId, ActiveRequest body)
-    {
-        await gov.SetCompanyLoginStatusAsync(userId, body.Active, this.MeId());
-        return NoContent();
     }
 }
 
@@ -330,21 +303,17 @@ public sealed class HighRiskPatternsController(GovernanceService gov) : Controll
     }
 }
 
-/// <summary>
-/// Reports (governance/js/reports.js): the Cloud Admin generates them and sends them to the company; the Company Reviewer
-/// of THAT company accepts or rejects (POST /api/reports/{id}/decision). Draft -> Sent -> Accepted | Rejected.
-/// </summary>
+/// <summary>Reports (governance/js/reports.js): generate a report from the latest analysis of a company, then view / print / download it.</summary>
 [ApiController]
 [Route("api/reports")]
-public sealed class ReportsController(GovernanceService gov, CompanyPortalService portal) : ControllerBase
+[Authorize(Policy = Policies.CloudAdmin)]
+public sealed class ReportsController(GovernanceService gov) : ControllerBase
 {
     [HttpGet]
-    [Authorize(Policy = Policies.CloudAdmin)]
     public async Task<IReadOnlyList<ReportRow>> List() => (await gov.ReportsAsync()).Select(ReportRow.From).ToList();
 
     /// <summary>Report preview: fix-first list (top 3) and the risk bands from the real scores.</summary>
     [HttpGet("{id:int}")]
-    [Authorize(Policy = Policies.CloudAdmin)]
     public async Task<ReportDetailResponse> Get(int id)
     {
         var r = await gov.ReportAsync(id) ?? throw new UserFacingException("Report not found.");
@@ -354,7 +323,6 @@ public sealed class ReportsController(GovernanceService gov, CompanyPortalServic
 
     /// <summary>The full printable report (HTML).</summary>
     [HttpGet("{id:int}/html")]
-    [Authorize(Policy = Policies.CloudAdmin)]
     [Produces("text/html")]
     public async Task<ContentResult> Html(int id)
     {
@@ -362,82 +330,11 @@ public sealed class ReportsController(GovernanceService gov, CompanyPortalServic
         return Content(await gov.ReportHtmlAsync(r), "text/html; charset=utf-8");
     }
 
-    /// <summary>"Generate New Report" from the latest analysis of the company (Status Draft).</summary>
+    /// <summary>"Generate New Report" from the latest analysis of the company.</summary>
     [HttpPost]
-    [Authorize(Policy = Policies.CloudAdmin)]
     public async Task<ReportRow> Generate(GenerateReportRequest body)
     {
         var r = await gov.GenerateReportAsync(body.CompanyId, this.MeId());
         return ReportRow.From((await gov.ReportAsync(r.ReportId))!);
-    }
-
-    /// <summary>"Send to company": Draft -> Sent; the company's active Company Reviewers get a notification.</summary>
-    [HttpPost("{id:int}/send")]
-    [Authorize(Policy = Policies.CloudAdmin)]
-    public async Task<ReportRow> Send(int id) => ReportRow.From(await gov.SendReportAsync(id, this.MeId()));
-
-    /// <summary>After a rejection: a NEW report from the latest analysis, sent at once (the rejected one stays as history).</summary>
-    [HttpPost("{id:int}/resend")]
-    [Authorize(Policy = Policies.CloudAdmin)]
-    public async Task<ReportRow> Resend(int id) => ReportRow.From(await gov.ResendReportAsync(id, this.MeId()));
-
-    /// <summary>
-    /// Company Reviewer: Accept, or Reject with a reason (at least 5 characters). Only a Sent report of the reviewer's OWN company
-    /// (any other id answers 404 "Report not found."). Final: the row is locked (SELECT ... FOR UPDATE); a second decision is refused.
-    /// The Cloud Admin who sent it gets a notification; an audit row is written in the same transaction.
-    /// </summary>
-    [HttpPost("{id:int}/decision")]
-    [Authorize(Policy = Policies.CompanyReviewer)]
-    public async Task<ReportRow> Decision(int id, ReportDecisionRequest body)
-    {
-        var accept = (body.Decision ?? "").Trim().ToLowerInvariant() switch
-        {
-            "accept" or "accepted" => true,
-            "reject" or "rejected" => false,
-            _ => throw new UserFacingException("Decision: choose Accept or Reject"),
-        };
-        return ReportRow.From(await portal.DecideAsync(this.MeId(), id, accept, body.Comment));
-    }
-}
-
-/// <summary>
-/// Company Reviewer (a person FROM the customer company): only their own company's reports that were sent to them.
-/// The company is never taken from the request: CompanyPortalService reads it from the logged-in user in the database.
-/// </summary>
-[ApiController]
-[Route("api/company-portal")]
-[Authorize(Policy = Policies.CompanyReviewer)]
-public sealed class CompanyPortalController(CompanyPortalService portal, GovernanceService gov) : ControllerBase
-{
-    /// <summary>My company, the newest report sent to us, risk bands and the top 5 identities to fix.</summary>
-    [HttpGet("dashboard")]
-    public async Task<CompanyDashboardResponse> Dashboard()
-    {
-        var d = await portal.DashboardAsync(this.MeId());
-        return new CompanyDashboardResponse(new CompanySummary(d.Company.CompanyId, d.Company.CompanyName, d.Company.TenantId, d.Company.Subscriptions),
-            d.LatestReport is null ? null : ReportRow.From(d.LatestReport), d.WaitingForDecision, d.High, d.Medium, d.Low, d.Top5.Select(IdentityRow.From).ToList());
-    }
-
-    /// <summary>The reports sent to my company (never the Drafts), newest first.</summary>
-    [HttpGet("reports")]
-    public async Task<IReadOnlyList<ReportRow>> Reports() => (await portal.ReportsAsync(this.MeId())).Select(ReportRow.From).ToList();
-
-    /// <summary>One report: fix-first list, risk bands, every finding and the generated least-privilege roles (read-only).</summary>
-    [HttpGet("reports/{id:int}")]
-    public async Task<CompanyReportResponse> Report(int id)
-    {
-        var d = await portal.ReportAsync(this.MeId(), id);
-        return new CompanyReportResponse(ReportRow.From(d.Report), d.FixFirst.Select(IdentityRow.From).ToList(), d.High, d.Medium, d.Low,
-            d.Findings.Select(FindingRow.From).ToList(), GovernanceService.Categories.ToDictionary(c => c, c => d.Findings.Count(f => f.Category == c)),
-            d.Roles.Select(GeneratedRoleRow.From).ToList());
-    }
-
-    /// <summary>The full printable report (HTML) of one of my company's reports.</summary>
-    [HttpGet("reports/{id:int}/html")]
-    [Produces("text/html")]
-    public async Task<ContentResult> Html(int id)
-    {
-        var d = await portal.ReportAsync(this.MeId(), id);   // throws "Report not found." for any report that is not mine
-        return Content(await gov.ReportHtmlAsync(d.Report), "text/html; charset=utf-8");
     }
 }

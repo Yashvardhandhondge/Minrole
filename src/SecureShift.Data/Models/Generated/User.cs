@@ -31,8 +31,6 @@ public partial class User
 
     public DateTime? LastLoginAt { get; set; }
 
-    public int? CompanyId { get; set; }
-
     public virtual ICollection<Analysis> Analyses { get; set; } = new List<Analysis>();
 
     public virtual ICollection<Assessment> Assessments { get; set; } = new List<Assessment>();
@@ -42,8 +40,6 @@ public partial class User
     public virtual ICollection<Classification> Classifications { get; set; } = new List<Classification>();
 
     public virtual ICollection<Company> Companies { get; set; } = new List<Company>();
-
-    public virtual Company? Company { get; set; }
 
     public virtual User? CreatedByNavigation { get; set; }
 
@@ -61,11 +57,7 @@ public partial class User
 
     public virtual ICollection<Plan> PlanDecidedByNavigations { get; set; } = new List<Plan>();
 
-    public virtual ICollection<Report> ReportDecidedByNavigations { get; set; } = new List<Report>();
-
-    public virtual ICollection<Report> ReportGeneratedByNavigations { get; set; } = new List<Report>();
-
-    public virtual ICollection<Report> ReportSentByNavigations { get; set; } = new List<Report>();
+    public virtual ICollection<Report> Reports { get; set; } = new List<Report>();
 
     public virtual Role Role { get; set; } = null!;
 

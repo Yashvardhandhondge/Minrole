@@ -1,18 +1,18 @@
 // The faculty's question "what if a NEW company (a hospital) wants to use SecureShift?", in the browser, end to end:
-// Cloud Admin adds CareWell Hospitals + its company login, uploads its 3 JSON files, analyses, generates and sends the
-// report -> the CareWell reviewer logs in with the temporary password, changes it, rejects with a reason -> the Cloud
-// Admin sees it and re-sends -> the reviewer accepts. The reviewer never sees another company.
+// the Cloud Admin adds CareWell Hospitals, uploads its 3 JSON files (the server validates and analyses them), sees the
+// analysis in the notifications and on the dashboard, generates the report for CareWell, opens it (preview, full report,
+// download) and finds the analysis + report in the company's history. Only the Cloud Admin works in Cloud Governance.
 const { test, expect } = require('@playwright/test');
 const path = require('path');
-const { watch, login, logout, settle, lastToast } = require('./helpers');
+const { watch, login, settle, lastToast } = require('./helpers');
 
 const FILES = path.resolve(__dirname, '../../../samples/governance/carewell-hospitals');
-const REVIEWER = { email: 'anita.desai@carewellhospitals.in', name: 'Anita Desai', password: 'CareWell@2026x' };
-let temp = '';
-let firstReport = '';
+// filled by the analysis test, checked by the later tests
+const result = { code: '', avg: '', highRisk: '', roles: '' };
+let reportCode = '';
 
 test.describe.serial('onboard CareWell Hospitals', () => {
-  test('Cloud Admin adds the company and creates its company login', async ({ page }) => {
+  test('Cloud Admin adds the company (the form checks first)', async ({ page }) => {
     const w = watch(page);
     await login(page, 'cloudadmin');
     await page.goto('/governance/companies.html');
@@ -28,26 +28,18 @@ test.describe.serial('onboard CareWell Hospitals', () => {
     await page.fill('#n-subs', '3');
     await page.click('#btn-confirm-company');
     expect(await lastToast(page, 'CareWell Hospitals added')).toBe('CareWell Hospitals added. Run the Analysis Wizard next.');
-    await expect(page.locator('#c-table')).toContainText('CareWell Hospitals');
+    await expect(page.locator('#c-sub')).toHaveText('11 companies analysed in this workspace');
 
-    await page.locator('#c-table tr', { hasText: 'CareWell Hospitals' }).locator('[data-open]').click();
-    await page.click('#btn-create-login');
-    await page.fill('#cl-name', 'Anita 9');
-    await page.fill('#cl-email', 'rohan.iyer@northwind.com');
-    await page.fill('#cl-phone', '9822012345');
-    await page.click('#cl-submit');
-    await expect(page.locator('.modal').last()).toContainText('Only letters and single spaces, 3-50 characters');
-    await page.fill('#cl-name', REVIEWER.name);
-    await page.click('#cl-submit');
-    await expect(page.locator('.modal').last()).toContainText('Email already exists');   // checked by the server
-    await page.fill('#cl-email', REVIEWER.email);
-    await page.click('#cl-submit');
-    await expect(page.locator('#temp-pw')).toHaveText(/^Temp@[1-9][0-9]{3}x$/);
-    temp = await page.locator('#temp-pw').innerText();
-    await expect(page.locator('#login-details')).toContainText('Company Reviewer (CareWell Hospitals)');
-    await page.click('#details-ok');
-    await expect(page.locator('#login-table')).toContainText(REVIEWER.email);
-    w.allow(/API 400/);
+    // the new company is on top and not analysed yet
+    const row = page.locator('#c-table tbody tr', { hasText: 'CareWell Hospitals' });
+    await expect(page.locator('#c-table tbody tr').first()).toContainText('CareWell Hospitals');
+    await expect(row).toContainText('Not analysed');
+    await expect(row).toContainText('PENDING');
+    await row.locator('[data-open]').click();
+    await expect(page.locator('.modal h2')).toHaveText('CareWell Hospitals');
+    await expect(page.locator('#history-table')).toContainText('No analysis yet');
+    await page.click('#btn-company-identities');
+    expect(await lastToast(page, 'has no analysis yet')).toBe('CareWell Hospitals has no analysis yet. Run the Analysis Wizard first.');
     w.expectNone();
   });
 
@@ -68,7 +60,15 @@ test.describe.serial('onboard CareWell Hospitals', () => {
     await expect(page.locator('#chk-3')).toContainText('for CareWell Hospitals');
     await page.click('#btn-next-2');
     await expect(page.locator('#r-company')).toHaveText('CareWell Hospitals', { timeout: 20_000 });
+    await expect(page.locator('#r-id')).toHaveText(/^AN-\d{4}-\d+$/);
+    result.code = (await page.locator('#r-id').innerText()).trim();
+    expect(await lastToast(page, ' saved')).toBe('Analysis ' + result.code + ' saved');
     await expect(page.locator('#r-ids')).toHaveText('12');
+    await expect(page.locator('#r-period')).toHaveText('08/31/2026 - 11/28/2026 (90 days)');
+    result.avg = (await page.locator('#r-avg').innerText()).trim();
+    result.highRisk = (await page.locator('#r-risk').innerText()).trim();
+    result.roles = (await page.locator('#r-roles').innerText()).trim();
+
     await page.click('#btn-view-identities');
     await settle(page);
     await expect(page.locator('.table-foot')).toContainText('of 12 identities');
@@ -77,92 +77,99 @@ test.describe.serial('onboard CareWell Hospitals', () => {
     w.expectNone();
   });
 
-  test('Cloud Admin generates the report and sends it to CareWell', async ({ page }) => {
+  test('the dashboard and the notifications show the new analysis', async ({ page }) => {
+    const w = watch(page);
+    await login(page, 'cloudadmin');
+    await expect(page).toHaveURL(/governance\/dashboard\.html/);
+    await expect(page.locator('#status-title')).toContainText('Latest analysis complete - CareWell Hospitals');
+    await expect(page.locator('#k-total')).toHaveText('12');
+
+    // the bell: the 3 messages of the analysis (newest first), unread
+    await expect(page.locator('#btn-bell .dot')).toBeVisible();
+    await page.click('#btn-bell');
+    const panel = page.locator('.notif-panel');
+    await expect(panel).toContainText('Analysis ' + result.code + ' completed for CareWell Hospitals');
+    await expect(panel).toContainText(result.roles + ' generated roles are waiting for review');
+    await expect(panel).toContainText(result.highRisk + ' new high-risk unused permissions found');
+    await expect(panel.locator('.notif-item.unread', { hasText: result.code })).toHaveCount(1);
+    await page.click('#mark-read');
+    expect(await lastToast(page, 'marked as read')).toMatch(/^All notifications marked as read \(\d+\)$/);
+    await expect(page.locator('#btn-bell .dot')).toBeHidden();
+    w.expectNone();
+  });
+
+  test('Cloud Admin generates the report for CareWell and opens it', async ({ page }) => {
     const w = watch(page);
     await login(page, 'cloudadmin');
     await page.goto('/governance/reports.html');
     await settle(page);
     await page.click('#btn-generate');
-    await page.selectOption('#g-company', await page.locator('#g-company option', { hasText: 'CareWell Hospitals' }).getAttribute('value'));
+    await expect(page.locator('.modal')).toContainText('The report uses the latest analysis for the selected company.');
+    // only companies with an analysis are offered (the server needs one); the option text is the company name
+    const options = await page.locator('#g-company option').allInnerTexts();
+    expect(options).toContain('CareWell Hospitals');
+    expect(options).toContain('Northwind Traders');
+    expect(options).not.toContain('Tailspin Airlines');   // never analysed
+    await page.selectOption('#g-company', { label: 'CareWell Hospitals' });
     await page.click('#btn-confirm-generate');
     const toast = await lastToast(page, 'generated for CareWell Hospitals');
     expect(toast).toMatch(/^RPT-\d+ generated for CareWell Hospitals$/);
-    firstReport = toast.split(' ')[0];
-    await expect(page.locator('#status-box')).toContainText('Not sent yet');
-    await page.click('#btn-send');
-    await page.click('#modal-ok');
-    expect(await lastToast(page, ' sent to CareWell Hospitals')).toBe(firstReport + ' sent to CareWell Hospitals');
-    await expect(page.locator('#status-box')).toContainText('waiting for CareWell Hospitals');
+    reportCode = toast.split(' ')[0];
+
+    // the new report is on top of the list with the numbers of the analysis, and it is shown in the preview
+    const row = page.locator('#rep-table tbody tr', { hasText: reportCode });
+    await expect(page.locator('#rep-table tbody tr').first()).toContainText(reportCode);
+    await expect(row.locator('td').nth(1)).toHaveText('CareWell Hospitals');
+    await expect(row.locator('td').nth(3)).toHaveText('12');
+    await expect(row.locator('td').nth(4)).toHaveText(result.avg);
+    await expect(page.locator('#pv-title')).toHaveText('Report Preview - ' + reportCode);
+    await expect(page.locator('#preview h3')).toHaveText('Cloud Governance Report · ' + reportCode);
+    await expect(page.locator('#preview')).toContainText('CareWell Hospitals · ');
+    await expect(page.locator('#preview .mini-stats b').first()).toHaveText('12');
+    await expect(page.locator('#preview ol li')).toHaveCount(3);   // Fix First = the 3 highest scores
+    const bands = await page.locator('#preview .hbar > span:last-child').allInnerTexts();
+    expect(bands.map(Number).reduce((a, b) => a + b, 0)).toBe(12);
+
+    // View another report, then the CareWell one again
+    await page.locator('#rep-table tr', { hasText: 'RPT-1110' }).locator('[data-view]').click();
+    await expect(page.locator('#preview h3')).toHaveText('Cloud Governance Report · RPT-1110');
+    await row.locator('[data-view]').click();
+    await expect(page.locator('#preview h3')).toHaveText('Cloud Governance Report · ' + reportCode);
+
+    // Open Full Report: the HTML made by the server, with every identity of the analysis
+    await page.click('#btn-open');
+    await expect(page.locator('.modal h2')).toHaveText(reportCode + ' - Full Report');
+    const frame = page.frameLocator('#report-frame');
+    await expect(frame.locator('h1')).toHaveText('Cloud Governance Report');
+    await expect(frame.locator('body')).toContainText(reportCode + ' · CareWell Hospitals · Generated ');
+    await expect(frame.locator('table tr')).toHaveCount(13);   // header + 12 identities
+    await expect(frame.locator('body')).toContainText('svc-patient-portal');
+    await page.click('.modal [data-close]');
+
+    // Download: <code>.html
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btn-download')]);
+    expect(download.suggestedFilename()).toBe(reportCode + '.html');
     w.expectNone();
   });
 
-  test('the CareWell reviewer changes the temporary password, reviews and rejects with a reason', async ({ page }) => {
-    const w = watch(page);
-    await login(page, { email: REVIEWER.email, password: temp });
-    await expect(page).toHaveURL(/profile\.html\?tab=password&forced=1/);
-    await expect(page.locator('#forced-box')).toContainText('You are using a temporary password');
-    await page.fill('#pw-current', temp);
-    await page.fill('#pw-new', REVIEWER.password);
-    await page.fill('#pw-confirm', REVIEWER.password);
-    await page.click('#btn-change-pw');
-    await expect(page).toHaveURL(/governance\/company-dashboard\.html/, { timeout: 10_000 });
-    await settle(page);
-    await expect(page.locator('#status-title')).toContainText(firstReport);
-    await expect(page.locator('#k-total')).toHaveText('12');
-    await expect(page.locator('#content')).not.toContainText('Northwind');
-
-    await page.click('#btn-open-latest');
-    await settle(page);
-    await expect(page.locator('#r-title')).toHaveText('Cloud Governance Report ' + firstReport);
-    await expect(page.locator('#findings-title')).toContainText('Findings');
-    await page.click('#btn-reject');
-    await page.fill('#d-comment', 'no');
-    await page.click('#d-confirm');
-    await expect(page.locator('.modal .error-text')).toHaveText('Please give a reason (at least 5 characters) to reject');
-    await page.fill('#d-comment', 'svc-backup-ehr is our disaster recovery account, please keep its access');
-    await page.click('#d-confirm');
-    expect(await lastToast(page, 'rejected. SecureShift was notified')).toBe(firstReport + ' rejected. SecureShift was notified.');
-    await expect(page.locator('#decision-card')).toContainText('Rejected by Anita Desai');
-
-    // another company's report: never visible
-    await page.goto('/governance/company-report.html?id=1');
-    await settle(page);
-    await expect(page.locator('#r-title')).toHaveText('Report not found');
-    w.allow(/API 404/);
-    w.expectNone();
-  });
-
-  test('Cloud Admin sees the rejection and re-sends; the reviewer accepts', async ({ page }) => {
+  test('the Companies page shows CareWell with its analysis and report history (?open=)', async ({ page }) => {
     const w = watch(page);
     await login(page, 'cloudadmin');
-    await page.click('#btn-bell');
-    await expect(page.locator('.notif-panel')).toContainText('CareWell Hospitals rejected ' + firstReport);
-    await page.goto('/governance/reports.html');
+    const id = await page.evaluate(() => SS.api.get('/api/companies').then(l => l.find(c => c.name === 'CareWell Hospitals').companyId));
+    await page.goto('/governance/companies.html?open=' + id);
     await settle(page);
-    await page.locator('#rep-table tr', { hasText: firstReport }).click();
-    await expect(page.locator('#status-box')).toContainText('svc-backup-ehr is our disaster recovery account');
-    await page.click('#btn-resend');
-    await page.click('#modal-ok');
-    const toast = await lastToast(page, 'replaces');
-    expect(toast).toMatch(new RegExp('^RPT-\\d+ sent to CareWell Hospitals \\(replaces ' + firstReport + '\\)$'));
-    const second = toast.split(' ')[0];
-    await logout(page);
-
-    await login(page, { email: REVIEWER.email, password: REVIEWER.password });
-    await page.goto('/governance/company-reports.html');
+    await expect(page.locator('.modal h2')).toHaveText('CareWell Hospitals');
+    await expect(page.locator('.modal')).toContainText(result.code + ' on ');
+    const history = page.locator('#history-table tbody tr');
+    await expect(history).toHaveCount(1);
+    await expect(history).toContainText(result.code);
+    await expect(history).toContainText('08/31/2026 - 11/28/2026');
+    await expect(history.locator('td').nth(2)).toHaveText('12');
+    await expect(history).toContainText(reportCode);
+    await page.click('#btn-company-identities');
+    await expect(page).toHaveURL(/governance\/identities\.html\?company=/);
     await settle(page);
-    await expect(page.locator('#rep-table')).toContainText(firstReport);
-    await page.locator('#rep-table tr', { hasText: second }).click();
-    await settle(page);
-    await page.click('#btn-accept');
-    await page.click('#d-confirm');
-    expect(await lastToast(page, 'accepted. SecureShift was notified')).toBe(second + ' accepted. SecureShift was notified.');
-    await logout(page);
-
-    await login(page, 'cloudadmin');
-    await page.goto('/governance/reports.html');
-    await settle(page);
-    await expect(page.locator('#rep-table tr', { hasText: second })).toContainText('Accepted');
+    await expect(page.locator('.table-foot')).toContainText('of 12 identities');
     w.expectNone();
   });
 });

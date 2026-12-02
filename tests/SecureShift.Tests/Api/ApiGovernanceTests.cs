@@ -42,7 +42,8 @@ public class ApiGovernanceTests(ApiDatabase api) : IClassFixture<ApiDatabase>
         var bad = (await ca.PostAsync("/api/companies", new { name = "Northwind Traders", tenantId = "x", subscriptions = "0" })).Expect(HttpStatusCode.BadRequest);
         Assert.Equal(["Company name: This company already exists", "Tenant ID: Enter a valid tenant ID", "Subscriptions: At least 1 (max 500)"], bad.Errors);
         var north = (await ca.GetAsync("/api/companies/1")).Ok().Json;
-        Assert.Equal(("MEDIUM", 1, "AN-2026-1110"), (north.GetProperty("riskLevel").GetString(), north.GetProperty("logins").GetInt32(), north.GetProperty("lastAnalysisCode").GetString()));
+        Assert.Equal(("MEDIUM", "AN-2026-1110"), (north.GetProperty("riskLevel").GetString(), north.GetProperty("lastAnalysisCode").GetString()));
+        Assert.False(north.TryGetProperty("logins", out _));   // no company logins any more
         Assert.Equal("PENDING", (await ca.GetAsync("/api/companies/4")).Ok().Json.GetProperty("riskLevel").GetString());
     }
 
@@ -142,7 +143,7 @@ public class ApiGovernanceTests(ApiDatabase api) : IClassFixture<ApiDatabase>
         Assert.Contains("role-assignments.json", list);
         Assert.StartsWith("[", (await ca.GetAsync("/api/analyses/samples/carewell-hospitals/roles-catalog.json")).Ok().Text.TrimStart());
         (await ca.GetAsync("/api/analyses/samples/..%2F..%2Fappsettings.json")).Expect(HttpStatusCode.NotFound);
-        (await (await api.LoginAsync("companyreviewer")).GetAsync("/api/analyses/samples")).Expect(HttpStatusCode.Forbidden);
+        (await (await api.LoginAsync("superadmin")).GetAsync("/api/analyses/samples")).Expect(HttpStatusCode.Forbidden);
     }
 
     [Fact]

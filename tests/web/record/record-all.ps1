@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Records the full-stack demo video: chapter 0 (VHS terminal), chapters 1-7 (Playwright, web), chapter 8 (VHS console),
+  Records the full-stack demo video: chapter 0 (VHS terminal), chapters 1-6 (Playwright, web), chapter 7 (VHS console),
   then builds the videos with assemble.js. Run it on a FRESH demo database (fresh-db / db setup), PostgreSQL running.
 
 .EXAMPLE
@@ -55,7 +55,7 @@ if ($Steps -contains "web") {
     } finally { Pop-Location; Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
 }
 
-if ($Steps -contains "console") { Tape "08-console" }
+if ($Steps -contains "console") { Tape "07-console" }
 
 if ($Steps -contains "assemble") {
     Push-Location (Join-Path $repo "tests\web")

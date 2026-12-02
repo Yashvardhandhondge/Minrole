@@ -44,7 +44,7 @@ builder.Services.AddSwaggerGen(o =>
     {
         Title = "SecureShift API",
         Version = "v1",
-        Description = "Cloud Governance (Cloud Admin, Company Reviewer) and Application Modernization (Super Admin, Admin, Architect, Executive). " +
+        Description = "Cloud Governance (Cloud Admin) and Application Modernization (Super Admin, Admin, Architect, Executive). " +
                       "1. POST /api/auth/login  2. copy the token  3. click Authorize and paste it.",
     });
     o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

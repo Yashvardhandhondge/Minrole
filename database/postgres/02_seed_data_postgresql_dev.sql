@@ -24,11 +24,6 @@
    How to run (psql):
      psql "<connection>" -v ON_ERROR_STOP=1 -f 02_seed_data_postgresql_dev.sql
    Or with the console:  dotnet run --project src/SecureShift.Console -- db seed
-
-   This file is the BASELINE (version 1). Later changes are migrations: V002__company_reviewer.sql
-   adds the Company Reviewer role, Users.CompanyId, the report status columns and 3 demo rows
-   (Company Reviewer Rohan Iyer for Northwind Traders: rohan.iyer@northwind.com / Northwind@2026).
-   After db setup (01 + 02 + 04 + migrations) the database has 572 rows; 03_verify_dev.sql checks that.
    ===================================================================== */
 
 BEGIN;

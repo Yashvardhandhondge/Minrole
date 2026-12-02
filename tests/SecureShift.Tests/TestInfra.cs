@@ -13,7 +13,7 @@ namespace SecureShift.Tests;
 /// <summary>
 /// A brand-new database for tests that WRITE data: CREATE DATABASE, CREATE SCHEMA dev, then 01 + 02 + 04 + every
 /// migration (exactly what "db setup" does). Each test class that uses it gets its own copy, so writes never touch
-/// the shared seeded database that the read-only tests check (572 rows). Dropped again at the end.
+/// the shared seeded database that the read-only tests check (569 rows). Dropped again at the end.
 /// </summary>
 public sealed class FreshDatabase : IAsyncLifetime
 {

@@ -2,7 +2,27 @@
 
 Read this after CLAUDE.md when a session starts (or after a context reset).
 
-## FULL-STACK RUN (started 2026-11-29) – read this part first
+## CURRENT STATUS (2026-12-02) – Company Reviewer removed – read this part first
+
+- **Team decision 2026-12-02:** the Company Reviewer role is removed completely (branch `remove-company-reviewer`).
+  Governance is back to exactly how it was in the console app and the original prototype: **only the Cloud Admin** works in
+  Governance. Modernization is unchanged.
+- Migration `V002__company_reviewer.sql` is **deleted**; the migrations folder is empty. The app runs on the baseline schema
+  (28 tables, 4 views, 46 foreign keys; fresh `db setup` = 569 rows: Roles 5, Users 25, Notifications 3) that the faculty DB
+  already has, so **no command has to be run on the faculty DB**. `db migrate` stays for future files; the next one is
+  `V003__...` (version 2 may already be recorded on databases where the old V002 was applied - such a database still works,
+  its extra columns are simply unused).
+- Reports: Generate -> list -> View / Open Full Report / Print / Download (no send, no accept / reject, no report status).
+  Companies: list + add company + its analysis / report history (no company logins).
+- Removed: CompanyPortalService, the CompanyReviewer policy, the company-dashboard / company-reports / company-report pages,
+  the console Company Reviewer menu and the Cloud Admin "company logins" / "send report" options, e2e
+  `phase7-company-reviewer.sh`, the Company Reviewer xUnit tests; `db-migrate.bat` is gone from the offline package.
+- Logins: the 5 roles only (see CLAUDE.md section 1).
+- The full-stack section below is **history**: everything it says about the Company Reviewer, V002, the 572 rows / 49 FKs,
+  report sending and the faculty-DB migration no longer applies. The `fullstack-demo` videos were recorded on 2026-11-30,
+  before the removal.
+
+## FULL-STACK RUN (started 2026-11-29) – history (Company Reviewer parts superseded on 2026-12-02)
 
 Owner task (2026-11-29): new role Company Reviewer + easy-to-explain data flow + full-stack app (Web API + the
 prototype pages on top of it), tests (API + Playwright), docs, offline package, web recording, PR merged.
@@ -24,7 +44,8 @@ All 10 steps done: PR #4 squash-merged into `main`, demo videos in release
 Paused once (2026-11-29 ~15:20 IST) by the owner to free memory; resumed and finished 2026-11-30.
 Re-record: fresh database, then `powershell -File tests\web\record\record-all.ps1 -Database <db> -Steps start` (then `web`,
 `console`, `assemble` - one step per call: `-File` passes "a,b" as ONE string). `node record/record-web-demo.js <dir> --dry`
-checks all web steps in ~2 minutes without video.
+checks all web steps in ~2 minutes without video. (2026-12-02: the Company Reviewer chapters / steps were taken out of the
+recording scripts; a new recording would not have them.)
 
 ### Checklist
 
@@ -43,6 +64,9 @@ checks all web steps in ~2 minutes without video.
 - [x] 10. PR green, squash-merged, "Full-stack complete", cleanup (PostgreSQL stopped, worktree removed, test databases dropped)
 
 ### Decisions (full-stack run)
+
+(2026-12-02: F3-F10, the V002 / CI part of F6 and the reviewer part of F26 describe the removed Company Reviewer and are
+kept only as history.)
 
 F1. Worktree + portable PostgreSQL instead of Docker (see above).
 F2. "Same folders": src/SecureShift.Application/Services/{.,Governance,Modernization}; ALL of the old Console/Services moved

@@ -84,7 +84,6 @@ public sealed class AppRunner(ConsoleUi ui, AuthService auth, MenuRunner runner,
             case RoleCodes.Admin: await services.GetRequiredService<AdminMenu>().RunAsync(session); break;
             case RoleCodes.Architect: await services.GetRequiredService<ArchitectMenu>().RunAsync(session); break;
             case RoleCodes.Executive: await services.GetRequiredService<ExecutiveMenu>().RunAsync(session); break;
-            case RoleCodes.CompanyReviewer: await services.GetRequiredService<CompanyReviewerMenu>().RunAsync(session); break;
             default: ui.Error($"Unknown role '{session.RoleCode}'. Ask the Super Admin to fix your account."); break;
         }
         if (session.EndMessage is not null) ui.Warn(session.EndMessage);

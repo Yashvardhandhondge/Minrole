@@ -32,12 +32,6 @@ window.SS = window.SS || {};
           { id: "rules", label: "Rules Configuration", icon: "sliders", href: "governance/rules.html" },
           { id: "reports", label: "Reports", icon: "report", href: "governance/reports.html" }] },
         { group: "Organization", items: [{ id: "companies", label: "Companies", icon: "building", href: "governance/companies.html" }] }
-      ],
-      // Company Reviewer (migration V002): a person of the customer company - only their own company's reports
-      companyreviewer: [
-        { group: "Overview", items: [{ id: "company-dashboard", label: "Dashboard", icon: "home", href: "governance/company-dashboard.html" }] },
-        { group: "Review", items: [{ id: "company-reports", label: "Reports", icon: "report", href: "governance/company-reports.html" }] },
-        { group: "Account", items: [{ id: "profile", label: "Profile & Settings", icon: "settings", href: "profile.html" }] }
       ]
     },
     emdt: {

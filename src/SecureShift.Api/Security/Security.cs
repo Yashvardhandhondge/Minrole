@@ -22,8 +22,6 @@ public static class Policies
     public const string AnyUser = "AnyUser";                 // any logged-in, active user (profile, logout ...)
     public const string SuperAdmin = "SuperAdmin";
     public const string CloudAdmin = "CloudAdmin";
-    public const string CompanyReviewer = "CompanyReviewer";
-    public const string Governance = "Governance";           // Cloud Admin or Company Reviewer (notifications)
     public const string Admin = "Admin";
     public const string Architect = "Architect";
     public const string Executive = "Executive";
@@ -36,8 +34,6 @@ public static class Policies
         [AnyUser] = [],
         [SuperAdmin] = [RoleCodes.SuperAdmin],
         [CloudAdmin] = [RoleCodes.CloudAdmin],
-        [CompanyReviewer] = [RoleCodes.CompanyReviewer],
-        [Governance] = [RoleCodes.CloudAdmin, RoleCodes.CompanyReviewer],
         [Admin] = [RoleCodes.Admin],
         [Architect] = [RoleCodes.Architect],
         [Executive] = [RoleCodes.Executive],
