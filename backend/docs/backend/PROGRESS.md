@@ -54,6 +54,11 @@ http://localhost:5080) by its URL. Folders were moved with `git mv` (history kep
   from the environment (set with `set "..."` in the same Command Prompt), so the password is never written to a file.
   `run\start-frontend.bat` serves `..\frontend` on :5500 and opens the browser. `run\db-migrate.bat` uses the same variable,
   and asks nothing either. The faculty host / database / user names are NOT in the public repository: START-HERE.txt has @FACULTY_HOST@ / @FACULTY_DB@ / @FACULTY_USER@ markers that are filled in only when the ready-to-run zip is built. Sources: `backend/scripts/run/`.
+- **(j) Tables on a desktop** (after looking at the screenshots of the zip test): with "one line per cell" a few tables in
+  half-width cards (Reports, Plans, Dependency links) became a little wider than their card, and the pinned Actions column
+  covered part of a column. Fix: table headers may wrap to 2 lines, long text is cut at 240px (tooltip shows all), 10px
+  side padding on screens wider than 900px. At 1440px only the narrow Components list of Dependency Mapping still scrolls
+  inside its card (allowed: never the page).
 - Gotcha found on the way: after the move, stale `bin/` / `obj/` folders (a static web assets manifest that still pointed
   at the old `wwwroot`) made the WebApplicationFactory tests fail with DirectoryNotFoundException. Delete `bin/` and `obj/`
   after moving folders.
