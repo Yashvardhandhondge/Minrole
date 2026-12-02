@@ -87,13 +87,13 @@ jobs:
           set -o pipefail
           dotnet ef dbcontext scaffold "$SCAFFOLD_CONNECTION" Npgsql.EntityFrameworkCore.PostgreSQL --project src/SecureShift.Data --startup-project src/SecureShift.Console --schema dev --context SecureShiftDbContext --context-dir Context/Generated --output-dir Models/Generated --namespace SecureShift.Data.Models.Generated --context-namespace SecureShift.Data.Context.Generated --no-onconfiguring --no-build 2>&1 | tee scaffold-log.txt
 
-      - name: Check the result (32 entity classes + SecureShiftDbContext.cs)
+      - name: Check the result (33 entity classes + SecureShiftDbContext.cs)
         run: |
           models=$(find src/SecureShift.Data/Models/Generated -name '*.cs' | wc -l)
           {
             echo "## Scaffold result"
             echo ""
-            echo "Entity classes: **$models** (expected 32 = 28 tables + 4 views)"
+            echo "Entity classes: **$models** (expected 33 = 29 tables + 4 views)"
             echo ""
             echo '```'
             ls -1 src/SecureShift.Data/Models/Generated src/SecureShift.Data/Context/Generated
@@ -104,7 +104,7 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           test -f src/SecureShift.Data/Context/Generated/SecureShiftDbContext.cs
-          test "$models" -eq 32
+          test "$models" -eq 33
 
       - name: Build with the generated files
         run: dotnet build SecureShift.sln -c Release

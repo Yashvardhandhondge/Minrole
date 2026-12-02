@@ -2,7 +2,9 @@
    SecureShift - 03_verify_dev.sql   (READ-ONLY: changes nothing)
 
    Checks that schema dev has everything 01 + 02 create:
-     28 tables, 4 views, 46 foreign keys, 569 rows (fresh seed).
+     29 tables, 4 views, 46 foreign keys, 569 rows (fresh seed).
+   29 tables = the 28 baseline tables + "Appointments" (migration V003, no sample rows).
+   A database set up by hand before V003 shows tables=28 (FAIL) until "db migrate" (run\db-migrate.bat) adds it.
    The last result line says  VERIFY RESULT: PASS  or  VERIFY RESULT: FAIL.
 
    How to run (psql):
@@ -76,7 +78,7 @@ WITH expected_tables(name) AS (VALUES
     ('HighRiskPatterns'), ('Reports'), ('Notifications'), ('Enterprises'), ('Classifications'),
     ('ClassificationTechnologies'), ('ClassificationPolicies'), ('Applications'), ('Components'),
     ('Dependencies'), ('Assessments'), ('AssessmentFactors'), ('Simulations'), ('SimulationImpacts'),
-    ('Plans'), ('PlanPhases')
+    ('Plans'), ('PlanPhases'), ('Appointments')
 ),
 expected_views(name) AS (VALUES ('vw_UserLogin'), ('vw_LatestAssessment'), ('vw_PlanSummary'), ('vw_IdentityRisk')),
 dev_objects AS (
@@ -104,10 +106,10 @@ counts AS (
          + (SELECT COUNT(*) FROM dev."PlanPhases"))                                                                  AS total_rows
 )
 SELECT table_count, view_count, fk_count, total_rows,
-       CASE WHEN table_count = 28 AND view_count = 4 AND fk_count = 46 THEN 'PASS' ELSE 'FAIL' END AS schema_check,
+       CASE WHEN table_count = 29 AND view_count = 4 AND fk_count = 46 THEN 'PASS' ELSE 'FAIL' END AS schema_check,
        CASE WHEN total_rows = 569 THEN 'PASS' ELSE 'FAIL' END AS seed_rows_check,
        'VERIFY RESULT: '
-         || CASE WHEN table_count = 28 AND view_count = 4 AND fk_count = 46 AND total_rows = 569 THEN 'PASS' ELSE 'FAIL' END
+         || CASE WHEN table_count = 29 AND view_count = 4 AND fk_count = 46 AND total_rows = 569 THEN 'PASS' ELSE 'FAIL' END
          || format(' (tables=%s, views=%s, fks=%s, rows=%s)', table_count, view_count, fk_count, total_rows) AS result
 FROM counts;
 
