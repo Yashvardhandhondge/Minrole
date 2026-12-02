@@ -2,7 +2,45 @@
 
 Read this after CLAUDE.md when a session starts (or after a context reset).
 
-## CURRENT STATUS (2026-12-02) – Company Reviewer removed – read this part first
+## CURRENT STATUS 2026-12-02 (faculty changes) – read this part first
+
+Branch `faculty-changes`. Faculty review requests, all done:
+
+- **Login page:** the "Remember Me" checkbox is gone; "Forgot Password?" is alone on the right. `SS.store` now only keeps the
+  sidebar collapsed / open.
+- **Book an Appointment is saved** (it was only a popup before). Landing page form (Full Name, Work Email, Product, Preferred
+  Date) is checked in the browser AND on the server, then `POST /api/appointments` (anonymous: the landing page is public)
+  -> `AppointmentsController.Book` -> `AppointmentService.CreateAsync` -> new table `dev."Appointments"` + audit row
+  "Appointment Booked". The success popup shows only after the server saved it; server errors show under the fields.
+  Rules: all fields required; name 3-100 letters / spaces / . ' -; valid email, max 150; product one of the 3; date
+  yyyy-MM-dd, not in the past, at most 12 months ahead (India time). Status New / Contacted / Closed.
+- **Audit row under the Admin:** `AuditLogs.UserId` is NOT NULL (FK to Users) and a visitor has no login, so "Appointment
+  Booked" is written under the first active Admin (else Super Admin), with the detail "Booked by a visitor on the public
+  landing page (no login) · ...". "Appointment Updated" when the Admin changes the status.
+- **Admin Appointments page** (`modernization/appointments.html`, Admin only; sidebar "Appointments" above "Profile &
+  Settings"): table with search + status filter and a "Mark As" dropdown. API: `GET /api/appointments` and
+  `PUT /api/appointments/{id}/status` (policy Admin; other roles 403). 21 controllers now.
+- **Migration `V003__appointments.sql`** (idempotent). `01` also creates the table: a fresh `db setup` = **29 tables**
+  (28 baseline + Appointments), 4 views, 46 FKs, 569 rows; `03_verify` expects these. Re-scaffolded with the scaffold
+  workflow: 33 classes (29 tables + 4 views). `db migrate` now records the baseline by itself when `__SchemaMigrations` is
+  missing, works after the old V002, and refuses a schema without the baseline. Next migration file: **V004**.
+- **Faculty DB: ONE command, once** (agreed with the team): `run\db-migrate.bat` in the zip (= `db status` -> `db migrate`
+  (type YES) -> `db status`, which must end `[OK] All 29 tables, 4 views and 46 foreign keys are present.`). Until then
+  everything works except appointments (API 503 "The database is not up to date ... Run 'db migrate' once").
+  This replaces "no command has to be run on the faculty DB" from the entry below; `db-migrate.bat` is back in the package.
+- **Executive:** "View Breakdown (calculation snapshot)" removed from `review-plan.html` (the Architect's create-plan page
+  keeps it).
+- **Super Admin > Add User:** "User created successfully. Login credentials have been sent to the user's email." There is
+  still no email; the temporary password stays visible in a small "Demo only: temporary password" box. Reset Password is
+  unchanged (share in person).
+- **Responsive clean-up** ("v8" blocks in base / layout / emdt / governance / landing CSS, shell.js, ui.js): every table in a
+  bordered card that scrolls inside the card, one line per cell with "..." + tooltip, sticky headers on long tables (13+
+  rows), tablet = icon sidebar, phone = menu drawer, grids stack, modals fit.
+- **Tests:** xUnit `Api/ApiAppointmentsTests.cs`, `AppointmentsMigrationTests.cs`; Playwright `05-public`, `60-appointments`,
+  `90-responsive` (`SHOTS=1` saves screenshots); `20-superadmin` and `50-executive` updated.
+- Logins unchanged (5 roles).
+
+## STATUS (2026-12-02) – Company Reviewer removed
 
 - **Team decision 2026-12-02:** the Company Reviewer role is removed completely (branch `remove-company-reviewer`).
   Governance is back to exactly how it was in the console app and the original prototype: **only the Cloud Admin** works in

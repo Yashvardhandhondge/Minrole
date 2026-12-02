@@ -13,7 +13,7 @@ both on the same .NET 8 business logic and the same PostgreSQL database.
 | Role | Product | Who it is | What they do | Seeded login |
 |---|---|---|---|---|
 | **Super Admin** | Modernization | SecureShift platform admin | Manages the platform users (add, edit, role, deactivate, reset password), audit logs | arya.mujumdar@secureshift.io / `Super@2026` |
-| **Admin** | Modernization | SecureShift consultant | Enterprises, EMSI classification, application inventory, components, dependencies, digital twin | sachin.kumar@secureshift.io / `Admin@2026` |
+| **Admin** | Modernization | SecureShift consultant | Enterprises, EMSI classification, application inventory, components, dependencies, digital twin, **Appointments** (the "Book an Appointment" requests from the landing page) | sachin.kumar@secureshift.io / `Admin@2026` |
 | **Architect** | Modernization | SecureShift architect | Assessments, simulations, modernization plans (draft, submit) | amanjeet.sharma@secureshift.io / `Architect@2026` |
 | **Executive** | Modernization | Decision maker | Approves or rejects submitted plans (a reason is required to reject) | shivanand.kumatekar@secureshift.io / `Exec@2026` |
 | **Cloud Admin** | Governance | SecureShift cloud security analyst | Companies, Analysis Wizard (the 3 JSON files), identities, findings, generated roles, rules, high-risk patterns, reports (generate, view, print, download), notifications | aarav.mehta@secureshift.io / `Cloud@2026` |
@@ -33,8 +33,13 @@ dotnet run --project src\SecureShift.Api                     # the WEB app: open
 dotnet run --project src\SecureShift.Console                 # the CONSOLE app: same logins, same data
 ```
 
-On the **faculty database** (already created and seeded) skip `db setup`: no `db` command is needed there, just set the
-connection string and run the web or console app.
+On the **faculty database** (already created and seeded) skip `db setup`. Run **one** command there, **once** (agreed with
+the team): `dotnet run --project src\SecureShift.Console -- db migrate` (in the ready-to-run zip: `run\db-migrate.bat`).
+It records the baseline and adds the new `Appointments` table (migration `V003`); nothing else changes. After that just
+set the connection string and run the web or console app. Never run `db setup` / `db seed` there.
+
+The public landing page has a **Book an Appointment** form (no login). Each request is saved in `dev."Appointments"` and
+the **Admin** sees it on the **Appointments** page.
 
 No .NET and no internet on the demo laptop? Use the offline package (`SecureShift-offline.zip`, made by
 `scripts\windows\make-offline-package.ps1`): unzip, then `run.ps1` (console) or `run-web.ps1` (web).
@@ -50,12 +55,12 @@ console menu (SecureShift.Console)                                              
 |---|---|
 | `src/SecureShift.Data` | EF Core model, **scaffolded** from the database (`Models/Generated`, `Context/Generated` - never edited by hand) |
 | `src/SecureShift.Application` | **All** business logic: login, users, governance analysis and scoring, reports, EMDT formulas, plans |
-| `src/SecureShift.Api` | ASP.NET Core 8 Web API (20 controllers, JWT, role policies) + the web pages in `wwwroot` (the original prototype, now on the API) |
+| `src/SecureShift.Api` | ASP.NET Core 8 Web API (21 controllers, JWT, role policies) + the web pages in `wwwroot` (the original prototype, now on the API) |
 | `src/SecureShift.Console` | The console app (numbered menus) + the `db` commands (setup, migrate, status ...) |
-| `database/postgres` | SQL scripts: 01 create, 02 seed, 03 verify, 04 migration history, `migrations/` (empty for now: the app runs on the baseline schema) |
+| `database/postgres` | SQL scripts: 01 create, 02 seed, 03 verify, 04 migration history, `migrations/` (`V003__appointments.sql`: the Appointments table; a fresh `db setup` has 29 tables) |
 | `samples/governance` | Sample input files: Northwind Traders, **CareWell Hospitals** (a new company), `bad/` (error demo) |
 | `tests/SecureShift.Tests` | xUnit: formulas vs. the prototype, database, console menus, **Web API** integration tests |
-| `tests/web` | **Playwright** browser tests, one spec per role (+ the web demo recording) |
+| `tests/web` | **Playwright** browser tests, one spec per role + public page, appointments and responsive layout (+ the web demo recording) |
 | `tests/e2e` | Console end-to-end scripts (keystrokes piped into the real app) |
 
 ## Read next

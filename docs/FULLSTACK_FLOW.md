@@ -18,9 +18,9 @@ user sees red text at once, and the server checks everything again.
 |---|---|---|
 | Page | `src/SecureShift.Api/wwwroot/**/*.html` + `*/js/*.js` | the prototype's look; shows data, collects input, client-side field checks |
 | Data layer | `wwwroot/js/api.js` | the ONLY place that calls the server: `SS.api.get/post/put/del/upload`, JWT in `sessionStorage`, turns errors into messages |
-| Controller | `src/SecureShift.Api/Controllers/*.cs` (20) | HTTP in/out only: reads the request, calls one service method, returns a small record (`Contracts/*.cs`) |
+| Controller | `src/SecureShift.Api/Controllers/*.cs` (21) | HTTP in/out only: reads the request, calls one service method, returns a small record (`Contracts/*.cs`) |
 | Security | `src/SecureShift.Api/Security/Security.cs` | JWT login tokens, role policies, `ActiveUserHandler` (reads the user again on every request) |
-| Errors | `Security/ApiExceptionHandler.cs` | business rule refused -> 400 / 404 ProblemDetails with the console's message |
+| Errors | `Security/ApiExceptionHandler.cs` | business rule refused -> 400 / 404 ProblemDetails with the console's message; a table of a newer migration missing -> 503 "Run 'db migrate' once" |
 | Service | `src/SecureShift.Application/Services/**` | the business logic, one transaction per write, audit rows |
 | EF Core | `src/SecureShift.Data` (scaffolded) | `SecureShiftDbContext` + one class per table |
 | Database | `database/postgres/*.sql` + `migrations/` | tables, CHECK rules, foreign keys |
@@ -42,6 +42,27 @@ user sees red text at once, and the server checks everything again.
    - `MustChangePassword` (temporary password) -> `403` until the password is changed (only me / change password / logout work);
    - checks the **policy** of the endpoint (`[Authorize(Policy = Policies.CloudAdmin)]` ...) -> `403` "You do not have access to this page."
    The page sends you to the login page on 401 and to the password page on the temporary-password 403.
+
+Only **two** endpoints work without a token (`[AllowAnonymous]`): `POST /api/auth/login` and `POST /api/appointments`
+(the public landing page's Book an Appointment form, see below). Every other endpoint needs a valid JWT. The login page has
+no "Remember Me": the token always lives only in sessionStorage.
+
+---
+
+## A request without login: Book an Appointment
+
+1. `index.html` (`js/pages/landing.js`) checks the 4 fields, then sends
+   `POST /api/appointments` `{"fullName": "...", "workEmail": "...", "product": "Both", "preferredDate": "2026-12-15"}`
+   (no `Authorization` header: the landing page is public).
+2. `AppointmentsController.Book` calls `AppointmentService.CreateAsync`, which checks every field again and does
+   `INSERT dev."Appointments"` (Status `New`) + `INSERT dev."AuditLogs"` ("Appointment Booked", under the first active Admin,
+   because `AuditLogs.UserId` cannot be empty) in **one transaction**.
+3. Answer `201 Created` + a message; only then does the page show the success popup. A wrong field gives `400` with one line
+   per field, shown under the inputs. If the database does not have the table yet (V003 not applied) the answer is
+   `503` "The database is not up to date ... Run 'db migrate' once (run\db-migrate.bat)".
+4. The **Admin** reads them on `modernization/appointments.html`: `GET /api/appointments?search=&status=` (newest first) and
+   `PUT /api/appointments/{id}/status` `{"status": "Contacted"}`. Both use the policy `Admin`: any other role gets `403`,
+   no token gets `401`.
 
 ---
 

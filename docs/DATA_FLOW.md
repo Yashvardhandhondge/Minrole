@@ -86,6 +86,8 @@ Every other field of the Azure export is ignored. Each file may be a JSON array 
 There is **no self sign-up and no email**. Every account is created by someone above it, and the first password is a
 **temporary password** (`Temp@NNNNx`) shown **once on screen**; the creator gives it to the person directly; the
 person must change it at the first login (`dev."Users"."MustChangePassword" = true`).
+(The web Add User popup says "Login credentials have been sent to the user's email", as the faculty asked, but nothing is
+sent: the temporary password stays visible in a small "Demo only: temporary password" box.)
 
 ```mermaid
 flowchart TD
@@ -160,3 +162,33 @@ flowchart LR
 
 Only the **Cloud Admin** can open the Governance pages and call the Governance API (policy `CloudAdmin`); every other role
 gets "You do not have access to this page." (tested in `tests/SecureShift.Tests/Api`).
+
+---
+
+## 6. Book an Appointment (the public landing page)
+
+A visitor (no login) fills the **Book an Appointment** form on the landing page (`index.html`): Full Name, Work Email,
+Product (Cloud Governance / Application Modernization - EMDT / Both) and Preferred Date.
+
+```mermaid
+flowchart LR
+  V["Visitor on index.html<br/>(no login)"] -->|"POST /api/appointments"| S["AppointmentService.CreateAsync<br/>(checks every field again)"]
+  S --> T[("dev.Appointments<br/>Status = New")]
+  S --> L[("dev.AuditLogs<br/>Appointment Booked")]
+  T -->|"GET /api/appointments"| A["Admin: Appointments page<br/>Mark As Contacted / Closed"]
+```
+
+1. **Checks** - in the browser and again on the server (`AppointmentService`): all fields required; name 3-100 letters,
+   spaces and `. ' -`; a valid email (max 150); product one of the 3; date not in the past and at most 12 months ahead
+   (India time). A wrong field: the message shows under it and **nothing is saved**.
+2. **Saved** - one `dev."Appointments"` row (Status `New`) + one audit row "Appointment Booked", in **one transaction**.
+   The success popup shows only after the server has saved it.
+3. **Who sees it** - only the **Admin** (Modernization), on **Appointments** in the sidebar (`modernization/appointments.html`):
+   newest first, search, status filter, and **Mark As** New / Contacted / Closed (audit row "Appointment Updated").
+   Every other role gets 403 from `GET /api/appointments`.
+4. **Why the audit row is under the Admin** - `dev."AuditLogs"."UserId"` must point to a real user and a visitor has no
+   login, so the row is written under the first active Admin (the person who receives the requests); its detail says
+   "Booked by a visitor on the public landing page (no login)".
+
+The table comes from migration `database/postgres/migrations/V003__appointments.sql` (on the faculty DB: run `db migrate`
+once, `run\db-migrate.bat` in the zip). There is no email here either: the Admin contacts the visitor directly.

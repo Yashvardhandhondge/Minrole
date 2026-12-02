@@ -255,11 +255,11 @@
 <table class="t">
   <tr><th style="width:38mm">Layer</th><th>Technology</th><th style="width:52mm">Where in the code</th></tr>
   <tr><td>Web pages</td><td>HTML, CSS and plain JavaScript (the look of the v7 prototype). One file, <b>js/api.js</b>, talks to the server with <span class="mono">fetch</span>.</td><td class="mono">src/SecureShift.Api/wwwroot</td></tr>
-  <tr><td>Web API</td><td>ASP.NET Core 8 Web API, 20 controllers, small response records (Contracts), Swagger in Development</td><td class="mono">src/SecureShift.Api</td></tr>
+  <tr><td>Web API</td><td>ASP.NET Core 8 Web API, 21 controllers, small response records (Contracts), Swagger in Development</td><td class="mono">src/SecureShift.Api</td></tr>
   <tr><td>Security</td><td>JWT bearer tokens (HMAC-SHA256, 8 hours), role policies, fresh user check on every request, ASP.NET Core Identity V3 password hashes</td><td class="mono">src/SecureShift.Api/Security</td></tr>
   <tr><td>Business logic</td><td>C# services, one transaction per write, audit rows. The console app uses the same services.</td><td class="mono">src/SecureShift.Application</td></tr>
   <tr><td>Data access</td><td>EF Core 8, database-first (classes scaffolded from the database), Npgsql 8</td><td class="mono">src/SecureShift.Data</td></tr>
-  <tr><td>Database</td><td>PostgreSQL 16, schema <span class="mono">dev</span>: 28 tables, 4 views</td><td class="mono">database/postgres</td></tr>
+  <tr><td>Database</td><td>PostgreSQL 16, schema <span class="mono">dev</span>: 29 tables (28 + Appointments), 4 views</td><td class="mono">database/postgres</td></tr>
   <tr><td>Tests</td><td>xUnit (also the real API in memory on a real PostgreSQL), Playwright browser tests, GitHub Actions on every push</td><td class="mono">tests/</td></tr>
   <tr><td>Runtime</td><td>.NET 8 (<span class="mono">net8.0</span> in every project)</td><td></td></tr>
 </table>
@@ -283,7 +283,7 @@ dotnet run --project src\SecureShift.Api</pre></div>
   <figcaption><span class="fignum"></span>The login page</figcaption>
   <div class="pic">{{img:s1-login:74}}</div>
   <dl class="notes">
-    <dt>What you see</dt><dd>The SecureShift login card: email, password (dots; the eye icon shows it), <b>Remember Me</b> (keeps only the email in this browser) and <b>Forgot Password</b> (no email is sent - it says: contact your Super Admin).</dd>
+    <dt>What you see</dt><dd>The SecureShift login card: email, password (dots; the eye icon shows it) and <b>Forgot Password</b> on the right (no email is sent - it says: contact your Super Admin). Nothing is remembered in the browser.</dd>
     <dt>What to say</dt><dd>"There is no sign-up page: every account is created inside SecureShift. The page checks the email format first, then sends email and password to the server: <span class="mono">POST /api/auth/login</span>."</dd>
     <dt>Clicks</dt><dd>Open <b>http://localhost:5080/login.html</b>. Type <span class="mono">aarav.mehta@secureshift.io</span>.</dd>
   </dl>
@@ -888,7 +888,7 @@ LIMIT 5;</pre></div>
   <div class="down">LINQ queries, SaveChangesAsync</div>
   <div class="box b-ef"><div class="bt">EF Core 8 <span>src/SecureShift.Data (scaffolded, never edited)</span></div><span class="mono">SecureShiftDbContext</span>: a new DbContext per action, <span class="mono">AsNoTracking()</span> for reads, one class per table and view</div>
   <div class="down">SQL (Npgsql)</div>
-  <div class="box b-db"><div class="bt">PostgreSQL 16 <span>schema dev</span></div>28 tables, 4 views, CHECK / UNIQUE / FOREIGN KEY rules - the last wall</div>
+  <div class="box b-db"><div class="bt">PostgreSQL 16 <span>schema dev</span></div>29 tables, 4 views, CHECK / UNIQUE / FOREIGN KEY rules - the last wall</div>
 </div>
 
 <h2 class="sec pc">C.2 Front end to back end: js/api.js and a controller</h2>
@@ -947,14 +947,14 @@ LIMIT 5;</pre></div>
   <tr><td class="path">SecureShift.sln</td><td>the solution; every project targets net8.0</td></tr>
   <tr><td class="path">src/SecureShift.Api/</td><td>ASP.NET Core 8 Web API + the web pages (http://localhost:5080)</td></tr>
   <tr><td class="path">&nbsp;&nbsp;Program.cs</td><td>start-up: services, JWT, Swagger, static pages</td></tr>
-  <tr><td class="path">&nbsp;&nbsp;Controllers/</td><td>20 controllers; Governance: GovernanceControllers.cs, AuditLogsAndNotificationsControllers.cs (bell), AuthController.cs (login)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;Controllers/</td><td>21 controllers; Governance: GovernanceControllers.cs, AuditLogsAndNotificationsControllers.cs (bell), AuthController.cs (login)</td></tr>
   <tr><td class="path">&nbsp;&nbsp;Contracts/</td><td>small response records: GovernanceContracts.cs, PlatformContracts.cs ...</td></tr>
   <tr><td class="path">&nbsp;&nbsp;Security/</td><td>Security.cs (JWT, policies, ActiveUserHandler), ApiExceptionHandler.cs (errors &rarr; ProblemDetails)</td></tr>
   <tr><td class="path">&nbsp;&nbsp;wwwroot/</td><td>the pages: login.html, logout.html, profile.html; js/api.js = THE data layer; js/common/ (core.js, ui.js, shell.js = menu and bell, governance.js); governance/ (dashboard, analysis, identities, identity-detail, findings, roles, rules, reports, companies: .html + js/*.js)</td></tr>
   <tr><td class="path">src/SecureShift.Application/</td><td>ALL business logic. Services/Governance/: GovernanceService, AnalysisService, GovernanceScoring, GovernanceInput (the 4 checks)</td></tr>
   <tr><td class="path">src/SecureShift.Data/</td><td>EF Core: Models/Generated and Context/Generated (scaffolded, never edited), Partials/</td></tr>
   <tr><td class="path">src/SecureShift.Console/</td><td>the console app (same services)</td></tr>
-  <tr><td class="path">database/postgres/</td><td>01 create, 02 seed, 03 verify, 04 migration history, migrations/</td></tr>
+  <tr><td class="path">database/postgres/</td><td>01 create, 02 seed, 03 verify, 04 migration history, migrations/ (V003__appointments.sql)</td></tr>
   <tr><td class="path">samples/governance/</td><td>the 3 sample files, bad/ (error demo), carewell-hospitals/</td></tr>
   <tr><td class="path">tests/</td><td>SecureShift.Tests (xUnit + API tests), web (Playwright), e2e (console scripts)</td></tr>
   <tr><td class="path">docs/</td><td>FULLSTACK_FLOW.md, DATA_FLOW.md, FACULTY_QA.md, presentation/ (this guide and its generator)</td></tr>
@@ -974,7 +974,7 @@ LIMIT 5;</pre></div>
 <div class="callout qa"><span class="ct">11. What if a user is deactivated while logged in? And what does logout do?</span>The next request gets 401 "Your account is no longer active. You have been logged out." because the user is read fresh every time. Logout writes the audit row and the browser deletes the token; the token itself is not stored on the server and would expire after 8 hours.</div>
 <div class="callout qa"><span class="ct">12. How are passwords stored?</span>As ASP.NET Core Identity V3 hashes (PBKDF2 with HMAC-SHA512, 100,000 iterations, random salt). Old upper-case SHA-256 hashes are accepted once and upgraded at that login. Plain passwords are never stored or logged.</div>
 <div class="callout qa"><span class="ct">13. Is every change saved safely?</span>Every write runs in one transaction with its audit row: the analysis ({{runInsertTotal}} rows in our run), the report (report + audit row), a company, a rule change. On an error everything is rolled back. The database adds CHECK, UNIQUE and foreign-key rules.</div>
-<div class="callout qa"><span class="ct">14. Why database-first EF Core, and how is the schema changed?</span>The faculty database already existed, so the C# classes are scaffolded from it and never edited by hand. A change is a numbered SQL file in <span class="mono">database/postgres/migrations</span>, applied by <span class="mono">db migrate</span>, then the classes are scaffolded again. We never run EF migrations or EnsureCreated.</div>
+<div class="callout qa"><span class="ct">14. Why database-first EF Core, and how is the schema changed?</span>The faculty database already existed, so the C# classes are scaffolded from it and never edited by hand. A change is a numbered SQL file in <span class="mono">database/postgres/migrations</span>, applied by <span class="mono">db migrate</span>, then the classes are scaffolded again. Example: <span class="mono">V003__appointments.sql</span> adds the Appointments table; on the faculty database one <span class="mono">db migrate</span> (<span class="mono">run\db-migrate.bat</span>) records the baseline and applies it. We never run EF migrations or EnsureCreated.</div>
 <div class="callout qa"><span class="ct">15. How do you know it works?</span>xUnit tests compare the formulas with the prototype's numbers and run the real API in memory on a real PostgreSQL; Playwright clicks through the pages in a real browser (e.g. <span class="mono">tests/web/specs/10-cloudadmin.spec.js</span>); GitHub Actions runs everything on every push with a <span class="mono">postgres:16</span> database.</div>
 
 </div>

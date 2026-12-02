@@ -67,8 +67,10 @@ dotnet build
 dotnet run --project src/SecureShift.Console -- db status
 ```
 
-`db status` prints the server, database and user, checks the **28 tables and 4 views**,
-shows the rows per table and the total, and lists the applied migrations.
+`db status` prints the server, database and user, checks the **28 baseline tables, the `Appointments` table (V003) and
+the 4 views**, shows the rows per table and the total, and lists the applied migrations. When everything is there it ends
+with `[OK] All 29 tables, 4 views and 46 foreign keys are present.` If it says `+ Appointments : MISSING ... -> run: db migrate`,
+run `db migrate` once (section 5a).
 
 ---
 
@@ -78,11 +80,11 @@ Run them like this: `dotnet run --project src/SecureShift.Console -- <command>`
 
 | Command | What it does | When to use it | Changes data? |
 |---|---|---|---|
-| `db status` | Shows server, database, user, the 28 tables / 4 views / 46 foreign keys, rows per table, migrations | Any time | No |
-| `db setup` | Runs `01` (create) + `02` (seed) + `04` (migration history) | Only on a **brand-new, empty** `dev` schema. It refuses if any SecureShift table exists | Yes |
+| `db status` | Shows server, database, user, the 28 baseline tables + `Appointments` / 4 views / 46 foreign keys, rows per table, migrations | Any time | No |
+| `db setup` | Runs `01` (create, 29 tables) + `02` (seed) + `04` (migration history), then records the migration files (V003) | Only on a **brand-new, empty** `dev` schema. It refuses if any SecureShift table exists | Yes |
 | `db seed` | Runs `02` (loads the 569 sample rows) | Only when all 28 tables exist and are **empty**. It refuses otherwise | Yes |
-| `db migrate` | Applies new files from `database/postgres/migrations` (`V003__...sql`, `V004__...`) in order, each in its own transaction, and records them in `dev."__SchemaMigrations"`. The folder is **empty at the moment**, so it has nothing to do | Only after someone adds a migration file (none today) | Yes |
-| `db baseline` | Only creates `dev."__SchemaMigrations"` and records "version 1 = baseline". Does not touch any SecureShift table | Only on a database that was set up by hand (like the faculty DB), and only when a migration file has to be applied there one day | Only the history table |
+| `db migrate` | Applies new files from `database/postgres/migrations` (today: `V003__appointments.sql`, later `V004__...`) in order, each in its own transaction, and records them in `dev."__SchemaMigrations"`. If that history table is missing (a database set up by hand, like the faculty DB) it first records the baseline by itself (same as `db baseline`). It refuses a schema without the 28 baseline tables (use `db setup` there) | Once on the faculty DB (adds the Appointments table), and again whenever someone adds a migration file | Yes |
+| `db baseline` | Only creates `dev."__SchemaMigrations"` and records "version 1 = baseline". Does not touch any SecureShift table | Rarely needed now: `db migrate` does this step by itself when the history is missing | Only the history table |
 | `smoke` | Counts Users / Roles / Companies / Enterprises through EF Core (expected 25 / 5 / 10 / 3) | To prove the app can read the DB | No |
 | `help` | Lists the commands | Any time | No |
 
@@ -99,24 +101,36 @@ dotnet run --project src/SecureShift.Console -- db migrate --yes
 
 ### 5a. The faculty database (already created and seeded by Vedant) — the normal case
 
-**Nothing to run.** The faculty database already has the full baseline schema (28 tables, 4 views, 46 foreign keys) and
-the app runs on exactly that schema. Just set the connection string (step 2) and start the web app (section 6) or the
-console app (section 6b).
+**One command, once** (agreed with the team, one person runs it). The faculty database already has the full baseline
+schema (28 tables, 4 views, 46 foreign keys, the sample data). Since 2026-12-02 the landing page's **Book an Appointment**
+form saves each request in a new table `dev."Appointments"` (migration `V003__appointments.sql`). The faculty DB does not
+have that table yet, so set the connection string (step 2) and run `db migrate` one time:
+
+```powershell
+dotnet run --project src/SecureShift.Console -- db status      # read-only: "+ Appointments : MISSING ... -> run: db migrate"
+dotnet run --project src/SecureShift.Console -- db migrate     # type YES
+dotnet run --project src/SecureShift.Console -- db status      # must end: [OK] All 29 tables, 4 views and 46 foreign keys are present.
+```
+
+In the ready-to-run zip the same three steps are in **`run\db-migrate.bat`** (it asks for the password without showing it).
+
+What `db migrate` does there: the faculty DB was set up by hand, so it has no migration history yet. `db migrate` first
+creates `dev."__SchemaMigrations"` and records version 1 = baseline (no SecureShift table or row is changed), then applies
+V003 (creates the empty `Appointments` table) in one transaction. Nothing else changes. Running it a second time just says
+the database is up to date.
+
+Until it has run, the app works as before, except appointments: booking or opening the Appointments page gets the message
+`The database is not up to date ... Run 'db migrate' once (run\db-migrate.bat)` (HTTP 503) and nothing is saved.
+
+After that, just start the web app (section 6) or the console app (section 6b).
 
 **Never run `db setup` or `db seed` here.** (They would refuse anyway, but do not try.)
 
-If you want to check the connection first, these two commands only **read** the database:
-
-```powershell
-dotnet run --project src/SecureShift.Console -- db status      # should say 28 of 28 tables, 4 of 4 views
-dotnet run --project src/SecureShift.Console -- smoke
-```
-
-The migrations folder is empty, so there is nothing to migrate. (Only if a migration file is added one day: one person runs
-`db baseline` once and then `db migrate` on the faculty DB, after the team agrees.)
+To check the connection only, these two commands **read** the database: `db status` and `smoke`.
 
 If someone applied the old migration V002 to a database earlier (it was removed on 2026-12-02), that database still works:
-its extra columns and foreign keys are simply not used (`db status` mentions the extra foreign keys).
+its extra columns and foreign keys are simply not used (`db status` mentions the extra foreign keys), and `db migrate`
+applies V003 after it.
 
 ### 5b. A brand-new empty database (your own test database)
 
@@ -142,7 +156,8 @@ psql "host=YOUR_HOST port=5432 dbname=YOUR_DATABASE user=YOUR_USERNAME" -v ON_ER
 psql "host=YOUR_HOST port=5432 dbname=YOUR_DATABASE user=YOUR_USERNAME" -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql
 ```
 
-After the 3 scripts the last line of `03` says `VERIFY RESULT: PASS (tables=28, views=4, fks=46, rows=569)`.
+After the 3 scripts the last line of `03` says `VERIFY RESULT: PASS (tables=29, views=4, fks=46, rows=569)`
+(29 tables = the 28 baseline tables + `Appointments`; `01` creates it too, it has no sample rows).
 These 3 scripts do not create the migration history: before you ever use `db migrate` on this database, run `db baseline`
 once (or `04_migration_history.sql`). (`db setup` does all of this in one go.)
 
@@ -242,12 +257,13 @@ dotnet SecureShift.Console.dll
 Never change the tables by hand in SQLTools and never run `dotnet ef migrations`.
 Every change is a small SQL file. Full rules: `database/postgres/migrations/README.md`.
 
-1. Make a branch and a new file with the next number. The next number is **V003** (not V002: some databases already
-   have version 2 recorded from a migration that was removed), for example `V003__add_user_nickname.sql`:
+1. Make a branch and a new file with the next number. `V003__appointments.sql` already exists, so the next number is
+   **V004** (never reuse 2 or 3: some databases already have version 2 recorded from a migration that was removed),
+   for example `V004__add_user_nickname.sql`:
 
    ```powershell
    git checkout -b add-user-nickname
-   notepad database\postgres\migrations\V003__add_user_nickname.sql
+   notepad database\postgres\migrations\V004__add_user_nickname.sql
    ```
 
    Example content (no `BEGIN` / `COMMIT` — the app adds the transaction):
@@ -266,8 +282,8 @@ Every change is a small SQL file. Full rules: `database/postgres/migrations/READ
 3. Push the file and run the **scaffold** workflow on GitHub (it re-creates the EF Core classes from 01 + all V files):
 
    ```powershell
-   git add database/postgres/migrations/V003__add_user_nickname.sql
-   git commit -m "V003: add user nickname"
+   git add database/postgres/migrations/V004__add_user_nickname.sql
+   git commit -m "V004: add user nickname"
    git push -u origin add-user-nickname
    gh workflow run scaffold.yml --ref add-user-nickname
    ```
@@ -290,11 +306,11 @@ Every change is a small SQL file. Full rules: `database/postgres/migrations/READ
 
    ```powershell
    git add src/SecureShift.Data
-   git commit -m "Re-scaffold EF models after V003"
+   git commit -m "Re-scaffold EF models after V004"
    git push
    ```
 
-6. After the PR is merged, one person runs `db baseline` (only the first time) and `db migrate` on the faculty DB.
+6. After the PR is merged, one person runs `db migrate` on the faculty DB (it records the baseline by itself if needed).
 
 Never edit the files in `Models/Generated` or `Context/Generated` by hand — the next scaffold would overwrite them.
 Extra code for a generated class goes in a partial class in `src/SecureShift.Data/Partials/`.
@@ -330,9 +346,15 @@ What the tests cover:
 - **End-to-end:** `tests/e2e/phase*.sh` pipe keystrokes into the real built app and check the database with psql
   (`phase6-full-workflow.sh` = Super Admin → Admin → Architect → Executive → Cloud Admin in one run).
 - **Web API:** `tests/SecureShift.Tests/Api/*.cs` start the real API in memory (WebApplicationFactory) on its own fresh
-  database and call every endpoint group over HTTP (login, role rules, every page's data).
-- **Browser (Playwright):** `tests/web/specs/*.spec.js`, one file per role, click through the real pages. They need the
-  API running on a **fresh** database:
+  database and call every endpoint group over HTTP (login, role rules, every page's data). `ApiAppointmentsTests.cs`:
+  booking checks, 201 when saved, only the Admin may list / change appointments, 503 when V003 is missing.
+- **Migration:** `AppointmentsMigrationTests.cs` runs `db migrate` on a faculty-like database without history, on one that
+  has the old V002 recorded, refuses an empty schema, and applies V003 twice safely.
+- **Browser (Playwright):** `tests/web/specs/*.spec.js`, one file per role, plus `05-public` (landing + login page, no
+  Remember Me), `60-appointments` (booking saved, server errors, only the Admin sees it) and `90-responsive` (every page of
+  every role at 1440 / 768 / 390 px wide: no sideways page scroll, tables inside cards, phone drawer, modals fit;
+  `$env:SHOTS = "1"` also saves screenshots to `tests/web/test-results/responsive`). They click through the real pages
+  and need the API running on a **fresh** database:
 
 ```powershell
 # a fresh database (db setup), then the API in a second window:
@@ -360,9 +382,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs everything on every push agains
 | `password authentication failed for user ...` | Wrong user name or password in the connection string. |
 | `permission denied for schema dev` | Your DB user has no rights on `dev`. Ask the DB admin. |
 | `'dotnet' is not recognized` | Close PowerShell and open it again after installing .NET (step 1). |
-| `db setup` says `Refusing: schema dev already has ... table(s)` | That is the safety check. The faculty DB is already set up: run nothing there, never setup. |
+| `db setup` says `Refusing: schema dev already has ... table(s)` | That is the safety check. The faculty DB is already set up: never setup there, only `db migrate` once (section 5a). |
 | `db seed` says `Refusing: ... table(s) already have rows` | The seed only runs on empty tables, so it can never create duplicates. |
-| `db migrate` says `There is no migration history` | Only matters when a migration file exists (none today). Run `db baseline` (faculty DB) or `db setup` (new DB) first. |
+| `db migrate` says `There is no migration history ... and the SecureShift baseline is not complete` | The schema does not have the 28 baseline tables, so nothing was changed. On a brand-new empty `dev` schema run `db setup` instead. (On the faculty DB the baseline is complete, so `db migrate` records it by itself.) |
+| Booking an appointment or the Appointments page says `The database is not up to date ... Run 'db migrate' once` | The `Appointments` table (V003) is missing. Run `db migrate` once (section 5a; `run\db-migrate.bat` in the zip). |
 | `... was changed after it was applied` | Someone edited a migration file that already ran. Put the file back and add a **new** V file instead. |
 | `SQL script not found` | Build again: `dotnet build` (the scripts are copied next to the app at build time). |
 | `Cannot write DateTime with Kind=Local to PostgreSQL type 'timestamp with time zone'` (later phases) | Use `DateTime.UtcNow`, not `DateTime.Now`, for `timestamptz` columns. |

@@ -1,4 +1,4 @@
-# Faculty review - 25 likely questions, short answers
+# Faculty review - 27 likely questions, short answers
 
 Each answer points to the file or table that proves it.
 
@@ -41,6 +41,8 @@ Executive). No self sign-up. There are 5 roles; the customer companies have no l
 **8. How does a new user get a password? Is email used?**
 No email at all. The server makes a temporary password `Temp@NNNNx`, shows it **once** to the creator, who gives it to the
 person; at the first login the person must change it (`MustChangePassword`). The server refuses every other request until then.
+(The web Add User popup says "Login credentials have been sent to the user's email", as the faculty asked, but nothing is
+sent: the password stays visible under it in a small "Demo only: temporary password" box.)
 
 **9. Who works in Cloud Governance? Does the customer company log in?**
 Only the **Cloud Admin** - exactly like the console app and the original prototype. The customer company has no login: it
@@ -103,10 +105,11 @@ accepted once and upgraded to V3 at that login. Plain passwords are never stored
 
 **20. Why Database-First EF Core, and how do you change the schema?**
 The faculty database already existed, so the C# classes are **scaffolded** from it and never edited by hand. A change is a
-numbered SQL file (`database/postgres/migrations/V003__short_name.sql`, the folder is empty today) applied by `db migrate`
-in one transaction and recorded in `dev."__SchemaMigrations"`; then the scaffold workflow regenerates the classes. We never
-run EF migrations or `EnsureCreated`. The app runs on the baseline schema the faculty database already has, so nothing has to
-be run there.
+numbered SQL file in `database/postgres/migrations/` applied by `db migrate` in one transaction and recorded in
+`dev."__SchemaMigrations"`; then the scaffold workflow regenerates the classes. We never run EF migrations or `EnsureCreated`.
+Real example: `V003__appointments.sql` adds the `Appointments` table; the next file will be `V004__...`. The faculty
+database needs **one command, once**: `db migrate` (`run\db-migrate.bat` in the zip). It records the baseline (the database
+was set up by hand) and adds the Appointments table - nothing else changes. `db setup` / `db seed` are never run there.
 
 **21. Why does the API send small records instead of the entities?**
 So we decide exactly what leaves the server (never `PasswordHash`) and the JSON stays simple (`Contracts/*.cs`). Inside the
@@ -126,10 +129,26 @@ console end-to-end scripts. GitHub Actions runs everything on every push with a 
 
 **24. What is written to the audit log?**
 Logins (web and console), logouts, failed and blocked logins, user add / edit / role / status / password reset, company
-added, analysis run, report generated, generated-role changes, rule and pattern changes, and every Modernization write (enterprise, classification, application, component, dependency, assessment, simulation, plan, decision).
+added, analysis run, report generated, generated-role changes, rule and pattern changes, every Modernization write (enterprise, classification, application, component, dependency, assessment, simulation, plan, decision), and appointments ("Appointment Booked", "Appointment Updated").
 Super Admin > Audit Logs shows them with filters.
 
 **25. How do you run it on the TCS laptop without internet?**
 The offline package `SecureShift-offline.zip` contains the published web app, the console app, the database scripts and the
 portable PostgreSQL. Unzip, run `setup-postgres-portable.ps1` once, then `run-web.ps1` (opens http://localhost:5080) or
 `run.ps1` (console). See [backend/TCS_LAPTOP_SETUP.md](backend/TCS_LAPTOP_SETUP.md).
+
+### Appointments
+
+**26. What happens when a visitor clicks "Book an Appointment"?**
+The landing page (`index.html`, no login) checks the 4 fields, then `POST /api/appointments` (the only endpoint besides login
+that needs no login) -> `AppointmentsController.Book` -> `AppointmentService.CreateAsync`, which checks every field again
+(name 3-100 letters, valid email, one of the 3 products, a date from today up to 12 months ahead) and does
+`INSERT dev."Appointments"` (Status `New`) + `INSERT dev."AuditLogs"` in **one transaction**. The success popup shows only after
+the server saved it. Only the **Admin** sees the requests (sidebar **Appointments**) and marks them Contacted / Closed; every
+other role gets 403. Details: [DATA_FLOW.md section 6](DATA_FLOW.md#6-book-an-appointment-the-public-landing-page).
+
+**27. A visitor has no login - whose name is on the "Appointment Booked" audit row?**
+`dev."AuditLogs"."UserId"` is NOT NULL and is a foreign key to `dev."Users"`, so every audit row must belong to a real user.
+The row is written under the first active **Admin** (the person who receives the requests; if there is none, the first active
+Super Admin), and its detail says "Booked by a visitor on the public landing page (no login)", so nobody mistakes it for
+something the Admin did. We did not change the AuditLogs table for this (the baseline schema stays as it is).

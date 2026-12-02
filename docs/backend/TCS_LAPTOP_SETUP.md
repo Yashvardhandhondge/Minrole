@@ -200,8 +200,8 @@ dotnet $app smoke
 You should see:
 
 ```
-Now: 28 tables, 4 views, 46 foreign keys, 569 rows.
-[OK] All 28 tables, 4 views and 46 foreign keys are present.
+Now: 29 tables, 4 views, 46 foreign keys, 569 rows.
+[OK] All 29 tables, 4 views and 46 foreign keys are present.
 [OK] EF Core can read the database and the counts match the fresh seed (25 / 5 / 10 / 3).
 ```
 
@@ -276,10 +276,17 @@ $env:ConnectionStrings__SecureShiftDb = "Host=FACULTY_HOST;Port=5432;Database=FA
 dotnet $app db status
 ```
 
-Nothing else has to be run on the faculty database: it already has the baseline schema (28 tables, 4 views, 46 foreign
-keys) and the app runs on exactly that. `dotnet $app` runs the app on the faculty database. (`db baseline` + `db migrate`
-are only needed if a migration file is added one day; the migrations folder is empty today.) Never put the real password
-in a file that Git tracks.
+The faculty database already has the baseline schema (28 tables, 4 views, 46 foreign keys). It needs **one command,
+once** (agreed with the team, one person runs it), to add the `Appointments` table (migration `V003__appointments.sql`):
+
+```powershell
+dotnet $app db migrate      # type YES; records the baseline first, then applies V003
+dotnet $app db status       # must end: [OK] All 29 tables, 4 views and 46 foreign keys are present.
+```
+
+(In the ready-to-run zip this is `run\db-migrate.bat`.) Nothing else changes. Until it has run, everything works except
+Book an Appointment and the Admin's Appointments page. After that, `dotnet $app` runs the app on the faculty database.
+Never put the real password in a file that Git tracks.
 
 ---
 
@@ -337,6 +344,6 @@ then close and reopen PowerShell. Without admin rights you can use the official 
 (`-InstallDir $HOME\.dotnet -Channel 8.0`) and add `$HOME\.dotnet` to PATH for your user.
 
 **"db setup" refuses ("already has SecureShift tables")** – the database is already set up. Just run the app, or use
-`run.ps1 -Reset` for a fresh local copy. On the faculty database run nothing (it is already set up), never setup.
+`run.ps1 -Reset` for a fresh local copy. On the faculty database never run setup: only `db migrate` once (section 8).
 
 **The app looks frozen** – it waits for your answer after `Choose:`. Type a number and press Enter.

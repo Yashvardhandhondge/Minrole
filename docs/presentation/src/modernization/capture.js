@@ -186,7 +186,7 @@ async function superAdmin(page) {
   await snap(page, 'sa-add-user', { clip: '.modal', marks: ['#uf-name', '#uf-email', '#uf-phone', '#uf-role', '#uf-submit'] });
   await page.click('#uf-submit');
   await page.locator('.modal h2', { hasText: 'User Created' }).waitFor();
-  await snap(page, 'sa-user-created', { clip: '.modal', marks: ['#temp-pw', '#login-details', '#copy-details'] });
+  await snap(page, 'sa-user-created', { clip: '.modal', marks: ['#created-msg', '#demo-temp', '#copy-details'] });
   await page.click('#details-ok');
 
   // Edit user
@@ -238,6 +238,25 @@ async function superAdmin(page) {
   await open(page, '/modernization/audit-logs.html');
   await snap(page, 'sa-audit', { full: true, marks: ['#f-search', '#f-action', '#f-user', '#btn-clear', '#log-table table thead', '#log-table .table-foot'] });
   await logout(page);
+}
+
+/** A visitor books a demo on the public home page (no login); the Admin sees it on the Appointments page. */
+async function visitorBooks(page) {
+  console.log('Visitor books an appointment');
+  const d = new Date(Date.now() + 14 * 86400000);
+  const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  await page.goto('/index.html');
+  await page.waitForLoadState('networkidle');
+  await page.click('#btn-appointment');
+  await page.fill('#ap-name', 'Kavya Reddy');
+  await page.fill('#ap-email', 'kavya.reddy@adventureworks.com');
+  await page.selectOption('#ap-product', 'Application Modernization - EMDT');
+  await page.fill('#ap-date', day);
+  await snap(page, 'pub-book-appointment', { clip: '.modal', marks: ['#ap-name', '#ap-product', '#ap-date', '#ap-submit'] });
+  await page.click('#ap-submit');
+  await page.locator('#ap-success').waitFor();
+  await snap(page, 'pub-appointment-saved', { clip: '.modal', marks: ['#ap-success'] });
+  await page.click('#ap-ok');
 }
 
 async function admin(page) {
@@ -354,6 +373,12 @@ async function admin(page) {
   await page.locator('#twin-svg .g-node', { hasText: 'Trade Finance Portal' }).first().click();
   await page.waitForTimeout(500);
   await snap(page, 'ad-twin', { full: true, marks: ['.card .filters', '.toolbar', '.legend', '#graph', '#detail'] });
+
+  // Appointments booked on the home page (Account › Appointments, Admin only)
+  await open(page, '/modernization/appointments.html');
+  await page.locator('#ap-table tbody tr .badge').first().waitFor();
+  await snap(page, 'ad-appointments', { clip: ['.sidebar .nav', '#page'], pad: 0, marks: ['.nav a[data-nav="appointments"]', '#filter-form',
+    '#ap-table table thead', '#ap-table tbody tr:first-child .badge', { sel: '#ap-table tbody tr:first-child select', at: 'tr' }] });
   await logout(page);
 }
 
@@ -423,7 +448,7 @@ async function executive(page) {
   await page.waitForURL(/review-plan\.html\?id=/);
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(600);
-  await snap(page, 'ex-review', { full: true, marks: ['#status-badge', '.card:has(#summary)', 'details.snapshot', '.card:has(#details)', '.card:has(#reco)', '.card:has(#affected)', '.card:has(#phases)', '#decision-card'] });
+  await snap(page, 'ex-review', { full: true, marks: ['#status-badge', '.card:has(#summary)', '.card:has(#details)', '.card:has(#reco)', '.card:has(#affected)', '.card:has(#phases)', '#decision-card'] });
 
   // Reject without a reason -> the message under the comment box
   await page.click('#btn-reject');
@@ -490,6 +515,7 @@ async function architectSeesDecision(page) {
   page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400) problems.push(`API ${r.status()} ${r.request().method()} ${r.url()}`); });
   try {
     await superAdmin(page);
+    await visitorBooks(page);
     await admin(page);
     await architect(page);
     await executive(page);

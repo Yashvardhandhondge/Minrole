@@ -54,24 +54,24 @@ const roles = [
       },
       {
         id: 'sa-add', title: 'Add a User', where: 'User Management › Add New User',
-        shots: [{ name: 'sa-add-user', caption: 'The Add New User form', w: 86 }, { name: 'sa-user-created', caption: 'The login details, shown once', w: 86 }],
+        shots: [{ name: 'sa-add-user', caption: 'The Add New User form', w: 86 }, { name: 'sa-user-created', caption: 'User created: the message and the demo password', w: 86 }],
         at: { 5: 'tr' }, layout: 'dialogs',
-        purpose: 'Create an account for a new team member. SecureShift never sends emails: it shows a temporary password that you give to the person yourself.',
+        purpose: 'Create an account for a new team member. The message says the login credentials were sent to the user\'s email. This demo has no real email, so the temporary password is also shown in a small Demo only box, and you give it to the person yourself.',
         parts: [
           '**Full Name** of the person.',
           '**Email:** this is the login name. It must not exist already.',
           '**Phone Number:** a valid mobile number.',
           '**Role:** Super Admin, Admin, Architect or Executive.',
           '**Create User** saves the account.',
-          '**Temporary password**, made by the server.',
-          '**Login details** to share: name, role and email.',
-          '**Copy Details** copies everything, ready to paste in a chat.',
+          '**Message:** User created successfully. Login credentials have been sent to the user\'s email.',
+          '**Demo only: temporary password**, made by the server. No email is really sent in this demo, so it is shown here.',
+          '**Copy Details** copies the login details, ready to paste in a chat.',
         ],
         tip: "Use the person's work email: it is their login name. If the details window was closed too early, use **Reset Password** to make a new temporary password.",
         flow: [
           'Click **Add New User** and fill in the form. A wrong value turns red with a short message under the field.',
-          'Click **Create User**. The **User Created** window opens.',
-          'Copy the details and give them to the person in person, by phone or in a chat. The password is shown only once.',
+          'Click **Create User**. The **User Created** window opens with the message.',
+          'Give the **Demo only** temporary password to the person yourself (in person, by phone or in a chat). It is shown only once.',
           'Click **Done**. The person appears in the list as **Active**.',
           'At the first sign-in the person must choose their own password before anything else.',
         ],
@@ -165,7 +165,7 @@ const roles = [
       'whole IT portfolio (classification), register its applications and map the services, databases, APIs and links between them. ' +
       'Everything the Architect does later is based on this data.',
     tasks: ['Register a new enterprise', 'Classify it (EMSI score, category and subscription plan)', 'Register and edit applications',
-      'Map components and dependency links', 'Check the result in the Digital Twin'],
+      'Map components and dependency links', 'Check the result in the Digital Twin', 'Follow up the appointment requests from the home page'],
     screens: [
       {
         id: 'ad-dashboard', title: 'Admin Dashboard', where: 'Opens after sign-in · Sidebar › Dashboard',
@@ -184,6 +184,7 @@ const roles = [
           'Click the row or **Open** to see the Enterprise Details.',
           'An enterprise marked **Pending** still needs its classification.',
           'The sidebar opens Classification, Dependencies, Digital Twin and Application Inventory directly. Each of them has an enterprise picker at the top.',
+          'Under **Account**, **Appointments** lists the demo requests sent from the home page.',
         ],
       },
       {
@@ -360,6 +361,33 @@ const roles = [
           'The Architect sees the same map (read-only) and can jump from a node to its assessment.',
         ],
       },
+      {
+        id: 'ad-appointments', title: 'Appointments from the Home Page', where: 'Home page › Book an Appointment · Sidebar › Account › Appointments',
+        shots: [{ name: 'pub-book-appointment', caption: 'A visitor books a demo (no login)', w: 86 },
+          { name: 'pub-appointment-saved', caption: 'Shown only after the request is saved', w: 86 },
+          { name: 'ad-appointments', caption: 'The Admin\'s Appointments page', w: 176 }],
+        layout: 'dialogs', row: [[0, 1], [2]],
+        purpose: 'Every demo request sent with Book an Appointment on the public home page is saved. Only the Admin sees the requests and follows them up.',
+        parts: [
+          '**Full Name** of the visitor.',
+          '**Product:** Cloud Governance, Application Modernization - EMDT or Both.',
+          '**Preferred Date:** today or later.',
+          '**Book Demo** sends the request. Wrong or missing values are shown under the field and nothing is sent.',
+          '**Confirmation:** appears only when the request was really saved.',
+          '**Appointments** in the sidebar (Account group). Only the Admin has it.',
+          '**Search** (name, email or product) and **Status** filter.',
+          '**Appointments table:** number, name, email, product, preferred date, status and when it was booked. Newest first.',
+          '**Status:** New, Contacted or Closed.',
+          '**Mark As** changes the status.',
+        ],
+        tip: "The home page needs no login, so anyone can book. The server checks every field again. Other roles do not see the Appointments page.",
+        flow: [
+          'A visitor clicks **Book an Appointment** on the home page, fills in the form and clicks **Book Demo**.',
+          'The Admin opens **Appointments**. The new request is at the top with the status **New**.',
+          'After calling the visitor, choose **Contacted** in **Mark As**; choose **Closed** when it is finished.',
+          'Each request and each status change is written to the Audit Logs.',
+        ],
+      },
     ],
   },
   {
@@ -515,7 +543,7 @@ const roles = [
     tagline: 'Reviews plans and decides',
     intro: 'The Executive is the decision maker. They see only plans that Architects have submitted (never drafts), review the facts behind ' +
       'each plan and approve or reject it with a comment. A decision is final and is recorded in the audit log.',
-    tasks: ['See the plans waiting for review', 'Review a plan and its calculation snapshot', 'Approve or reject it with a comment',
+    tasks: ['See the plans waiting for review', 'Review a plan and its figures', 'Approve or reject it with a comment',
       'Look back at earlier decisions'],
     screens: [
       {
@@ -545,7 +573,6 @@ const roles = [
         parts: [
           '**Status badge.**',
           '**Plan Summary:** Technical Debt, Governance Risk, dependency impact, modernization risk, strategy, effort, cost and EMSI category.',
-          '**View Breakdown:** the calculation snapshot.',
           '**Plan Details:** application, enterprise, criticality, who submitted it, when, and the source simulation.',
           '**Recommendation** and the **Architect Notes**.',
           '**Affected Systems.**',
@@ -555,7 +582,6 @@ const roles = [
         tip: "The figures are a snapshot taken when the plan was created. Later changes to the application do not change a submitted plan, so you decide on exactly what the Architect proposed.",
         flow: [
           'Read the summary and the Architect\'s notes.',
-          'Open **View Breakdown** to see the detail behind the figures.',
           'Check the affected systems and the phases.',
           'Decide in **Your Decision** (next page). **Back to Dashboard** returns to the list.',
         ],
