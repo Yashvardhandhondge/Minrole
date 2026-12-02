@@ -55,7 +55,8 @@
   }
 
   function statusHtml(r) {
-    var rows = [["Status", SS.GOV.statusBadge(r.status) + (r.status === "Sent" ? ' <span class="small muted">waiting for ' + SS.esc(r.company) + "</span>" : "")]];
+    var rows = [["Status", SS.GOV.statusBadge(r.status) + (r.status === "Sent" ? ' <span class="small muted">waiting for ' + SS.esc(r.company) + "</span>" : "") +
+      (r.status === "Draft" ? '<div class="small muted" id="draft-hint">Next step: Send to Company. The company needs a Company Reviewer login first.</div>' : "")]];
     if (r.status === "Draft") rows.push(["Sent", "Not sent yet"]);
     if (r.sentAt) rows.push(["Sent", SS.esc(r.sentAt + " by " + (r.sentBy || "-"))]);
     if (r.decidedAt) rows.push(["Company decision", SS.esc(r.status + " by " + (r.decidedBy || "-") + " on " + r.decidedAt)]);
@@ -102,6 +103,19 @@
   });
   SS.$("#btn-download").addEventListener("click", function () { withHtml(function (html) { SS.ui.download(current.code + ".html", html, "text/html"); }); });
 
+  /* The company has nobody who can receive a report: explain the next step in a modal instead of an error toast */
+  function sendError(r) {
+    return function (err) {
+      if (!/has no active company login/i.test((err && err.message) || "")) return SS.api.toastError(err);
+      var c = SS.esc(r.company);
+      SS.ui.confirm({ title: "Create a company login first", icon: "user",
+        message: c + " has nobody to receive this report yet. Create a Company Reviewer login for " + c +
+                 " (Companies &gt; " + c + " &gt; Create company login), then come back and click Send to Company.",
+        okLabel: "Go to Companies",
+        onOk: function () { SS.go("governance/companies.html" + (r.companyId ? "?open=" + r.companyId : "")); } });
+    };
+  }
+
   /* Send to company: Draft -> Sent */
   SS.$("#btn-send").addEventListener("click", function () {
     var r = current;
@@ -111,7 +125,7 @@
         SS.api.post("/api/reports/" + r.reportId + "/send").then(function (sent) {
           SS.ui.toast(sent.code + " sent to " + sent.company);
           load(sent.reportId);
-        }).catch(SS.api.toastError);
+        }).catch(sendError(r));
       } });
   });
 
@@ -124,7 +138,7 @@
         SS.api.post("/api/reports/" + r.reportId + "/resend").then(function (sent) {
           SS.ui.toast(sent.code + " sent to " + sent.company + " (replaces " + r.code + ")");
           load(sent.reportId);
-        }).catch(SS.api.toastError);
+        }).catch(sendError(r));
       } });
   });
 

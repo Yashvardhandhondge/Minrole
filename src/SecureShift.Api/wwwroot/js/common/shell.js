@@ -160,9 +160,11 @@ window.SS = window.SS || {};
       SS.ui.closeMenus();
       var m = document.createElement("div");
       m.className = "menu notif-panel";
-      m.innerHTML = '<div class="row-between" style="padding:8px 10px"><b>Notifications</b><button class="link-btn small" id="mark-read">Mark all read</button></div>' +
-        (notifs.length ? notifs.map(function (n) { return '<div class="notif-item' + (n.unread ? " unread" : "") + '">' + (n.unread ? "<b>" : "") + SS.esc(n.text) + (n.unread ? "</b>" : "") + "<small>" + SS.esc(n.time) + "</small></div>"; }).join("")
-          : '<div class="notif-item muted">No notifications.</div>');
+      var latest = notifs.slice(0, 20);   // the API sends the newest first; the panel shows at most 20 and scrolls inside
+      m.innerHTML = '<div class="row-between notif-head"><b>Notifications</b><button class="link-btn small" id="mark-read">Mark all read</button></div>' +
+        (latest.length ? latest.map(function (n) { return '<div class="notif-item' + (n.unread ? " unread" : "") + '">' + (n.unread ? "<b>" : "") + SS.esc(n.text) + (n.unread ? "</b>" : "") + "<small>" + SS.esc(n.time) + "</small></div>"; }).join("")
+          : '<div class="notif-item muted">No notifications.</div>') +
+        (notifs.length > latest.length ? '<div class="notif-item muted small">Showing the latest ' + latest.length + " of " + notifs.length + ".</div>" : "");
       document.body.appendChild(m);
       var r = this.getBoundingClientRect();
       m.style.top = (r.bottom + window.scrollY + 6) + "px";

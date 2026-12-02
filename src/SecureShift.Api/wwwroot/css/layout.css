@@ -81,7 +81,9 @@
 .footer nav a { color: var(--muted); }
 
 /* Notification panel */
-.notif-panel { right: 0; top: 46px; width: 320px; }
+.notif-panel { right: 0; top: 46px; width: 320px; max-height: 420px; overflow-y: auto; padding-top: 0; }
+/* the header row ("Notifications" + "Mark all read") stays at the top while the list scrolls */
+.notif-head { position: sticky; top: 0; z-index: 1; background: var(--white); padding: 10px 10px 8px; border-bottom: 1px solid var(--line-soft); }
 .notif-item { padding: 10px; border-radius: 6px; font-size: 13px; }
 .notif-item + .notif-item { border-top: 1px solid var(--line-soft); }
 .notif-item small { display: block; color: var(--muted); font-size: 11px; }
