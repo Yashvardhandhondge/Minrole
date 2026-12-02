@@ -29,7 +29,7 @@ Next to this folder: ..\frontend (the pages), ..\backend (all the source code), 
 
   If they are missing: install the ".NET 8.0 Hosting Bundle" (under "ASP.NET Core Runtime 8.0",
   Windows) from https://dotnet.microsoft.com/download/dotnet/8.0  (or ask IT). It installs both.
-- For the faculty database: the PC must be on the college network (10.23.240.60, port 5432).
+- For the faculty database: the PC must be on the college network (@FACULTY_HOST@, port 5432).
 - No Node.js, no Python, no Visual Studio and no internet are needed.
 
 Before you unzip: right-click the zip > Properties > tick "Unblock" (if you see it) > OK.
@@ -42,7 +42,7 @@ Otherwise Windows may warn before running each .bat file ("More info" > "Run any
      A Command Prompt opens IN this folder.
   2. Type this ONE line, with the real password instead of PASSWORD, then press Enter:
 
-       set "ConnectionStrings__SecureShiftDb=Host=10.23.240.60;Port=5432;Database=Cloud_Governance_and_Modernization_db;Username=Cloud_Governance_and_Modernization_user;Password=PASSWORD"
+       set "ConnectionStrings__SecureShiftDb=Host=@FACULTY_HOST@;Port=5432;Database=@FACULTY_DB@;Username=@FACULTY_USER@;Password=PASSWORD"
 
      It is kept only in THIS window and is never saved to a file. Do not show it on a projector.
   Another PostgreSQL (your own): the same line with its own Host, Port, Database, Username and Password.
@@ -61,7 +61,6 @@ with ONE command, run ONCE by ONE person (agree with the team who does it). In t
      (only the first time) and adds the Appointments table. No existing table or row is changed.
   3. Step 3 (db status) must end with:   [OK] All 29 tables, 4 views and 46 foreign keys are present.
   If the team already ran it, step 2 just says "The database is up to date". Running it again is safe.
-  (If the connection of part 2 is not set, db-migrate.bat asks for the faculty password, hidden.)
   Until it has run, everything works except booking an appointment ("The database is not up to date").
 
 
@@ -148,7 +147,7 @@ Port 5080 is busy / Port 5500 is busy
     The last number is the process id. Close that program, or:  taskkill /PID <number> /F
 
 "Could not reach the database" / "Database not reachable" (on the login page)
-  - Check the network: PowerShell >  Test-NetConnection 10.23.240.60 -Port 5432
+  - Check the network: PowerShell >  Test-NetConnection @FACULTY_HOST@ -Port 5432
     It must say  TcpTestSucceeded : True. If False: you are not on the college network / VPN.
   - The backend window shows the full error.
 

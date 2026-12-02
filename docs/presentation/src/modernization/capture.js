@@ -4,7 +4,7 @@
 // because this script writes data (a user, an enterprise, an application, a component, a link, an assessment,
 // a simulation, a plan and two executive decisions) exactly like a person would through the pages.
 //
-//   set BASE_URL=http://localhost:5092
+//   set BASE_URL=http://localhost:5500      (the frontend; the API runs on http://localhost:5080)
 //   node docs/presentation/src/modernization/capture.js <output folder>
 //
 // Writes <output folder>/shots/*.jpg and <output folder>/shots/manifest.json (image size + the numbered marks).
@@ -13,7 +13,8 @@ const path = require('path');
 const fs = require('fs');
 const { chromium } = require(path.resolve(__dirname, '../../../../tests/web/node_modules/@playwright/test'));
 
-const BASE = process.env.BASE_URL || 'http://localhost:5080';
+const BASE = process.env.BASE_URL || 'http://localhost:5500';   // the frontend (pages); they call the API on :5080 (js/config.js)
+const API = process.env.API_URL || 'http://localhost:5080';     // the backend (only for the extra demo appointments)
 const OUT = path.resolve(process.argv[2] || path.join(require('os').tmpdir(), 'secureshift-mod-guide'));
 const SHOTS = path.join(OUT, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -170,6 +171,7 @@ async function superAdmin(page) {
   // the user menu (top right): profile, change password, logout
   await page.click('#btn-user');
   await page.locator('body > .menu').waitFor();
+  await page.addStyleTag({ content: '#content { visibility: hidden !important; }' });   // only the menu, not the page behind it
   await snap(page, 'user-menu', { clip: ['.topbar .top-user', 'body > .menu'], pad: 6 });
   await page.mouse.click(700, 500);
 
@@ -257,6 +259,14 @@ async function visitorBooks(page) {
   await page.locator('#ap-success').waitFor();
   await snap(page, 'pub-appointment-saved', { clip: '.modal', marks: ['#ap-success'] });
   await page.click('#ap-ok');
+  // two more requests from other visitors (straight to the public API), so the Admin's list has some history
+  for (const v of [{ fullName: 'Arjun Menon', workEmail: 'arjun.menon@fabrikam.com', product: 'Cloud Governance', days: 7 },
+                   { fullName: 'Meera Iyer', workEmail: 'meera.iyer@contoso.com', product: 'Both', days: 21 }]) {
+    const t = new Date(Date.now() + v.days * 86400000);
+    const r = await page.request.post(API + '/api/appointments', { data: { fullName: v.fullName, workEmail: v.workEmail, product: v.product,
+      preferredDate: t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0') } });
+    if (r.status() !== 201) problems.push('extra appointment: ' + r.status());
+  }
 }
 
 async function admin(page) {
@@ -377,7 +387,11 @@ async function admin(page) {
   // Appointments booked on the home page (Account › Appointments, Admin only)
   await open(page, '/modernization/appointments.html');
   await page.locator('#ap-table tbody tr .badge').first().waitFor();
-  await snap(page, 'ad-appointments', { clip: ['.sidebar .nav', '#page'], pad: 0, marks: ['.nav a[data-nav="appointments"]', '#filter-form',
+  // the oldest request was already followed up: Mark As > Contacted (the real UI call)
+  await page.locator('#ap-table tbody tr', { hasText: 'Arjun Menon' }).locator('select').selectOption('Contacted');
+  await waitToast(page, 'marked as Contacted');
+  await page.locator('#ap-table tbody tr', { hasText: 'Arjun Menon' }).locator('.badge', { hasText: 'Contacted' }).waitFor();
+  await snap(page, 'ad-appointments', { height: 620, marks: ['.nav a[data-nav="appointments"]', '#filter-form',
     '#ap-table table thead', '#ap-table tbody tr:first-child .badge', { sel: '#ap-table tbody tr:first-child select', at: 'tr' }] });
   await logout(page);
 }

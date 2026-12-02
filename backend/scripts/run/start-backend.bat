@@ -50,9 +50,10 @@ exit /b 0
 echo.
 echo [ERROR] The database connection is not set in this window.
 echo.
-echo   In THIS Command Prompt type one line (your password instead of PASSWORD), then Enter:
+echo   In THIS Command Prompt type one line, then Enter (the exact line for the faculty database
+echo   is in START-HERE.txt, part 2; put the real password instead of PASSWORD):
 echo.
-echo   set "ConnectionStrings__SecureShiftDb=Host=10.23.240.60;Port=5432;Database=Cloud_Governance_and_Modernization_db;Username=Cloud_Governance_and_Modernization_user;Password=PASSWORD"
+echo   set "ConnectionStrings__SecureShiftDb=Host=HOST;Port=5432;Database=DATABASE;Username=USER;Password=PASSWORD"
 echo.
 echo   Then run start-backend.bat again from the SAME window. See START-HERE.txt, part 2.
 echo.

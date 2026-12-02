@@ -47,11 +47,13 @@ ALTER TABLE dev."Users" ADD COLUMN IF NOT EXISTS "Nickname" VARCHAR(50) NULL;
 
 ## How to apply and update the models
 
+From the repository root (this folder is `backend/database/postgres/migrations/`):
+
 ```powershell
-dotnet run --project src/SecureShift.Console -- db status    # shows the pending files
-dotnet run --project src/SecureShift.Console -- db migrate   # type YES to apply them (records the baseline first if needed)
-gh workflow run scaffold.yml --ref <your-branch>             # re-generate the EF models
+dotnet run --project backend/src/SecureShift.Console -- db status    # shows the pending files
+dotnet run --project backend/src/SecureShift.Console -- db migrate   # type YES to apply them (records the baseline first if needed)
+gh workflow run scaffold.yml --ref <your-branch>                     # re-generate the EF models
 ```
 
-Then download the scaffold artifact, replace `src/SecureShift.Data/Models/Generated` and
-`src/SecureShift.Data/Context/Generated`, build, and commit. See `docs/backend/RUNNING.md`.
+Then download the scaffold artifact, replace `backend/src/SecureShift.Data/Models/Generated` and
+`backend/src/SecureShift.Data/Context/Generated`, build, and commit. See `backend/docs/backend/RUNNING.md`.

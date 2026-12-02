@@ -8,9 +8,9 @@ rem    - records that the database was set up by hand (version 1 = baseline),
 rem      only if that was not done before
 rem    - applies V003: the new table dev."Appointments" (Book an Appointment)
 rem  No existing table or row is changed. Each step is all or nothing.
-rem  The connection: ConnectionStrings__SecureShiftDb from this window (the
-rem  same variable start-backend.bat uses), or it asks the faculty DB password
-rem  (hidden). It is kept only in this window's memory, never in any file.
+rem  The connection: ConnectionStrings__SecureShiftDb, set in this window first
+rem  (START-HERE.txt part 2; the same variable start-backend.bat uses). It is
+rem  kept only in this window's memory, never in any file.
 rem ======================================================================
 setlocal EnableExtensions DisableDelayedExpansion
 title SecureShift - database update (run ONCE)
@@ -40,36 +40,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
-if defined ConnectionStrings__SecureShiftDb (
-    echo  Using the connection ConnectionStrings__SecureShiftDb that is set in this window.
-    goto :steps
-)
-echo  Nothing is shown while you paste or type the password. That is normal.
-set "ConnectionStrings__SecureShiftDb="
-for /f "usebackq delims=" %%L in (`powershell -NoProfile -Command "do { $s = Read-Host 'Paste the database password' -AsSecureString; $p = (New-Object Net.NetworkCredential('', $s)).Password } while ($p -eq ''); $b = New-Object Data.Common.DbConnectionStringBuilder; $b['Host'] = '10.23.240.60'; $b['Port'] = '5432'; $b['Database'] = 'Cloud_Governance_and_Modernization_db'; $b['Username'] = 'Cloud_Governance_and_Modernization_user'; $b['Password'] = $p; $b.ConnectionString" 2^>nul`) do set "ConnectionStrings__SecureShiftDb=%%L"
-
-if not defined ConnectionStrings__SecureShiftDb (
-    echo Hidden input is not available on this PC. The password WILL be visible while you type.
-    call :askVisible
-)
-if not defined ConnectionStrings__SecureShiftDb (
-    echo [ERROR] No password was entered.
-    pause
-    exit /b 1
-)
+if not defined ConnectionStrings__SecureShiftDb goto :noConnection
+echo  Using the connection ConnectionStrings__SecureShiftDb that is set in this window.
 goto :steps
 
-:askVisible
-set "SS_PW="
-set /p "SS_PW=Paste the database password: "
-if not defined SS_PW exit /b 0
-setlocal EnableDelayedExpansion
-for /f "delims=" %%C in ("Host=10.23.240.60;Port=5432;Database=Cloud_Governance_and_Modernization_db;Username=Cloud_Governance_and_Modernization_user;Password=!SS_PW!") do (
-    endlocal
-    set "ConnectionStrings__SecureShiftDb=%%C"
-)
-set "SS_PW="
-exit /b 0
+:noConnection
+echo.
+echo [ERROR] The database connection is not set in this window.
+echo   First type the "set ConnectionStrings__SecureShiftDb=..." line from START-HERE.txt, part 2,
+echo   in THIS Command Prompt, then run db-migrate.bat again from the SAME window.
+echo.
+pause
+exit /b 1
 
 :steps
 cd /d "%~dp0db-tool"

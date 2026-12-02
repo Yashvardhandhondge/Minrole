@@ -2,7 +2,7 @@
 
 The Cloud Admin **Run Analysis (Analysis Wizard)** reads 3 JSON files. Type their paths when the wizard asks
 (or press Enter to use the sample file shown in brackets). These samples are made by `make-samples.js`
-(`node samples/governance/make-samples.js`) and are copied next to the app when it is built.
+(`node backend/samples/governance/make-samples.js` from the repository root) and are copied next to the app when it is built.
 
 | File | Looks like | What SecureShift reads |
 |---|---|---|

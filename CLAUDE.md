@@ -4,14 +4,15 @@ Read this whole file before changing anything. It is the standing context for ev
 
 ## 1. Context
 
-- The repo holds the **v7 HTML/CSS/JS prototype**. The prototype is the **functional spec**:
-  - formulas: `js/data/emdt-calc.js`
-  - sample data: `js/data/*.js`
-  - screen logic: `governance/js/*.js` and `modernization/js/*.js`
-- `database/` holds the original **SQL Server** scripts (reference only, do not delete):
-  - `01_create_schema.sql` (28 tables, 4 views, schemas auth/gov/emdt)
-  - `02_seed_data.sql` (569 rows)
-  - `03_sample_queries.sql`
+- The repo holds the **v7 HTML/CSS/JS prototype** in `prototype/` (moved from the root on 2026-12-03, unchanged).
+  The prototype is the **functional spec**:
+  - formulas: `prototype/js/data/emdt-calc.js`
+  - sample data: `prototype/js/data/*.js`
+  - screen logic: `prototype/governance/js/*.js` and `prototype/modernization/js/*.js`
+- `backend/database/` holds the original **SQL Server** scripts (reference only, do not delete):
+  - `backend/database/01_create_schema.sql` (28 tables, 4 views, schemas auth/gov/emdt)
+  - `backend/database/02_seed_data.sql` (569 rows)
+  - `backend/database/03_sample_queries.sql`
 - The **real database is a faculty PostgreSQL database**. All SecureShift objects live in the
   **existing schema `dev`**, with **quoted PascalCase names**: `dev."Users"`, `dev."vw_UserLogin"`.
   auth / gov / emdt are **not** separate schemas in Postgres.
@@ -35,10 +36,10 @@ Read this whole file before changing anything. It is the standing context for ev
   **Never** call `EnsureCreated()`, `dotnet ef migrations ...` or `dotnet ef database update` on this DB.
 - **Team rules:**
   - **NO DTOs** in the logic: services use the generated entities directly. Exception (owner, 2026-11-29): the **Web API**
-    sends small response records (`src/SecureShift.Api/Contracts`) so a PasswordHash etc. can never leave the server.
+    sends small response records (`backend/src/SecureShift.Api/Contracts`) so a PasswordHash etc. can never leave the server.
   - **Never edit** files in `Models/Generated` or `Context/Generated`. Custom code goes elsewhere
-    (partial classes in a separate folder, e.g. `src/SecureShift.Data/Partials/`, are OK).
-  - ALL business logic lives in `src/SecureShift.Application/Services` (moved from the console on 2026-11-29); the console
+    (partial classes in a separate folder, e.g. `backend/src/SecureShift.Data/Partials/`, are OK).
+  - ALL business logic lives in `backend/src/SecureShift.Application/Services` (moved from the console on 2026-11-29); the console
     (`Menus/`) and the Web API (`Controllers/`) only read input and show output. No `Console.*` and no HTTP code in Application.
 - **No email anywhere.** Add User / Reset Password show a temporary password on screen
   (format `Temp@NNNNx`, NNNN = 1000-9999, same as `modernization/js/users.js`) for the admin to share by hand.
@@ -62,39 +63,53 @@ Read this whole file before changing anything. It is the standing context for ev
 ## 2. Layout
 
 ```
-SecureShift.sln
-src/SecureShift.Data/          Models/Generated, Context/Generated (scaffolded, never edit)
-                               namespaces SecureShift.Data.Models.Generated / SecureShift.Data.Context.Generated
-                               context class SecureShiftDbContext
-src/SecureShift.Application/   ALL business logic: Services/, Services/Governance/, Services/Modernization/,
-                               ServiceCollectionExtensions.AddSecureShiftApplication(config)
-src/SecureShift.Api/           ASP.NET Core 8 Web API (Exe, http://localhost:5080): Controllers/ (21), Contracts/ (response
-                               records), Security/ (JWT, policies, ActiveUserHandler, ProblemDetails), wwwroot/ = the
-                               prototype pages on the API (js/api.js = the only data layer; the same pages as the
-                               prototype, Governance = Cloud Admin only, no company pages)
-src/SecureShift.Console/       Exe; Program.cs, appsettings.json, Menus/, Hosting/
-tests/SecureShift.Tests/       xUnit, runs in CI against a real Postgres (Phase2..Phase6, Api = WebApplicationFactory)
-tests/web/                     Playwright (Node): specs/NN-role.spec.js (run in name order on ONE fresh DB), tools/check-page.js,
-                               record/ (the web demo recording)
-tests/e2e/                     phase*.sh: pipe keystrokes into the built app + check the DB with psql (CI runs them all)
-tests/prototype/               prototype-expected.js: runs js/data/*.js in Node -> expected numbers for the C# tests
-samples/governance/            Analysis Wizard input files (+ bad/ for the error demo), made by make-samples.js
-scripts/windows/               setup-postgres-portable.ps1 (no admin, no Docker), stop-postgres.ps1, run.ps1,
-                               make-offline-package.ps1, record-full-demo.ps1 (the complete walkthrough video)
-docs/demo/                     VHS .tape files, record.ps1, DEMO_SCRIPT.md (videos only in GitHub releases)
-docs/demo/full/                complete walkthrough: clips.js (every clip/key/expected text + the 287-option checklist),
-                               tapes/ (generated), transcripts/, sql/, COVERAGE.md, CHAPTERS.md (release demo-full)
-database/postgres/             Postgres scripts (01 create, 02 seed, 03 verify, 04 migration history,
-                               migrations/ (V003__appointments.sql; future V00x__name.sql files), tools/)
-docs/backend/RUNNING.md        beginner guide (PowerShell, simple English)
-CLAUDE.md
+README.md, HOW-IT-CONNECTS.md, TEST-FLOWS.md, CLAUDE.md   (repo root: only docs + the folders below)
+backend/                               ALL .NET code and tooling (CI's default working-directory)
+  SecureShift.sln                      the solution (src/*, tests/SecureShift.Tests, tools/SecureShift.FrontendHost)
+  src/SecureShift.Data/                Models/Generated, Context/Generated (scaffolded, never edit)
+                                       namespaces SecureShift.Data.Models.Generated / SecureShift.Data.Context.Generated
+                                       context class SecureShiftDbContext
+  src/SecureShift.Application/         ALL business logic: Services/, Services/Governance/, Services/Modernization/,
+                                       ServiceCollectionExtensions.AddSecureShiftApplication(config)
+  src/SecureShift.Api/                 ASP.NET Core 8 Web API ONLY (Exe, http://localhost:5080): /api/* and /swagger, no wwwroot,
+                                       no pages (GET / = {"name":"SecureShift API","swagger":"/swagger"}); Controllers/ (21),
+                                       Contracts/ (response records), Security/ (JWT, policies, ActiveUserHandler, ProblemDetails),
+                                       Program.cs (CORS: Cors:AllowedOrigins, default :5500 + 127.0.0.1:5500)
+  src/SecureShift.Console/             Exe; Program.cs, appsettings.json, Menus/, Hosting/
+  tools/SecureShift.FrontendHost/      ~30-line static file server: dotnet SecureShift.FrontendHost.dll <frontend folder> [port]
+                                       (default 5500); contains NO frontend files
+  tests/SecureShift.Tests/             xUnit, runs in CI against a real Postgres (Phase2..Phase6, Api = WebApplicationFactory)
+  tests/e2e/                           phase*.sh: pipe keystrokes into the built app + check the DB with psql (CI runs them all)
+  tests/prototype/                     prototype-expected.js: runs prototype/js/data/*.js in Node -> expected numbers for the C# tests
+  samples/governance/                  Analysis Wizard input files (+ bad/ for the error demo), made by make-samples.js
+  database/                            SQL Server originals (reference) + postgres/: Postgres scripts (01 create, 02 seed,
+                                       03 verify, 04 migration history, migrations/ (V003__appointments.sql; future
+                                       V00x__name.sql files), tools/)
+  scripts/windows/                     setup-postgres-portable.ps1 (no admin, no Docker), stop-postgres.ps1, run.ps1,
+                                       run-web.ps1 (API :5080 + FrontendHost :5500, opens :5500), make-offline-package.ps1
+                                       (also ships frontend/ + frontend-host/), record-full-demo.ps1 (the complete walkthrough video)
+  scripts/run/                         the zip's run\ files: start-backend.bat, start-frontend.bat, db-migrate.bat, START-HERE.txt
+  docs/backend/                        RUNNING.md (beginner guide, PowerShell, simple English), TCS_LAPTOP_SETUP.md,
+                                       USER_GUIDE.md, PROGRESS.md
+  docker-compose.dev.yml               optional local Postgres (port 5433)
+frontend/                              ONLY HTML/CSS/JS (was backend/src/SecureShift.Api/wwwroot): index/login/logout/profile.html,
+                                       css/, js/ (config.js = API_BASE, loaded FIRST on every page; api.js = the only data
+                                       layer, every URL = SS.apiUrl(path) = API_BASE + "/api/..."; common/, data/, pages/),
+                                       governance/ (Cloud Admin only, no company pages), modernization/
+prototype/                             the ORIGINAL v7 static prototype = the functional spec (unchanged; moved from the root)
+tests/web/                             Playwright (Node): specs/NN-role.spec.js (run in name order on ONE fresh DB), tools/check-page.js,
+                                       record/ (the web demo recording); BASE_URL = frontend (:5500), API_URL = backend (:5080)
+docs/                                  DATA_FLOW.md, FACULTY_QA.md, FULLSTACK_FLOW.md, PROTOTYPE_README.md, presentation/
+docs/demo/                             VHS .tape files, record.ps1, DEMO_SCRIPT.md (videos only in GitHub releases)
+docs/demo/full/                        complete walkthrough: clips.js (every clip/key/expected text + the 287-option checklist),
+                                       tapes/ (generated), transcripts/, sql/, COVERAGE.md, CHAPTERS.md (release demo-full)
 ```
 
 References: Application -> Data; Console -> Application + Data; Api -> Application + Data; Tests -> Console + Api + Data.
 
 ## 3. Phase plan
 
-Status (2026-11-23): **all phases built** and squash-merged into `main` (PR #2). Live status: docs/backend/PROGRESS.md.
+Status (2026-11-23): **all phases built** and squash-merged into `main` (PR #2). Live status: backend/docs/backend/PROGRESS.md.
 
 1. **Foundation** — DONE in branch `sprint4-console` (scripts, solution, scaffold, db commands, CI, tests, RUNNING.md).
 2. Login, logout, change password, role menus; Super Admin: dashboard, users
@@ -110,7 +125,7 @@ Status (2026-11-23): **all phases built** and squash-merged into `main` (PR #2).
 
 Do one phase per session unless the owner says otherwise. Finish each phase with a green CI run.
 
-## 3b. Full-stack run (2026-11-29, branch fullstack) - see docs/backend/PROGRESS.md "FULL-STACK RUN"
+## 3b. Full-stack run (2026-11-29, branch fullstack) - see backend/docs/backend/PROGRESS.md "FULL-STACK RUN"
 
 - 2026-12-02: Company Reviewer removed (team decision); V002 deleted; app runs on the baseline schema; no faculty DB command
   needed. Governance is Cloud Admin only, exactly like the console app and the original prototype (reports: generate, view,
@@ -122,6 +137,20 @@ Do one phase per session unless the owner says otherwise. Finish each phase with
   review-plan page has no "View Breakdown"; Add User says "credentials have been sent to the user's email" (there is
   still NO email: the temp password stays in a "Demo only" box); responsive clean-up (tables in cards, phone drawer).
   The faculty DB needs `db migrate` ONCE (run\db-migrate.bat); without it only appointments fail (API 503).
+- 2026-12-03 (branch final-structure): **frontend and backend separated.** `backend/` = all .NET code (sln, src, tools,
+  database, samples, tests, docs/backend, scripts); `frontend/` = only HTML/CSS/JS (was the API's wwwroot); the original
+  prototype moved to `prototype/`. The pages call the API by URL: `frontend/js/config.js`
+  (`window.SS_CONFIG = { API_BASE: "http://localhost:5080" }`, loaded first on every page) is the ONE place to change the
+  backend URL; js/api.js builds every URL as `SS.apiUrl(path)` = API_BASE + "/api/..." (no relative "/api/" anywhere -
+  CI checks it); links between pages stay relative, so any static server works. The API serves **no pages** (no
+  UseDefaultFiles / UseStaticFiles / WebRoot; GET / = small JSON; /login.html = 404) and allows the frontend with **CORS**
+  (`Cors:AllowedOrigins`, default `http://localhost:5500` + `http://127.0.0.1:5500`, env `Cors__AllowedOrigins__0=...`;
+  any header; GET/POST/PUT/DELETE; no credentials, the JWT stays in the `Authorization: Bearer` header / sessionStorage).
+  A 401 sends the user to the frontend's own login.html. Frontend server: `backend/tools/SecureShift.FrontendHost`
+  (:5500, .NET, no Node/Python needed) or Live Server / `python -m http.server 5500 --directory frontend`. Ready-to-run zip:
+  `run\start-backend.bat` (asks nothing, reads ConnectionStrings__SecureShiftDb from the environment, API on :5080),
+  `run\start-frontend.bat` (serves ..\frontend on :5500, opens the browser), `run\db-migrate.bat` (sources in
+  `backend/scripts/run/`). Tests: ApiCorsTests.cs, ApiAuthAndSecurityTests (no pages, GET / JSON); 223 xUnit, 55 Playwright.
 - Web API: every request re-reads the user (inactive -> 401, role changed -> 401, temporary password -> 403 except
   me / change-password / logout). Policies in Security/Security.cs. UserFacingException -> 400 (404 for "... not found.").
 - Pages: every read/write through js/api.js (SS.api, SS.EM adapter for EMDT in the prototype's object shapes). Keep the
@@ -147,16 +176,16 @@ Do one phase per session unless the owner says otherwise. Finish each phase with
 - **Plain System.Console:** numbered menus, simple aligned tables, clear error messages,
   never crash on bad input.
 - **Governance analysis** takes JSON file paths typed by the user (`File.ReadAllTextAsync` +
-  `System.Text.Json`). Put sample JSON files in `samples/governance/`, in the format the prototype expects.
+  `System.Text.Json`). Put sample JSON files in `backend/samples/governance/`, in the format the prototype expects.
 - No email, no DTOs, never edit Generated folders, never run EF migrations / EnsureCreated.
 - Never commit a real password or connection string. Real values come from the env var
-  `ConnectionStrings__SecureShiftDb` or the gitignored `src/SecureShift.Console/appsettings.Local.json`.
+  `ConnectionStrings__SecureShiftDb` or the gitignored `backend/src/SecureShift.Console/appsettings.Local.json`.
 - Small commits with clear messages. If CI fails: `gh run view --log-failed`, fix, push, repeat
   until GREEN. Never say "should work" — prove it with a green run.
 
 ## 5. Database workflow
 
-- Scripts in `database/postgres/`:
+- Scripts in `backend/database/postgres/`:
   - `01_create_secureshift_in_dev.sql` — one transaction, no CREATE SCHEMA, no DROP; fails on a name conflict.
   - `02_seed_data_postgresql_dev.sql` — 569 rows, same IDs; refuses unless all 28 tables are empty;
     resets identity sequences with `setval` at the end. Password hashes are Identity V3
@@ -170,17 +199,18 @@ Do one phase per session unless the owner says otherwise. Finish each phase with
     wraps each file in its own transaction). The next file must be **`V004__short_name.sql`** (never reuse 2 or 3:
     databases where the deleted V002 was applied already have version 2 recorded, so `db migrate` would skip it).
 - Console DB commands: `db status`, `db setup`, `db seed`, `db migrate`, `db baseline`, `smoke`
-  (see docs/backend/RUNNING.md). `db migrate` records the baseline by itself when `__SchemaMigrations` is missing
+  (`dotnet run --project backend/src/SecureShift.Console -- db status`; see backend/docs/backend/RUNNING.md). `db migrate` records the baseline by itself when `__SchemaMigrations` is missing
   (a DB set up by hand), then applies the pending files; it refuses a schema without the 28 baseline tables (use `db setup`).
   `db status` shows `+ Appointments : present (V003)` or `MISSING ... -> run: db migrate`.
-- **Faculty DB: ONE command, once:** `db migrate` (ready-to-run zip: `run\db-migrate.bat`, password asked hidden). It was set
+- **Faculty DB: ONE command, once:** `db migrate` (ready-to-run zip: `run\db-migrate.bat`, it reads `ConnectionStrings__SecureShiftDb` set in the same window). It was set
   up by hand with the baseline (01 + 02); `db migrate` records the baseline and adds the Appointments table (V003), nothing
   else changes. Never run setup/seed there. Until it runs, everything works except appointments (API 503 "The database is
   not up to date ... Run 'db migrate' once"). A database where the old V002 was applied still works (V003 is applied after it).
-- **Schema change recipe:** new `migrations/V00x__name.sql` -> `db migrate` -> run the
+- **Schema change recipe:** new `backend/database/postgres/migrations/V00x__name.sql` -> `db migrate` -> run the
   **scaffold** workflow (`gh workflow run scaffold.yml --ref <branch>`) -> download the artifact ->
-  replace `Models/Generated` + `Context/Generated` -> commit.
-- Scaffold command (used by `.github/workflows/scaffold.yml`, do not change the options):
+  replace `backend/src/SecureShift.Data/Models/Generated` + `Context/Generated` -> commit.
+- Scaffold command (used by `.github/workflows/scaffold.yml`, do not change the options). Run it **in `backend/`** (every
+  step of scaffold.yml uses `working-directory: backend`, so the paths in the command stay exactly as they are):
   ```
   dotnet ef dbcontext scaffold "<conn>" Npgsql.EntityFrameworkCore.PostgreSQL --project src/SecureShift.Data --startup-project src/SecureShift.Console --schema dev --context SecureShiftDbContext --context-dir Context/Generated --output-dir Models/Generated --namespace SecureShift.Data.Models.Generated --context-namespace SecureShift.Data.Context.Generated --no-onconfiguring
   ```
@@ -209,13 +239,22 @@ Do one phase per session unless the owner says otherwise. Finish each phase with
 - Inside SecureShift.* namespaces put `using SecureShift.Data.Models.Generated;` INSIDE the file-scoped namespace when a file
   uses the entity `Application` (the namespace SecureShift.Application exists now).
 - Web API runs from any folder (it reads appsettings.json next to the .exe). JWT key: `Jwt:Key` (env `Jwt__Key`); none = random per run.
+- CORS: `app.UseCors()` must stay the **first** middleware in `backend/src/SecureShift.Api/Program.cs` (before
+  UseExceptionHandler / UseStatusCodePages / auth), so the error answers (400 / 401 / 403 / 404 / 503) carry the
+  Access-Control-Allow-Origin header too; otherwise the browser hides them and a 401 can no longer send the user to the
+  frontend's login page. Tested by `backend/tests/SecureShift.Tests/Api/ApiCorsTests.cs`.
+- After moving folders (e.g. the 2026-12-03 split), delete every `bin/` and `obj/` first: a stale static web assets
+  manifest in obj/ still pointed at the old `wwwroot` and the WebApplicationFactory tests failed with
+  DirectoryNotFoundException.
+- Frontend: never call a relative `/api/...` URL (the pages are on another origin); always go through `SS.api` /
+  `SS.apiUrl(path)`. Page links stay relative. CI fails on a relative `/api` link in frontend/.
 - Shell tip for Claude: backslashes inside `node -e` / `node - <<EOF` edit scripts get eaten; use the Edit tool for such lines.
 - Entity / DbSet names: tables are singular entities with plural DbSets (`User` / `db.Users`,
   `Analysis` / `db.Analyses`, `Identity` / `db.Identities`, **`PermissionUsage` / `db.PermissionUsages`**);
   views are `VwUserLogin` / `db.VwUserLogins`, `VwLatestAssessment`, `VwPlanSummary` (`db.VwPlanSummaries`), `VwIdentityRisk`.
 - Bool columns whose DB default is TRUE (`Users.MustChangePassword`, `GeneratedRoles.IncludeBaselineRead`,
   `RuleSettings.IsActive`, `HighRiskPatterns.IsEnabled`) are set to `ValueGeneratedNever()` in
-  `src/SecureShift.Data/Partials/SecureShiftDbContext.Partial.cs`; otherwise EF would turn an inserted `false` into TRUE.
+  `backend/src/SecureShift.Data/Partials/SecureShiftDbContext.Partial.cs`; otherwise EF would turn an inserted `false` into TRUE.
   Always set these explicitly when inserting.
 - `DbCommands` / future menus are resolved inside `CommandRouter`'s try block, so a missing connection
   string shows a clear message instead of a crash (the DbContext options are built on first resolve).
@@ -231,9 +270,9 @@ Do one phase per session unless the owner says otherwise. Finish each phase with
   element) - ask first, then look the answer up (a real bug found in the manual run).
 - Services throw `UserFacingException` for business rules; menus print it. Formulas: `EmdtCalc` (port of
   emdt-calc.js, doubles + `JsMath` JavaScript rounding) and `GovernanceScoring`. Regenerate the prototype numbers
-  with `node tests/prototype/prototype-expected.js` after changing js/data/*.js.
+  with `node backend/tests/prototype/prototype-expected.js` after changing prototype/js/data/*.js.
 - Tests that write data use `FreshDatabase` (its own CREATE DATABASE + db setup per test class); the shared seeded DB
-  stays at 569 rows for the read-only tests. Local dev DB: `docker compose -f docker-compose.dev.yml up -d` (port 5433)
+  stays at 569 rows for the read-only tests. Local dev DB: `docker compose -f backend/docker-compose.dev.yml up -d` (port 5433)
   or the portable PostgreSQL (port 5434). On Windows use `Host=127.0.0.1` (localhost may go to IPv6 and time out).
 - Windows PowerShell 5.1 pipes text as UTF-8 WITH BOM (stripped by SystemConsoleIO) and `Set-Content -Encoding utf8`
   writes a BOM (VHS tapes must be BOM-free). pg_ctl must be started in its own window (Start-Process), or the server

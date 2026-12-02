@@ -1,6 +1,7 @@
 # SecureShift – live demo for the faculty (about 10 minutes, all roles)
 
-**Before the demo (2 minutes, not shown):** open PowerShell in the project folder and load a fresh sample database:
+**Before the demo (2 minutes, not shown):** open PowerShell in the project's **`backend`** folder (since 2026-12-03 all
+.NET code, scripts and sample files are in `backend\`, so every path below works as typed) and load a fresh sample database:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1 -Reset -SetupOnly

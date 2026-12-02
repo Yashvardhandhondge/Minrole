@@ -1,4 +1,4 @@
-# Faculty review - 27 likely questions, short answers
+# Faculty review - 29 likely questions, short answers
 
 Each answer points to the file or table that proves it.
 
@@ -17,7 +17,7 @@ sample companies. See [DATA_FLOW.md](DATA_FLOW.md#1-whose-data-is-it).
 **3. Where do the 3 JSON files come from?**
 The customer's Azure admin runs three Azure CLI commands in **their** tenant and sends us the output:
 `az role assignment list --all --include-inherited --output json`, `az monitor activity-log list --offset 90d --output json`,
-`az role definition list --output json`. Our samples in `samples/governance/` have exactly that format.
+`az role definition list --output json`. Our samples in `backend/samples/governance/` have exactly that format.
 
 **4. Does SecureShift log in to the customer's Azure?**
 No. It never stores an Azure password or key and never calls Azure. The analysis runs on the 3 files only ("offline analysis").
@@ -49,10 +49,10 @@ Only the **Cloud Admin** - exactly like the console app and the original prototy
 sends its 3 files, and the Cloud Admin gives it the finished report (printed or downloaded).
 
 **10. How do you make sure only the Cloud Admin can use Governance?**
-Every Governance controller has `[Authorize(Policy = Policies.CloudAdmin)]` (`src/SecureShift.Api/Security/Security.cs`), and
+Every Governance controller has `[Authorize(Policy = Policies.CloudAdmin)]` (`backend/src/SecureShift.Api/Security/Security.cs`), and
 on every request the server reads the user again from the database (still Active, still Cloud Admin). Any other role gets
 `403` "You do not have access to this page."; the console shows each user only the menu of their own role. Tests try it:
-`tests/SecureShift.Tests/Api/*`.
+`backend/tests/SecureShift.Tests/Api/*`.
 
 **11. What happens when the Cloud Admin generates a report?**
 Page `governance/reports.html` -> `POST /api/reports` `{companyId}` -> `ReportsController.Generate` ->
@@ -64,7 +64,7 @@ Every step with the real HTTP and SQL: [FULLSTACK_FLOW.md](FULLSTACK_FLOW.md).
 **12. Can an Executive's decision be changed? What if two Executives click at the same time?**
 No - it is final. The service locks the plan row with `SELECT ... FOR UPDATE` inside the transaction, so the second click
 waits, then sees "... was already approved / rejected" (`Two_executives_cannot_both_decide_the_same_plan` in
-`tests/SecureShift.Tests/Phase5/PlanningDbTests.cs`). A reject needs a reason of at least 5 characters.
+`backend/tests/SecureShift.Tests/Phase5/PlanningDbTests.cs`). A reject needs a reason of at least 5 characters.
 
 ### Logic
 
@@ -81,14 +81,15 @@ ready for `az role definition create`.
 
 **15. How do the Modernization formulas work?**
 EMSI (12 weighted parameters -> category and price), Technical Debt, Governance Risk, Dependency Impact, simulation (risk,
-effort, cost), plan phases 15/20/45/rest %. They are a line-by-line port of the prototype's `js/data/emdt-calc.js` to C#
+effort, cost), plan phases 15/20/45/rest %. They are a line-by-line port of the prototype's `prototype/js/data/emdt-calc.js` to C#
 (`Services/Modernization/EmdtCalc.cs`), and tests compare the C# results with the prototype JavaScript's own numbers.
 
 ### Architecture
 
 **16. What are the layers?**
-Page (`wwwroot`) -> `js/api.js` -> controller (`SecureShift.Api`) -> service (`SecureShift.Application`) -> EF Core
-(`SecureShift.Data`) -> PostgreSQL. The console calls the same services. Diagram: [FULLSTACK_FLOW.md](FULLSTACK_FLOW.md).
+Page (`frontend/`, http://localhost:5500) -> `js/api.js` (`fetch(API_BASE + "/api/...")`) -> controller (`SecureShift.Api`,
+http://localhost:5080) -> service (`SecureShift.Application`) -> EF Core (`SecureShift.Data`) -> PostgreSQL. The console
+calls the same services. Diagram: [FULLSTACK_FLOW.md](FULLSTACK_FLOW.md).
 
 **17. Why a separate Application project?**
 So the web API and the console share **one** copy of every rule. A controller or a menu only reads input and shows output;
@@ -105,7 +106,7 @@ accepted once and upgraded to V3 at that login. Plain passwords are never stored
 
 **20. Why Database-First EF Core, and how do you change the schema?**
 The faculty database already existed, so the C# classes are **scaffolded** from it and never edited by hand. A change is a
-numbered SQL file in `database/postgres/migrations/` applied by `db migrate` in one transaction and recorded in
+numbered SQL file in `backend/database/postgres/migrations/` applied by `db migrate` in one transaction and recorded in
 `dev."__SchemaMigrations"`; then the scaffold workflow regenerates the classes. We never run EF migrations or `EnsureCreated`.
 Real example: `V003__appointments.sql` adds the `Appointments` table; the next file will be `V004__...`. The faculty
 database needs **one command, once**: `db migrate` (`run\db-migrate.bat` in the zip). It records the baseline (the database
@@ -133,9 +134,12 @@ added, analysis run, report generated, generated-role changes, rule and pattern 
 Super Admin > Audit Logs shows them with filters.
 
 **25. How do you run it on the TCS laptop without internet?**
-The offline package `SecureShift-offline.zip` contains the published web app, the console app, the database scripts and the
-portable PostgreSQL. Unzip, run `setup-postgres-portable.ps1` once, then `run-web.ps1` (opens http://localhost:5080) or
-`run.ps1` (console). See [backend/TCS_LAPTOP_SETUP.md](backend/TCS_LAPTOP_SETUP.md).
+The offline package `SecureShift-offline.zip` contains the published Web API (`web\`), the pages (`frontend\`), a tiny .NET
+server for the pages (`frontend-host\`), the console app, the database scripts and the portable-PostgreSQL setup script.
+Unzip, run `setup-postgres-portable.ps1` once, then `run-web.ps1` (starts the API on :5080 and the pages on :5500, opens
+http://localhost:5500) or `run.ps1` (console). See [TCS_LAPTOP_SETUP.md](../backend/docs/backend/TCS_LAPTOP_SETUP.md).
+With the faculty database there is the ready-to-run zip instead: `run\start-backend.bat` + `run\start-frontend.bat`
+(see [README.md](../README.md#the-ready-to-run-zip)).
 
 ### Appointments
 
@@ -152,3 +156,24 @@ other role gets 403. Details: [DATA_FLOW.md section 6](DATA_FLOW.md#6-book-an-ap
 The row is written under the first active **Admin** (the person who receives the requests; if there is none, the first active
 Super Admin), and its detail says "Booked by a visitor on the public landing page (no login)", so nobody mistakes it for
 something the Admin did. We did not change the AuditLogs table for this (the baseline schema stays as it is).
+
+### Frontend and backend
+
+**28. Why are the frontend and the backend separate, and how does a page find the API?**
+They are two apps with two jobs. The **frontend** (`frontend/`) is only HTML, CSS and JavaScript, served on
+http://localhost:5500 by any static server (our tiny .NET `FrontendHost`, `run\start-frontend.bat`, VS Code Live Server ...).
+The **backend** (`backend/src/SecureShift.Api`) is only the Web API on http://localhost:5080 (`/api/...` and `/swagger`); it
+serves no pages. So each can be started, changed and tested on its own, like in a real project. The page finds the API
+through ONE setting, `frontend/js/config.js`: `window.SS_CONFIG = { API_BASE: "http://localhost:5080" };`. `js/api.js`
+builds every call as `API_BASE + "/api/..."`; no page uses a relative `/api` link (CI checks this). Backend on another
+PC: change that one line.
+
+**29. What is CORS here?**
+A browser only lets a page read answers from **its own origin** (scheme + host + port) unless the server allows it. Our
+page is on http://localhost:5500 and the API on http://localhost:5080, so the browser first asks the API ("preflight")
+and the API answers with `Access-Control-Allow-Origin: http://localhost:5500`. The allowed origins are a setting,
+`Cors:AllowedOrigins` (default `http://localhost:5500` and `http://127.0.0.1:5500`), in
+`backend/src/SecureShift.Api/Program.cs` + `appsettings.json`. No cookies are used (the JWT is sent in the
+`Authorization: Bearer` header), so no "credentials" mode is needed. `app.UseCors()` runs first, so even a 401 / 403 / 400
+carries the header and the page can show the message or go to its login page. Any other origin is refused by the browser
+(tested in `backend/tests/SecureShift.Tests/Api/ApiCorsTests.cs`).

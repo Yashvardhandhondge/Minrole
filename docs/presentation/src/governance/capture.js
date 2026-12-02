@@ -1,9 +1,11 @@
 // SecureShift Governance presenter guide - step 1: real screenshots + real facts from a RUNNING copy of the app.
 //
-//   node capture.js --base http://localhost:5091 --out <folder for jpg + facts.json> --log <API log file>
+//   node capture.js --base http://localhost:5500 --api http://localhost:5080 --out <folder for jpg + facts.json> --log <API log file>
+//   --base = the frontend (the pages), --api = the backend (the Web API): two separate apps, like the real setup.
 //
-// Needs: a FRESH database (db setup) and the API started with
-//   Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command=Information  (stdout redirected to --log)
+// Needs: a FRESH database (db setup), the frontend served on --base and the API started with
+//   Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command=Information  and
+//   Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Transaction=Debug    (BEGIN / COMMIT; stdout redirected to --log)
 // The clicks below are the same clicks the presenters make. Nothing is faked: every picture is the real page after
 // the real click, every number in facts.json comes from the API answer or the API log.
 // Screenshots go to --out (never into the repository). Then run build.js.
@@ -15,7 +17,8 @@ const REPO = path.resolve(__dirname, '../../../..');
 const { chromium } = require(path.join(REPO, 'tests/web/node_modules/@playwright/test'));
 
 function arg(name, def) { const i = process.argv.indexOf('--' + name); return i > -1 ? process.argv[i + 1] : def; }
-const BASE = arg('base', 'http://localhost:5091');
+const BASE = arg('base', 'http://localhost:5500');   // the frontend (pages)
+const API = arg('api', 'http://localhost:5080');     // the backend (Web API)
 const OUT = path.resolve(arg('out', 'shots'));
 const LOG = arg('log', '');
 const SAMPLES = path.join(REPO, 'backend/samples/governance');
@@ -46,7 +49,7 @@ async function http(method, url, token, body) {
   const headers = { Accept: 'application/json' };
   if (token) headers.Authorization = 'Bearer ' + token;
   if (body) headers['Content-Type'] = 'application/json';
-  const r = await fetch(BASE + url, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(API + url, { method, headers, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   return { status: r.status, body: json ?? text };

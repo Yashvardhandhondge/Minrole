@@ -3,8 +3,11 @@
 Start the app (see [TCS_LAPTOP_SETUP.md](TCS_LAPTOP_SETUP.md)):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run.ps1
 ```
+
+(Run it in the repository root. In the offline package it is just `run.ps1`. The web app is a separate guide:
+[TEST-FLOWS.md](../../../TEST-FLOWS.md), pages on http://localhost:5500.)
 
 **How the screens work**
 
@@ -148,7 +151,10 @@ Table of companies with the numbers of their latest analysis ("Not analysed" / P
 
 ### 3. Run Analysis (Analysis Wizard) — type the 3 JSON file paths
 
-The sample files are in `samples\governance\` (formats: [samples/governance/README.md](../../samples/governance/README.md)).
+The sample files are in `backend\samples\governance\` (formats: [samples/governance/README.md](../../samples/governance/README.md)).
+`run.ps1` starts the app in the `backend\` folder (in the offline package: in its own folder), so the short paths below
+work as typed. If you started the app from the repository root yourself, type `backend\samples\governance\...` instead
+(or just press Enter: the sample file in brackets is always found).
 The sample activity log covers **08/12/2026 - 11/09/2026**, so choose **4. Custom range**:
 
 | Question | Type |
@@ -197,7 +203,7 @@ not exist shows `file not found ... Check the path` and asks again. The whole re
 ### How the Governance risk score is calculated (team to confirm)
 
 > **Team to confirm.** The prototype only shows the 3 signals and their weights; it never calculates a score from files.
-> This is the formula the console uses (code: `src/SecureShift.Console/Services/Governance/GovernanceScoring.cs`).
+> This is the formula the console uses (code: `backend/src/SecureShift.Application/Services/Governance/GovernanceScoring.cs`).
 > The weights come from **Rule Settings** (default 50 / 30 / 20).
 
 | Signal | Weight | How it is measured (0-100) |

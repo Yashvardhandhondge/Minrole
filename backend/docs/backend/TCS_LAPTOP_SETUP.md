@@ -23,11 +23,16 @@ You need two files in every path except A:
 ```powershell
 git clone https://github.com/Yashvardhandhondge/Minrole.git C:\Temp\SecureShift
 cd C:\Temp\SecureShift
-powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run.ps1
 ```
 
 `run.ps1` downloads PostgreSQL the first time, builds the app, creates the tables + sample data and opens the login
-screen. The detailed steps are in sections 0-7 below.
+screen. The detailed steps are in sections 0-7 below. (Since 2026-12-03 all .NET code and scripts are in the `backend\`
+folder of the repository; the web pages are in `frontend\`.)
+
+The **web app** instead of the console: `powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run-web.ps1`.
+It prepares the same database, starts the backend (the Web API) on http://localhost:5080 and the frontend (the pages) on
+http://localhost:5500, then opens **http://localhost:5500** in the browser. Ctrl+C in that window stops both.
 
 ### B) No Git (internet works)
 
@@ -40,6 +45,11 @@ powershell -ExecutionPolicy Bypass -File run.ps1
 ```
 
 PostgreSQL is downloaded the first time (about 310 MB). Nothing is built: the app is already in `C:\SecureShift\app`.
+
+The offline package also has the **web app**: `web\` (the published Web API), `frontend\` (the pages: HTML / CSS / JS;
+`frontend\js\config.js` says where the API is) and `frontend-host\` (a tiny .NET server for the pages). Start it with
+`powershell -ExecutionPolicy Bypass -File run-web.ps1` (in `C:\SecureShift`): the API runs on http://localhost:5080, the
+pages on http://localhost:5500, and the browser opens **http://localhost:5500**. Nothing extra is needed (no Node, no Python).
 
 ### C) No internet (files from a pen drive)
 
@@ -55,6 +65,7 @@ powershell -ExecutionPolicy Bypass -File run.ps1
 
 You see `Using the zip C:\SecureShift\postgresql-16.11-1-windows-x64-binaries.zip (no download needed)` and
 `Offline package: using the published app ... (nothing to build)`. Nothing is downloaded and nothing is built.
+The web app works the same way offline: `powershell -ExecutionPolicy Bypass -File run-web.ps1`, then http://localhost:5500.
 
 ### D) PowerShell scripts are blocked by policy (no .ps1 files at all)
 
@@ -131,14 +142,15 @@ right-click the zip → **Extract All** to `C:\Temp\SecureShift`, then:
 cd C:\Temp\SecureShift
 ```
 
-> Keep the folder in a short path like `C:\Temp\SecureShift`. Every command below is run **inside this folder**.
+> Keep the folder in a short path like `C:\Temp\SecureShift`. Every command below is run **inside this folder** (the
+> repository root, with the folders `backend\` and `frontend\`).
 
 ---
 
 ## 2. Start the portable PostgreSQL (first time: ~5 minutes)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\setup-postgres-portable.ps1
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\setup-postgres-portable.ps1
 ```
 
 What it does (it never needs admin):
@@ -162,7 +174,7 @@ Host=127.0.0.1;Port=5434;Database=secureshift;Username=postgres;Password=*******
 `https://get.enterprisedb.com/postgresql/postgresql-16.11-1-windows-x64-binaries.zip` in a browser, then:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\setup-postgres-portable.ps1 -ZipPath "$HOME\Downloads\postgresql-16.11-1-windows-x64-binaries.zip"
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\setup-postgres-portable.ps1 -ZipPath "$HOME\Downloads\postgresql-16.11-1-windows-x64-binaries.zip"
 ```
 
 Running the script again is always safe: it skips what is already done and just starts the server.
@@ -178,11 +190,11 @@ $env:ConnectionStrings__SecureShiftDb = Get-Content C:\SecureShiftTools\connecti
 ```
 
 You must run this again in every new PowerShell window. To keep it for good instead, create the file
-`src\SecureShift.Console\appsettings.Local.json` (Git ignores it, so the password is never committed):
+`backend\src\SecureShift.Console\appsettings.Local.json` (Git ignores it, so the password is never committed):
 
 ```powershell
 $conn = Get-Content C:\SecureShiftTools\connection-string.txt
-@{ ConnectionStrings = @{ SecureShiftDb = $conn } } | ConvertTo-Json | Set-Content src\SecureShift.Console\appsettings.Local.json
+@{ ConnectionStrings = @{ SecureShiftDb = $conn } } | ConvertTo-Json | Set-Content backend\src\SecureShift.Console\appsettings.Local.json
 ```
 
 ---
@@ -190,8 +202,8 @@ $conn = Get-Content C:\SecureShiftTools\connection-string.txt
 ## 4. Build, create the tables, check
 
 ```powershell
-dotnet build SecureShift.sln -c Release
-$app = "src\SecureShift.Console\bin\Release\net8.0\SecureShift.Console.dll"
+dotnet build backend\SecureShift.sln -c Release
+$app = "backend\src\SecureShift.Console\bin\Release\net8.0\SecureShift.Console.dll"
 dotnet $app db setup --yes
 dotnet $app db status
 dotnet $app smoke
@@ -217,8 +229,12 @@ or, from now on, one command that does steps 2–5 for you (starts PostgreSQL, s
 builds the first time, creates the tables the first time, starts the app):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run.ps1
 ```
+
+The **web app** (browser) on the same database: `powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run-web.ps1`.
+It starts the backend (Web API, http://localhost:5080, API documentation at /swagger) and the frontend (the pages,
+http://localhost:5500) and opens **http://localhost:5500**. The console and the web app can run at the same time.
 
 Login accounts (type `1` on the login screen, then the email and the password; the password shows as `*****`):
 
@@ -242,13 +258,13 @@ To leave the app: `0` (Logout) → `y` → `0` (Exit). `Ctrl+C` also stops it sa
 Stop the database (your data is kept):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\stop-postgres.ps1
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\stop-postgres.ps1
 ```
 
 Next day, in the project folder:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run.ps1
 ```
 
 ---
@@ -258,7 +274,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1
 This deletes ONLY the local portable database `secureshift` and creates it again with the 569 sample rows:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1 -Reset
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run.ps1 -Reset
 ```
 
 To remove everything (PostgreSQL and its data): stop it (step 6), then delete the folders
@@ -295,7 +311,7 @@ Never put the real password in a file that Git tracks.
 On a machine WITH the SDK, make a "publish" folder (framework-dependent, net8.0):
 
 ```powershell
-dotnet publish src\SecureShift.Console -c Release -o publish\SecureShift
+dotnet publish backend\src\SecureShift.Console -c Release -o publish\SecureShift
 ```
 
 Copy the folder `publish\SecureShift` (it contains the app, the SQL scripts and the Governance sample files)
@@ -318,7 +334,7 @@ Check the runtime with `dotnet --list-runtimes` (you need `Microsoft.NETCore.App
 `powershell -ExecutionPolicy Bypass -File ...` exactly as shown (no admin needed; it only affects that one command).
 
 **Port 5434 is already used** – the setup script says so. Use another port everywhere:
-`powershell -ExecutionPolicy Bypass -File scripts\windows\setup-postgres-portable.ps1 -Port 5435`
+`powershell -ExecutionPolicy Bypass -File backend\scripts\windows\setup-postgres-portable.ps1 -Port 5435`
 (and `run.ps1 -Port 5435`). The connection-string file is updated automatically.
 
 **Windows Firewall pops up** – click Cancel. The server only listens on this computer (localhost), so it works without
@@ -337,7 +353,7 @@ The server log is `C:\SecureShiftTools\postgres.log`.
 **"relation dev.Users does not exist" in psql** – Postgres names are case-sensitive; always quote them:
 `SELECT * FROM dev."Users";`
 
-**Build error CS8805** – `src\SecureShift.Console\SecureShift.Console.csproj` must keep `<OutputType>Exe</OutputType>`.
+**Build error CS8805** – `backend\src\SecureShift.Console\SecureShift.Console.csproj` must keep `<OutputType>Exe</OutputType>`.
 
 **'dotnet' is not recognized** – install the .NET 8 SDK (`winget install Microsoft.DotNet.SDK.8` if you are allowed),
 then close and reopen PowerShell. Without admin rights you can use the official `dotnet-install.ps1`

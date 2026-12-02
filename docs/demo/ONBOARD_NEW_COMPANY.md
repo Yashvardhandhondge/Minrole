@@ -2,7 +2,7 @@
 
 The demo company is **CareWell Hospitals** - a fictional hospital group with 12 Azure identities
 (`svc-patient-portal`, `svc-lab-results`, `dr-anita-rao`, `priya.menon`, `mi-pharmacy-api`, ...).
-Its 3 files are in `samples/governance/carewell-hospitals/`. Everything below works the same for any real company.
+Its 3 files are in `backend/samples/governance/carewell-hospitals/`. Everything below works the same for any real company.
 
 Only the **Cloud Admin** works in Cloud Governance. The company itself has no login: it sends its 3 files and gets the
 finished report from the Cloud Admin.
@@ -25,11 +25,14 @@ sequenceDiagram
 |---|---|---|
 | 1 | Customer -> Cloud Admin | Company name **CareWell Hospitals**, Azure tenant ID **8a1f0c3e-2b4d-4e6f-9a7b-1c2d3e4f5a6b**, **3** subscriptions |
 | 3 | Customer's Azure admin | runs the 3 commands of [DATA_FLOW.md](../DATA_FLOW.md#2-where-do-the-3-json-files-come-from) in **their** tenant |
-| 4 | Cloud Admin | period **08/31/2026 - 11/28/2026** (Custom range), the 3 files from `samples/governance/carewell-hospitals/` |
+| 4 | Cloud Admin | period **08/31/2026 - 11/28/2026** (Custom range), the 3 files from `backend/samples/governance/carewell-hospitals/` |
 
 ---
 
-## A. In the web app (http://localhost:5080)
+## A. In the web app (pages on http://localhost:5500, API on http://localhost:5080)
+
+Start the backend and the frontend (README "Run it from source", or `run\start-backend.bat` + `run\start-frontend.bat` in
+the ready-to-run zip), open **http://localhost:5500**, then:
 
 **Cloud Admin** - log in as `aarav.mehta@secureshift.io` / `Cloud@2026`.
 
@@ -62,7 +65,8 @@ This exact flow is the Playwright test `tests/web/specs/15-onboard-carewell.spec
 
 ## B. In the console app
 
-Start it with `dotnet run --project src\SecureShift.Console` (or `run.ps1` from the offline package). At the login screen
+Start it in the repository root with `dotnet run --project backend\src\SecureShift.Console` (or `run.ps1` from the offline
+package, where the files are in `samples\governance\carewell-hospitals\` without `backend\`). At the login screen
 type `1`, then the email and the password. Menu numbers of the **Cloud Admin**: `1` Dashboard, `2` Companies, `3` Run
 Analysis, `4` Previous Analyses, `5` Identities, `6` High-Risk Findings, `7` Generated Roles, `8` Rule Settings,
 `9` High-Risk Patterns, `10` Reports, `11` Notifications, `0` Logout. `cancel` closes any form.
@@ -74,9 +78,9 @@ Analysis, `4` Previous Analyses, `5` Identities, `6` High-Risk Findings, `7` Gen
 2. **Analyse the files**: `3` Run Analysis -> Company: the number of CareWell Hospitals -> Analysis period `4` (Custom range)
    -> From `08/31/2026` -> To `11/28/2026` -> the 3 paths:
    ```
-   samples\governance\carewell-hospitals\role-assignments.json
-   samples\governance\carewell-hospitals\activity-log-90d.json
-   samples\governance\carewell-hospitals\roles-catalog.json
+   backend\samples\governance\carewell-hospitals\role-assignments.json
+   backend\samples\governance\carewell-hospitals\activity-log-90d.json
+   backend\samples\governance\carewell-hospitals\roles-catalog.json
    ```
    (tip: drag a file into the window to paste its path) -> the 4 checks are printed -> `y` -> Step 4 Results.
    Then `5` Identities, `6` High-Risk Findings and `7` Generated Roles show the results of this analysis.
@@ -87,7 +91,7 @@ Analysis, `4` Previous Analyses, `5` Identities, `6` High-Risk Findings, `7` Gen
 5. **Company history**: `2` Companies -> the row number of CareWell Hospitals (`N` = next page) -> its numbers and last
    analysis; `1` Run New Analysis, `2` View Identities.
 
-The Cloud Admin console flow with keystrokes (Northwind Traders sample files): `tests/e2e/phase3.sh`.
+The Cloud Admin console flow with keystrokes (Northwind Traders sample files): `backend/tests/e2e/phase3.sh`.
 
 ---
 
