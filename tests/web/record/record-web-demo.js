@@ -1,6 +1,6 @@
 // Records the web chapters (1-6) of the full-stack demo video with Playwright, one .webm per chapter.
 //   node record/record-web-demo.js <outDir> [--dry] [--only 03]
-// Needs the API on BASE_URL (default http://localhost:5080) on a FRESH database (db setup), in this order:
+// Needs the frontend on BASE_URL (default http://localhost:5500) and the API on :5080 on a FRESH database (db setup), in this order:
 // 1 Super Admin, 2 Cloud Admin onboards CareWell Hospitals (add company, analysis, report), 3 Admin, 4 Architect,
 // 5 Executive, 6 Swagger tour. Chapters 0 (start the app) and 7 (console) are VHS tapes.
 // --dry: no video, no slow typing, no pauses: checks every step quickly before the real recording.
@@ -11,11 +11,11 @@ const { chromium } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
 
-const BASE = process.env.BASE_URL || 'http://localhost:5080';
+const BASE = process.env.BASE_URL || 'http://localhost:5500';   // the frontend (pages)
 const OUT = path.resolve(process.argv[2] || 'C:/Demo/output-fullstack/raw');
 const DRY = process.argv.includes('--dry');
 const ONLY = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1] : null;
-const SAMPLES = path.resolve(__dirname, '../../../samples/governance/carewell-hospitals');
+const SAMPLES = path.resolve(__dirname, '../../../backend/samples/governance/carewell-hospitals');
 const TYPE_DELAY = DRY ? 0 : 60, PAUSE = DRY ? 0.05 : 1;   // pause multiplier
 
 const U = {

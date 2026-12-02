@@ -19,7 +19,12 @@ folder are the exact scripts; re-record with `powershell -ExecutionPolicy Bypass
 | 06 | [06-full-workflow.mp4](https://github.com/Yashvardhandhondge/Minrole/releases/download/sprint4-demo/06-full-workflow.mp4) | [gif](https://github.com/Yashvardhandhondge/Minrole/releases/download/sprint4-demo/06-full-workflow.gif) | Super Admin → Admin → Architect → Executive → Cloud Admin in one session, then a live change made with psql shows on the next screen |
 
 The same release also has **SecureShift-offline.zip** (the app without Git, without building, without internet):
-see [docs/backend/TCS_LAPTOP_SETUP.md](../backend/TCS_LAPTOP_SETUP.md).
+see [backend/docs/backend/TCS_LAPTOP_SETUP.md](../../backend/docs/backend/TCS_LAPTOP_SETUP.md).
+
+> **Note (2026-12-03):** since then the code lives in `backend/` (all .NET code, scripts, database, samples) and
+> `frontend/` (the web pages, http://localhost:5500; the API stays on http://localhost:5080). The recorded videos show the
+> old paths (`src\...`, `scripts\windows\...`, `samples\...` at the repository root): today the same commands are
+> `backend\src\...`, `backend\scripts\windows\...` and `backend\samples\...`, or run them inside the `backend` folder.
 
 The live demo keystrokes (about 10 minutes, all roles) are in [DEMO_SCRIPT.md](DEMO_SCRIPT.md).
 

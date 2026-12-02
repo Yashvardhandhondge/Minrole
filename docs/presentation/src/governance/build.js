@@ -54,14 +54,19 @@ function excerpt(file, from, to, opts = {}) {
   if (opts.drop) part = part.filter(l => !opts.drop.test(l));
   return { text: dedent(part), file, line: s + 1 - (opts.before || 0) };
 }
-const API = 'src/SecureShift.Api/wwwroot/js/api.js';
-const GOVC = 'src/SecureShift.Api/Controllers/GovernanceControllers.cs';
-const GOVS = 'src/SecureShift.Application/Services/Governance/GovernanceService.cs';
-const SCORE = 'src/SecureShift.Application/Services/Governance/GovernanceScoring.cs';
-const ANAL = 'src/SecureShift.Application/Services/Governance/AnalysisService.cs';
-const SEC = 'src/SecureShift.Api/Security/Security.cs';
+const API = 'frontend/js/api.js';
+const GOVC = 'backend/src/SecureShift.Api/Controllers/GovernanceControllers.cs';
+const GOVS = 'backend/src/SecureShift.Application/Services/Governance/GovernanceService.cs';
+const SCORE = 'backend/src/SecureShift.Application/Services/Governance/GovernanceScoring.cs';
+const ANAL = 'backend/src/SecureShift.Application/Services/Governance/AnalysisService.cs';
+const SEC = 'backend/src/SecureShift.Api/Security/Security.cs';
+const PROGRAM = 'backend/src/SecureShift.Api/Program.cs';
 const EX = {
   apiRequest: excerpt(API, /^  function request\(method, path, body, form\)/, /^  }$/),
+  configJs: excerpt('frontend/js/config.js', /^window\.SS_CONFIG = /, 1),
+  apiBase: excerpt(API, /where the API is: js\/config\.js/, /SS\.apiUrl = function/),
+  corsSetup: excerpt(PROGRAM, /^\/\/ CORS: the pages come from another origin/, /\.WithExposedHeaders/),
+  corsUse: excerpt(PROGRAM, /^\/\/ first, so every answer/, 2),
   apiSession: excerpt(API, /^  SS\.session = \{/, /^  };$/),
   ctrlGenerate: excerpt(GOVC, /<summary>"Generate New Report" from the latest analysis/, /^    }$/),
   svcGenerate: excerpt(GOVS, /<summary>reports\.js "Generate New Report"/, /^    }$/),
@@ -76,14 +81,14 @@ const EX = {
   tokenCreate: excerpt(SEC, /public \(string Token, DateTime ExpiresUtc\) Create\(User user\)/, /^    }$/),
   activeUser: excerpt(SEC, /protected override async Task HandleRequirementAsync/, /^    }$/),
   jwtValidate: excerpt(SEC, /o\.TokenValidationParameters = new TokenValidationParameters/, /};$/),
-  reportsJs: excerpt('src/SecureShift.Api/wwwroot/governance/js/reports.js', /var companyId = Number\(SS\.\$\("#g-company", root\)\.value\);/, /SS\.api\.formError\(root, err\)/),
-  loginJs: excerpt('src/SecureShift.Api/wwwroot/js/pages/login.js', /SS\.api\.post\("\/api\/auth\/login"/, /SS\.go\(s\.mustChangePassword/),
+  reportsJs: excerpt('frontend/governance/js/reports.js', /var companyId = Number\(SS\.\$\("#g-company", root\)\.value\);/, /SS\.api\.formError\(root, err\)/),
+  loginJs: excerpt('frontend/js/pages/login.js', /SS\.api\.post\("\/api\/auth\/login"/, /SS\.go\(s\.mustChangePassword/),
   addCompany: excerpt(GOVS, /Validation\.ThrowIfAny\(/, /\("Subscriptions"/),
-  checkPeriod: excerpt('src/SecureShift.Application/Services/Governance/GovernanceInput.cs', /public static string CheckPeriod/, /^    }$/),
+  checkPeriod: excerpt('backend/src/SecureShift.Application/Services/Governance/GovernanceInput.cs', /public static string CheckPeriod/, /^    }$/),
   saveRules: excerpt(GOVS, /if \(wUnused \+ wHighRisk \+ wScope != 100\)/, 3),
   patternCheck: excerpt(GOVS, /public static string CheckPattern/, /^    }$/),
-  viewDef: excerpt('database/postgres/01_create_secureshift_in_dev.sql', /^CREATE VIEW dev\."vw_IdentityRisk"/, /;$/),
-  loginCtrl: excerpt('src/SecureShift.Api/Controllers/AuthController.cs', /var result = await auth\.LoginAsync\(body\.Email/, /return new LoginResponse/),
+  viewDef: excerpt('backend/database/postgres/01_create_secureshift_in_dev.sql', /^CREATE VIEW dev\."vw_IdentityRisk"/, /;$/),
+  loginCtrl: excerpt('backend/src/SecureShift.Api/Controllers/AuthController.cs', /var result = await auth\.LoginAsync\(body\.Email/, /return new LoginResponse/),
 };
 
 /* ---------------- SQL from the API log ---------------- */
@@ -145,7 +150,7 @@ function sqlIdentities() {
 }
 
 /* ---------------- samples (the real files) ---------------- */
-const S = f => JSON.parse(fs.readFileSync(path.join(REPO, 'samples/governance', f), 'utf8'));
+const S = f => JSON.parse(fs.readFileSync(path.join(REPO, 'backend/samples/governance', f), 'utf8'));
 const arr = x => Array.isArray(x) ? x : x.value;
 const assigns = arr(S('role-assignments.json'));
 const events = arr(S('activity-log-90d.json'));

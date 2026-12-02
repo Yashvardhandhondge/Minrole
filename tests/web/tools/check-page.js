@@ -6,7 +6,7 @@ const { chromium } = require('@playwright/test');
 
 (async () => {
   const [email, password, page, shot] = process.argv.slice(2);
-  const base = process.env.BASE_URL || 'http://localhost:5080';
+  const base = process.env.BASE_URL || 'http://localhost:5500';   // the frontend
   const clicks = [];
   let wait = 1200;
   for (let i = 2; i < process.argv.length; i++) {

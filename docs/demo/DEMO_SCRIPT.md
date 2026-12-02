@@ -1,6 +1,7 @@
 # SecureShift – live demo for the faculty (about 10 minutes, all roles)
 
-**Before the demo (2 minutes, not shown):** open PowerShell in the project folder and load a fresh sample database:
+**Before the demo (2 minutes, not shown):** open PowerShell in the project's **`backend`** folder (since 2026-12-03 all
+.NET code, scripts and sample files are in `backend\`, so every path below works as typed) and load a fresh sample database:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1 -Reset -SetupOnly
@@ -196,4 +197,5 @@ screen reads fresh from the database. Put it back the same way with `'Tejas Path
 
 **Questions you may get:** formulas = the prototype JavaScript (tests compare the console with the numbers the
 prototype JS calculates); every write runs in a transaction with an audit row; no email anywhere; the faculty DB already
-has the baseline schema, so nothing has to be run there (never setup / seed).
+has the baseline schema and needs only `db migrate` once (`run\db-migrate.bat`: adds the Appointments table, V003) - never
+setup / seed.

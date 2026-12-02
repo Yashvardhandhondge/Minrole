@@ -1,5 +1,7 @@
-# SecureShift CI: real PostgreSQL 16 -> SQL scripts 01 + 02 by hand (exactly the faculty DB) -> build -> tests on that DB
-# (no db command run first: the faculty DB needs none) -> console commands -> e2e -> web e2e.
+# SecureShift CI: real PostgreSQL 16 -> SQL scripts 01 + 02 by hand -> build -> tests on that DB -> console commands
+# (incl. db migrate on a faculty-like DB: 28 baseline tables, no history -> baseline + V003 Appointments) -> e2e -> web e2e.
+# Repo layout: backend/ (sln, src, database, samples, tests) and frontend/ (HTML/CSS/JS only). Every step runs in backend/
+# unless it says otherwise; the web tests run the frontend (:5500) and the API (:5080) as two separate apps (CORS).
 # The postgres password below belongs to a throwaway CI container, it is not a real password.
 name: ci
 
@@ -17,6 +19,9 @@ jobs:
     name: DB scripts, build, tests (unit, DB, API), console e2e, web e2e (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: backend
 
     services:
       postgres:
@@ -43,7 +48,7 @@ jobs:
       DOTNET_NOLOGO: "true"
       DOTNET_CLI_TELEMETRY_OPTOUT: "true"
       APP: src/SecureShift.Console/bin/Release/net8.0/SecureShift.Console.dll
-      VERIFY_OK: "VERIFY RESULT: PASS (tables=28, views=4, fks=46, rows=569)"
+      VERIFY_OK: "VERIFY RESULT: PASS (tables=29, views=4, fks=46, rows=569)"
 
     steps:
       - uses: actions/checkout@v7
@@ -64,13 +69,13 @@ jobs:
       - name: Create schema dev (the faculty DB already has it)
         run: psql -v ON_ERROR_STOP=1 -c 'CREATE SCHEMA dev;'
 
-      - name: 01 create 28 tables + 4 views
+      - name: 01 create 29 tables (28 baseline + Appointments) + 4 views
         run: psql -v ON_ERROR_STOP=1 -f database/postgres/01_create_secureshift_in_dev.sql
 
       - name: 02 seed 569 rows
         run: psql -v ON_ERROR_STOP=1 -f database/postgres/02_seed_data_postgresql_dev.sql
 
-      - name: 03 verify (28 tables, 4 views, 46 FKs, 569 rows)
+      - name: 03 verify (29 tables, 4 views, 46 FKs, 569 rows)
         run: |
           psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | tee verify.txt
           grep -qF "$VERIFY_OK" verify.txt
@@ -86,34 +91,74 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
 
       # ---------------------------------------------------------------- .NET
+      - name: Frontend calls the API only through API_BASE (js/config.js), never a relative "/api/" URL
+        working-directory: frontend
+        run: |
+          if grep -rn "fetch(" --include=*.js . | grep -v "fetch(SS.apiUrl("; then echo "a fetch() without SS.apiUrl"; exit 1; fi
+          if grep -rnE "(href|src|action)=[\"']/api" --include=*.html --include=*.js .; then echo "a relative /api link"; exit 1; fi
+          for f in $(find . -name '*.html'); do grep -q 'js/config.js"></script>' "$f" || { echo "$f does not load js/config.js"; exit 1; }; done
+          test -z "$(find . -name '*.cs' -o -name '*.csproj' -o -name node_modules)"
+          echo "frontend: $(find . -name '*.html' | wc -l) pages, every call goes to SS_CONFIG.API_BASE"
+
       - name: Restore
         run: dotnet restore SecureShift.sln
 
       - name: Build
         run: dotnet build SecureShift.sln -c Release --no-restore
 
-      # ---------------------------------------------------------------- the faculty DB path: 01 + 02 only, nothing else run
-      - name: Test (unit + database + API tests) on the hand-made baseline DB - no db command was run on it
+      # ---------------------------------------------------------------- a DB made by hand: 01 + 02 only, no db command run
+      - name: Test (unit + database + API tests) on the hand-made DB - no db command was run on it
         run: dotnet test SecureShift.sln -c Release --no-build --logger "console;verbosity=normal" --logger "trx;LogFileName=test-results.trx"
 
       - name: Console - setup / seed / migrate / baseline refuse when they must
         run: |
           if dotnet "$APP" db setup --yes;   then echo "db setup did not refuse on a seeded DB!"; exit 1; fi
           if dotnet "$APP" db seed --yes;    then echo "db seed did not refuse on a seeded DB!"; exit 1; fi
-          if dotnet "$APP" db migrate --yes; then echo "db migrate ran without a baseline!"; exit 1; fi
+          if echo "no" | dotnet "$APP" db migrate; then echo "db migrate ran without YES!"; exit 1; fi
           if echo "no" | dotnet "$APP" db baseline; then echo "db baseline ran without YES!"; exit 1; fi
           dotnet "$APP" db status
           psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
 
-      - name: Console - db baseline + db migrate still work (optional; only needed for FUTURE migration files)
+      - name: Console - db baseline + db migrate on the hand-made DB (01 already made Appointments; V003 changes nothing)
         run: |
           dotnet "$APP" db baseline --yes
           dotnet "$APP" db baseline --yes | tee baseline2.txt
           grep -q "Already baselined" baseline2.txt
           dotnet "$APP" db migrate --yes | tee migrate.txt
-          grep -q "up to date" migrate.txt
+          grep -q "V003__appointments.sql applied and recorded" migrate.txt
+          dotnet "$APP" db migrate --yes | tee migrate2.txt
+          grep -q "up to date" migrate2.txt
           dotnet "$APP" db status
           psql -v ON_ERROR_STOP=1 -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
+
+      # ---------------------------------------------------------------- the faculty DB path: run\db-migrate.bat = ONE db migrate
+      - name: Console - db migrate on a faculty-like DB (28 baseline tables, no history) and on one that recorded the old V002
+        env:
+          ConnectionStrings__SecureShiftDb: Host=localhost;Port=5432;Database=faculty_like;Username=postgres;Password=ci_only_password
+        run: |
+          for db in faculty_like v002_like; do
+            psql -v ON_ERROR_STOP=1 -c "CREATE DATABASE $db;"
+            psql -v ON_ERROR_STOP=1 -d $db -c 'CREATE SCHEMA dev;'
+            psql -v ON_ERROR_STOP=1 -q -d $db -f database/postgres/01_create_secureshift_in_dev.sql
+            psql -v ON_ERROR_STOP=1 -q -d $db -f database/postgres/02_seed_data_postgresql_dev.sql
+            psql -v ON_ERROR_STOP=1 -d $db -c 'DROP TABLE dev."Appointments";'   # = the schema before V003
+          done
+          psql -v ON_ERROR_STOP=1 -d faculty_like -f database/postgres/03_verify_dev.sql | grep -F "VERIFY RESULT: FAIL (tables=28, views=4, fks=46, rows=569)"
+          if dotnet "$APP" db status; then echo "db status should say: not up to date"; exit 1; fi
+          dotnet "$APP" db migrate --yes | tee faculty.txt
+          grep -q "Baseline (version 1) recorded" faculty.txt
+          grep -q "V003__appointments.sql applied and recorded" faculty.txt
+          psql -v ON_ERROR_STOP=1 -d faculty_like -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
+          test "$(psql -tA -d faculty_like -c "SELECT string_agg(\"Version\"::text, ',' ORDER BY \"Version\") FROM dev.\"__SchemaMigrations\"")" = "1,3"
+          dotnet "$APP" db status
+          dotnet "$APP" db migrate --yes | grep -q "up to date"
+
+          psql -v ON_ERROR_STOP=1 -q -d v002_like -f database/postgres/04_migration_history.sql
+          psql -v ON_ERROR_STOP=1 -d v002_like -c "INSERT INTO dev.\"__SchemaMigrations\" (\"Version\", \"Name\", \"ScriptName\") VALUES (2, 'company_reviewer', 'V002__company_reviewer.sql');"
+          ConnectionStrings__SecureShiftDb="${ConnectionStrings__SecureShiftDb/faculty_like/v002_like}" dotnet "$APP" db migrate --yes | tee v002.txt
+          grep -q "V003__appointments.sql applied and recorded" v002.txt
+          test "$(psql -tA -d v002_like -c "SELECT string_agg(\"Version\"::text, ',' ORDER BY \"Version\") FROM dev.\"__SchemaMigrations\"")" = "1,2,3"
+          psql -v ON_ERROR_STOP=1 -d v002_like -f database/postgres/03_verify_dev.sql | grep -F "$VERIFY_OK"
 
       # ---------------------------------------------------------------- console commands, new DBs
       - name: Console - db setup on a brand-new empty dev schema
@@ -172,7 +217,7 @@ jobs:
           done
 
       # ---------------------------------------------------------------- the web app in a real browser (Playwright)
-      - name: Web - fresh database, start the API on :5080
+      - name: Web - fresh database, start the API on :5080 and the frontend on :5500 (two separate apps)
         env:
           ConnectionStrings__SecureShiftDb: Host=localhost;Port=5432;Database=web_e2e;Username=postgres;Password=ci_only_password
           ASPNETCORE_ENVIRONMENT: Development
@@ -182,15 +227,21 @@ jobs:
           psql -v ON_ERROR_STOP=1 -d web_e2e -c 'CREATE SCHEMA dev;'
           dotnet "$APP" db setup --yes
           nohup dotnet src/SecureShift.Api/bin/Release/net8.0/SecureShift.Api.dll > api.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf http://localhost:5080/login.html > /dev/null && break; sleep 1; done
-          curl -sf http://localhost:5080/login.html > /dev/null || { cat api.log; exit 1; }
+          nohup dotnet tools/SecureShift.FrontendHost/bin/Release/net8.0/SecureShift.FrontendHost.dll ../frontend 5500 > frontend.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:5080/ > /dev/null && curl -sf http://localhost:5500/index.html > /dev/null && break; sleep 1; done
+          curl -sf http://localhost:5080/ || { cat api.log; exit 1; }
+          curl -sf http://localhost:5500/js/config.js || { cat frontend.log; exit 1; }
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:5080/login.html)" = "404"   # the API serves no pages
+          curl -sf -X OPTIONS http://localhost:5080/api/auth/login -H "Origin: http://localhost:5500" -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: content-type" -D - -o /dev/null | grep -i "access-control-allow-origin: http://localhost:5500"
           curl -sf http://localhost:5080/swagger/v1/swagger.json > swagger.json
           echo "API is up: $(node -e "const s=require('./swagger.json');let n=0;for(const p in s.paths)n+=Object.keys(s.paths[p]).length;console.log(n+' operations')")"
 
       - name: Web - Playwright browser tests (every role)
         working-directory: tests/web
         env:
-          BASE_URL: http://localhost:5080
+          BASE_URL: http://localhost:5500
+          API_URL: http://localhost:5080
           CI: "true"
         run: |
           npm ci --no-audit --no-fund
@@ -205,7 +256,8 @@ jobs:
           path: |
             tests/web/playwright-report
             tests/web/test-results
-            api.log
+            backend/api.log
+            backend/frontend.log
           if-no-files-found: ignore
 
       - name: Upload e2e output (what the app printed)
@@ -213,7 +265,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: e2e-output
-          path: e2e-output
+          path: backend/e2e-output
           if-no-files-found: ignore
 
       - name: Upload test results

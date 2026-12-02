@@ -6,7 +6,7 @@ const { test, expect } = require('@playwright/test');
 const path = require('path');
 const { watch, login, settle, lastToast } = require('./helpers');
 
-const FILES = path.resolve(__dirname, '../../../samples/governance/carewell-hospitals');
+const FILES = path.resolve(__dirname, '../../../backend/samples/governance/carewell-hospitals');
 // filled by the analysis test, checked by the later tests
 const result = { code: '', avg: '', highRisk: '', roles: '' };
 let reportCode = '';

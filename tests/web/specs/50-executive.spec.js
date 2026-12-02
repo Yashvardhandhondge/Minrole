@@ -2,14 +2,13 @@
 // Independent of the other spec files: the Architect's part (simulations + submitted plans with unique names) is made
 // through the API in beforeAll, so it passes on a fresh database and after the 10-/20-/30-/40- specs.
 const { test, expect, request } = require('@playwright/test');
-const { USERS, watch, login, settle } = require('./helpers');
+const { USERS, API_URL, watch, login, settle } = require('./helpers');
 
-const BASE = process.env.BASE_URL || 'http://localhost:5080';
 const RUN = Date.now().toString(36).slice(-5);
 
 /** A small API client logged in as one of the seeded users. */
 async function apiAs(who) {
-  const ctx = await request.newContext({ baseURL: BASE });
+  const ctx = await request.newContext({ baseURL: API_URL });   // the backend, not the pages
   const r = await ctx.post('/api/auth/login', { data: { email: USERS[who].email, password: USERS[who].password } });
   expect(r.ok(), 'API login ' + who).toBeTruthy();
   const headers = { Authorization: 'Bearer ' + (await r.json()).token };
@@ -108,8 +107,9 @@ test.describe('Executive', () => {
     await expect(page.locator('#phases tbody tr')).toHaveCount(5);
     await expect(page.locator('#phases tbody tr').last()).toContainText(String(p.snapshot.effort));
     await expect(page.locator('#affected tbody tr')).toHaveCount(Math.max(1, p.affected.length));
-    await page.locator('details.snapshot summary').click();
-    await expect(page.locator('#snapshot')).toContainText(lakh(p.snapshot.labour));
+    // the "View Breakdown (calculation snapshot)" panel was removed from the Executive's page (faculty change)
+    await expect(page.locator('details.snapshot')).toHaveCount(0);
+    await expect(page.locator('#page')).not.toContainText('View Breakdown');
 
     // Reject without a reason -> error under the comment box, nothing sent
     const noteError = page.locator('.field:has(#note) .error-text');

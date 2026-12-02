@@ -207,9 +207,9 @@
 <p>Only the <b>Cloud Admin</b> works in Cloud Governance. The other roles of SecureShift (Super Admin, Admin, Architect, Executive) belong to the second product, Application Modernization, and are not part of this demo.</p>
 <h3>Before the demo</h3>
 <ul>
-  <li>Start the app (Part 1, section 1.4) and open <b>http://localhost:5080</b>. Browser zoom 100 %.</li>
+  <li>Start the app (Part 1, section 1.4: the backend and the frontend) and open <b>http://localhost:5500</b>. Browser zoom 100 %.</li>
   <li>Use a <b>fresh demo database</b>. The codes in this guide (<b>AN-2026-1115</b>, <b>RPT-1111</b>) are the next free numbers on a fresh database; on a database that was already used they are higher.</li>
-  <li>Keep the folder <span class="mono">samples\governance</span> of the repository open: the Analysis Wizard needs its files (and <span class="mono">samples\governance\bad</span> for the error demo).</li>
+  <li>Keep the folder <span class="mono">backend\samples\governance</span> of the repository open: the Analysis Wizard needs its files (and <span class="mono">backend\samples\governance\bad</span> for the error demo).</li>
   <li>Do not press <b>Update Password</b> on Rohan Kapoor's screen if you want to show it again later.</li>
 </ul>
 <h3>The demo data at a glance</h3>
@@ -225,7 +225,7 @@
   <div class="pt-label">Part 1 &middot; Speaker</div>
   <div class="pt-name">Yashvardhan Dhondge</div>
   <div class="pt-who">Introduction, starting the app, login, JWT and the dashboard</div>
-  <ul class="pt-list"><li>The problem and the solution</li><li>Tech stack</li><li>Start the app in 3 commands</li><li>Login, wrong password, temporary password</li><li>JWT in simple words, 401 vs 403</li><li>The Governance dashboard</li></ul>
+  <ul class="pt-list"><li>The problem and the solution</li><li>Tech stack</li><li>Start the app: backend + frontend</li><li>Login, wrong password, temporary password</li><li>JWT in simple words, 401 vs 403</li><li>The Governance dashboard</li></ul>
 </div>
 
 <h2 class="sec p1">1.1 The problem: too much access in Azure <span class="who">Yashvardhan</span></h2>
@@ -254,28 +254,31 @@
 <h2 class="sec p1">1.3 Tech stack <span class="who">Yashvardhan</span></h2>
 <table class="t">
   <tr><th style="width:38mm">Layer</th><th>Technology</th><th style="width:52mm">Where in the code</th></tr>
-  <tr><td>Web pages</td><td>HTML, CSS and plain JavaScript (the look of the v7 prototype). One file, <b>js/api.js</b>, talks to the server with <span class="mono">fetch</span>.</td><td class="mono">src/SecureShift.Api/wwwroot</td></tr>
-  <tr><td>Web API</td><td>ASP.NET Core 8 Web API, 20 controllers, small response records (Contracts), Swagger in Development</td><td class="mono">src/SecureShift.Api</td></tr>
-  <tr><td>Security</td><td>JWT bearer tokens (HMAC-SHA256, 8 hours), role policies, fresh user check on every request, ASP.NET Core Identity V3 password hashes</td><td class="mono">src/SecureShift.Api/Security</td></tr>
-  <tr><td>Business logic</td><td>C# services, one transaction per write, audit rows. The console app uses the same services.</td><td class="mono">src/SecureShift.Application</td></tr>
-  <tr><td>Data access</td><td>EF Core 8, database-first (classes scaffolded from the database), Npgsql 8</td><td class="mono">src/SecureShift.Data</td></tr>
-  <tr><td>Database</td><td>PostgreSQL 16, schema <span class="mono">dev</span>: 28 tables, 4 views</td><td class="mono">database/postgres</td></tr>
-  <tr><td>Tests</td><td>xUnit (also the real API in memory on a real PostgreSQL), Playwright browser tests, GitHub Actions on every push</td><td class="mono">tests/</td></tr>
+  <tr><td>Frontend (web pages)</td><td>HTML, CSS and plain JavaScript (the look of the v7 prototype), a separate app on http://localhost:5500. One file, <b>js/api.js</b>, talks to the backend with <span class="mono">fetch</span>; <b>js/config.js</b> says where the backend is.</td><td class="mono">frontend/</td></tr>
+  <tr><td>Web API (backend)</td><td>ASP.NET Core 8 Web API on http://localhost:5080, 21 controllers, small response records (Contracts), CORS for the frontend, Swagger</td><td class="mono">backend/src/SecureShift.Api</td></tr>
+  <tr><td>Security</td><td>JWT bearer tokens (HMAC-SHA256, 8 hours), role policies, fresh user check on every request, ASP.NET Core Identity V3 password hashes</td><td class="mono">backend/src/SecureShift.Api/Security</td></tr>
+  <tr><td>Business logic</td><td>C# services, one transaction per write, audit rows. The console app uses the same services.</td><td class="mono">backend/src/SecureShift.Application</td></tr>
+  <tr><td>Data access</td><td>EF Core 8, database-first (classes scaffolded from the database), Npgsql 8</td><td class="mono">backend/src/SecureShift.Data</td></tr>
+  <tr><td>Database</td><td>PostgreSQL 16, schema <span class="mono">dev</span>: 29 tables (28 + Appointments), 4 views</td><td class="mono">backend/database/postgres</td></tr>
+  <tr><td>Tests</td><td>xUnit (also the real API in memory on a real PostgreSQL), Playwright browser tests (frontend and backend as two apps), GitHub Actions</td><td class="mono">backend/tests, tests/web</td></tr>
   <tr><td>Runtime</td><td>.NET 8 (<span class="mono">net8.0</span> in every project)</td><td></td></tr>
 </table>
 
-<h2 class="sec p1">1.4 Start the app in 3 commands <span class="who">Yashvardhan</span></h2>
+<h2 class="sec p1">1.4 Start the app: backend + frontend <span class="who">Yashvardhan</span></h2>
 <p>From the source code, in PowerShell, in the repository folder (.NET 8 SDK installed, PostgreSQL running with the SecureShift tables in schema <span class="mono">dev</span>):</p>
 <div class="code" data-lang="PowerShell"><pre># 1. Where is the database? (this window only - never commit a real password)
 $env:ConnectionStrings__SecureShiftDb = "Host=127.0.0.1;Port=5434;Database=secureshift;Username=postgres;Password=&lt;your password&gt;"
 
 # 2. Build all projects (.NET 8)
-dotnet build SecureShift.sln
+dotnet build backend\SecureShift.sln
 
-# 3. Start the Web API together with the web pages
-dotnet run --project src\SecureShift.Api</pre></div>
-<p>Then open <b>http://localhost:5080</b> in the browser (Swagger: http://localhost:5080/swagger). Stop the app with <b>Ctrl+C</b>.</p>
-<p><b>Shortcut:</b> the ready-made <span class="mono">run\start-web.bat</span> starts the same web app with one double-click.</p>
+# 3. The backend: the Web API on http://localhost:5080 (/api/... and /swagger)
+dotnet run --project backend\src\SecureShift.Api
+
+# 4. The frontend, in a SECOND window: the pages on http://localhost:5500
+dotnet run --project backend\tools\SecureShift.FrontendHost -- frontend 5500</pre></div>
+<p>Then open <b>http://localhost:5500</b> in the browser. The pages call the API at the address in <span class="mono">frontend\js\config.js</span> (http://localhost:5080; Swagger: http://localhost:5080/swagger). Stop both with <b>Ctrl+C</b>.</p>
+<p><b>Shortcut:</b> in the ready-to-run zip, <span class="mono">run\start-backend.bat</span> and <span class="mono">run\start-frontend.bat</span> do steps 3 and 4.</p>
 <div class="callout tip"><span class="ct">Tip: show the SQL live</span>Before step 3, run <span class="mono">$env:Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command = "Information"</span>. Every SQL statement then appears in the window. The SQL in the code section of this guide was captured exactly like that.</div>
 
 <h2 class="sec p1">1.5 Login, wrong password, temporary password <span class="who">Yashvardhan</span></h2>
@@ -283,9 +286,9 @@ dotnet run --project src\SecureShift.Api</pre></div>
   <figcaption><span class="fignum"></span>The login page</figcaption>
   <div class="pic">{{img:s1-login:74}}</div>
   <dl class="notes">
-    <dt>What you see</dt><dd>The SecureShift login card: email, password (dots; the eye icon shows it), <b>Remember Me</b> (keeps only the email in this browser) and <b>Forgot Password</b> (no email is sent - it says: contact your Super Admin).</dd>
+    <dt>What you see</dt><dd>The SecureShift login card: email, password (dots; the eye icon shows it) and <b>Forgot Password</b> on the right (no email is sent - it says: contact your Super Admin). Nothing is remembered in the browser.</dd>
     <dt>What to say</dt><dd>"There is no sign-up page: every account is created inside SecureShift. The page checks the email format first, then sends email and password to the server: <span class="mono">POST /api/auth/login</span>."</dd>
-    <dt>Clicks</dt><dd>Open <b>http://localhost:5080/login.html</b>. Type <span class="mono">aarav.mehta@secureshift.io</span>.</dd>
+    <dt>Clicks</dt><dd>Open <b>http://localhost:5500/login.html</b>. Type <span class="mono">aarav.mehta@secureshift.io</span>.</dd>
   </dl>
 </figure>
 <figure class="shot side" id="f-wrong">
@@ -875,25 +878,32 @@ LIMIT 5;</pre></div>
 </div>
 
 <h2 class="sec pc">C.1 Architecture</h2>
-<p>One request travels down these layers and the answer comes back up. The <b>same</b> services also run behind the console app.</p>
+<p>The <b>frontend</b> (the pages, <span class="mono">frontend/</span>, served on http://localhost:5500) and the <b>backend</b> (the Web API, <span class="mono">backend/</span>, http://localhost:5080) are two separate apps. One request travels down these layers and the answer comes back up. The <b>same</b> services also run behind the console app.</p>
 <div class="arch">
-  <div class="box b-page"><div class="bt">Web page (HTML / CSS / JS) <span>src/SecureShift.Api/wwwroot</span></div>e.g. <span class="mono">governance/reports.html</span> + <span class="mono">governance/js/reports.js</span>: shows data, collects input, checks fields at once (red text)</div>
+  <div class="box b-page"><div class="bt">Web page (HTML / CSS / JS) <span>frontend/ - http://localhost:5500</span></div>e.g. <span class="mono">governance/reports.html</span> + <span class="mono">governance/js/reports.js</span>: shows data, collects input, checks fields at once (red text)</div>
   <div class="down">calls a function of the data layer</div>
-  <div class="box b-js"><div class="bt">js/api.js - the ONLY data layer <span>SS.api.get / post / put / del / upload</span></div><span class="mono">fetch</span> + header <span class="mono">Authorization: Bearer &lt;JWT&gt;</span>; token in sessionStorage; errors become messages</div>
-  <div class="down">HTTP + JSON (http://localhost:5080/api/...)</div>
-  <div class="box b-api"><div class="bt">ASP.NET Core 8 Web API <span>src/SecureShift.Api</span></div>
-    <div class="inner"><div><b>1. JWT check</b><br>signature, issuer, audience, expiry</div><div><b>2. Policy + ActiveUserHandler</b><br>fresh user read, role, temporary password</div><div><b>3. Controller</b><br>reads the request, calls one service, returns a small record</div></div></div>
+  <div class="box b-js"><div class="bt">js/api.js - the ONLY data layer <span>SS.api.get / post / put / del / upload</span></div><span class="mono">fetch(API_BASE + "/api/...")</span> + header <span class="mono">Authorization: Bearer &lt;JWT&gt;</span>; API_BASE comes from <span class="mono">js/config.js</span>; token in sessionStorage; errors become messages</div>
+  <div class="down">HTTP + JSON, from http://localhost:5500 to http://localhost:5080/api/... (another origin: CORS)</div>
+  <div class="box b-api"><div class="bt">ASP.NET Core 8 Web API <span>backend/src/SecureShift.Api - only /api/* and /swagger</span></div>
+    <div class="inner"><div><b>0. CORS</b><br>is the page's origin allowed? (Cors:AllowedOrigins)</div><div><b>1. JWT check</b><br>signature, issuer, audience, expiry</div><div><b>2. Policy + ActiveUserHandler</b><br>fresh user read, role, temporary password</div><div><b>3. Controller</b><br>reads the request, calls one service, returns a small record</div></div></div>
   <div class="down">C# method call (dependency injection)</div>
-  <div class="box b-svc"><div class="bt">Service - business rules <span>src/SecureShift.Application/Services</span></div>e.g. <span class="mono">GovernanceService</span>, <span class="mono">AnalysisService</span>, <span class="mono">GovernanceScoring</span>: validation, formulas, one transaction per write, audit rows. A broken rule throws <span class="mono">UserFacingException</span> &rarr; 400 / 404 ProblemDetails.</div>
+  <div class="box b-svc"><div class="bt">Service - business rules <span>backend/src/SecureShift.Application/Services</span></div>e.g. <span class="mono">GovernanceService</span>, <span class="mono">AnalysisService</span>, <span class="mono">GovernanceScoring</span>: validation, formulas, one transaction per write, audit rows. A broken rule throws <span class="mono">UserFacingException</span> &rarr; 400 / 404 ProblemDetails.</div>
   <div class="down">LINQ queries, SaveChangesAsync</div>
-  <div class="box b-ef"><div class="bt">EF Core 8 <span>src/SecureShift.Data (scaffolded, never edited)</span></div><span class="mono">SecureShiftDbContext</span>: a new DbContext per action, <span class="mono">AsNoTracking()</span> for reads, one class per table and view</div>
+  <div class="box b-ef"><div class="bt">EF Core 8 <span>backend/src/SecureShift.Data (scaffolded, never edited)</span></div><span class="mono">SecureShiftDbContext</span>: a new DbContext per action, <span class="mono">AsNoTracking()</span> for reads, one class per table and view</div>
   <div class="down">SQL (Npgsql)</div>
-  <div class="box b-db"><div class="bt">PostgreSQL 16 <span>schema dev</span></div>28 tables, 4 views, CHECK / UNIQUE / FOREIGN KEY rules - the last wall</div>
+  <div class="box b-db"><div class="bt">PostgreSQL 16 <span>schema dev</span></div>29 tables, 4 views, CHECK / UNIQUE / FOREIGN KEY rules - the last wall</div>
 </div>
 
-<h2 class="sec pc">C.2 Front end to back end: js/api.js and a controller</h2>
-<p>Every page calls <span class="mono">SS.api.get/post/...</span>; they all end in this one function. It adds the JWT, sends JSON, and turns a ProblemDetails error into a message (401 &rarr; login page):</p>
-{{code:apiRequest|JavaScript - js/api.js request(): every call to the server}}
+<h2 class="sec pc">C.2 Front end to back end: config.js, js/api.js, CORS and a controller</h2>
+<p>The frontend finds the backend through ONE line, loaded first on every page. To use another backend, change only this line:</p>
+{{code:configJs|JavaScript - frontend/js/config.js}}
+<p><span class="mono">js/api.js</span> turns every path into a full URL with it (<span class="mono">/api/reports</span> &rarr; <span class="mono">http://localhost:5080/api/reports</span>):</p>
+{{code:apiBase|JavaScript - frontend/js/api.js: API_BASE and SS.apiUrl}}
+<p>Every page calls <span class="mono">SS.api.get/post/...</span>; they all end in this one function. It adds the JWT, sends JSON, and turns a ProblemDetails error into a message (401 &rarr; the frontend's own login page):</p>
+{{code:apiRequest|JavaScript - frontend/js/api.js request(): every call to the server}}
+<p>The page (http://localhost:5500) and the API (http://localhost:5080) have different origins, so the browser asks the API first (a CORS "preflight") whether this page may call it with an <span class="mono">Authorization</span> header. The API allows only the frontend origins from its settings. The token is a header, not a cookie, so no credentials mode is needed:</p>
+{{code:corsSetup|C# - backend/src/SecureShift.Api/Program.cs: the CORS policy}}
+{{code:corsUse|C# - Program.cs: CORS runs first, so 401 / 403 / errors carry the header too}}
 <p>On the server, a controller only reads the request and calls one service method. The class attribute <span class="mono">[Authorize(Policy = Policies.CloudAdmin)]</span> on <span class="mono">ReportsController</span> protects every action:</p>
 {{code:ctrlGenerate|C# - ReportsController.Generate (Controllers/GovernanceControllers.cs)}}
 <p>The answer is a small record (<span class="mono">Contracts/GovernanceContracts.cs</span>, e.g. <span class="mono">ReportRow</span>) - never the entity itself, so server-only data such as a password hash can never leave the server.</p>
@@ -904,7 +914,7 @@ LIMIT 5;</pre></div>
 <p>EF Core turns the LINQ into this SQL. It was printed in the API window when the Identities page opened in our run:</p>
 {{sqlIdentities}}
 <p>The view itself is defined in the database script:</p>
-{{code:viewDef|SQL - database/postgres/01_create_secureshift_in_dev.sql}}
+{{code:viewDef|SQL - backend/database/postgres/01_create_secureshift_in_dev.sql}}
 
 <h2 class="sec pc">C.4 The JWT login sequence</h2>
 <table class="lanes">
@@ -919,20 +929,20 @@ LIMIT 5;</pre></div>
   <tr><td class="n">8</td><td class="on">Every later call: <span class="mono">Authorization: Bearer &lt;token&gt;</span> &rarr;</td><td class="on api">JwtBearer checks the token; ActiveUserHandler re-reads the user &rarr;</td><td></td><td class="on db">SELECT user + role</td></tr>
   <tr><td class="n">9</td><td class="on">&larr; data, or 401 / 403 (section 1.7)</td><td class="on api">Policy OK &rarr; controller &rarr; service</td><td></td><td></td></tr>
 </table>
-{{code:loginJs|JavaScript - js/pages/login.js: step 1 and 7}}
+{{code:loginJs|JavaScript - frontend/js/pages/login.js: step 1 and 7}}
 {{code:jwtValidate|C# - Security.cs: what the server checks in every token (step 8)}}
 {{code:activeUser|C# - Security.cs ActiveUserHandler: the fresh user check on every request (step 8)}}
 
 <h2 class="sec pc">C.5 One full example: Generate report, end to end</h2>
 <p>Aarav Mehta (Cloud Admin, user 25) clicks <b>Generate</b> for Northwind Traders (company 1) in Part 5. Every piece below is real: the code from the repository, the HTTP and the SQL from our run.</p>
-<h3>1. The page: governance/js/reports.js</h3>
+<h3>1. The page: frontend/governance/js/reports.js</h3>
 {{code:reportsJs|JavaScript - the Generate button of the modal}}
-<h3>2. The HTTP request (sent by js/api.js)</h3>
+<h3>2. The HTTP request (sent by js/api.js to http://localhost:5080)</h3>
 {{genRequest}}
 <h3>3. The controller: ReportsController.Generate</h3>
 <p>Shown in C.2: the policy <b>CloudAdmin</b> + ActiveUserHandler run first, then <span class="mono">gov.GenerateReportAsync(body.CompanyId, this.MeId())</span>, then a fresh read for the answer.</p>
 <h3>4. The service: GovernanceService.GenerateReportAsync</h3>
-{{code:svcGenerate|C# - Application/Services/Governance/GovernanceService.cs}}
+{{code:svcGenerate|C# - backend/src/SecureShift.Application/Services/Governance/GovernanceService.cs}}
 <h3>5. The SQL (from the API log of our run)</h3>
 {{sqlGenerate}}
 <p>If anything fails between BEGIN and COMMIT, both rows are rolled back. The database also protects itself: <span class="mono">UQ_Reports_Code</span> (no code twice), <span class="mono">FK_Reports_Analyses</span>, <span class="mono">FK_Reports_Users</span>.</p>
@@ -944,19 +954,24 @@ LIMIT 5;</pre></div>
 <h2 class="sec pc">C.6 Folder map</h2>
 <table class="t">
   <tr><th style="width:62mm">Folder / file</th><th>What is inside</th></tr>
-  <tr><td class="path">SecureShift.sln</td><td>the solution; every project targets net8.0</td></tr>
-  <tr><td class="path">src/SecureShift.Api/</td><td>ASP.NET Core 8 Web API + the web pages (http://localhost:5080)</td></tr>
-  <tr><td class="path">&nbsp;&nbsp;Program.cs</td><td>start-up: services, JWT, Swagger, static pages</td></tr>
-  <tr><td class="path">&nbsp;&nbsp;Controllers/</td><td>20 controllers; Governance: GovernanceControllers.cs, AuditLogsAndNotificationsControllers.cs (bell), AuthController.cs (login)</td></tr>
-  <tr><td class="path">&nbsp;&nbsp;Contracts/</td><td>small response records: GovernanceContracts.cs, PlatformContracts.cs ...</td></tr>
-  <tr><td class="path">&nbsp;&nbsp;Security/</td><td>Security.cs (JWT, policies, ActiveUserHandler), ApiExceptionHandler.cs (errors &rarr; ProblemDetails)</td></tr>
-  <tr><td class="path">&nbsp;&nbsp;wwwroot/</td><td>the pages: login.html, logout.html, profile.html; js/api.js = THE data layer; js/common/ (core.js, ui.js, shell.js = menu and bell, governance.js); governance/ (dashboard, analysis, identities, identity-detail, findings, roles, rules, reports, companies: .html + js/*.js)</td></tr>
-  <tr><td class="path">src/SecureShift.Application/</td><td>ALL business logic. Services/Governance/: GovernanceService, AnalysisService, GovernanceScoring, GovernanceInput (the 4 checks)</td></tr>
-  <tr><td class="path">src/SecureShift.Data/</td><td>EF Core: Models/Generated and Context/Generated (scaffolded, never edited), Partials/</td></tr>
-  <tr><td class="path">src/SecureShift.Console/</td><td>the console app (same services)</td></tr>
-  <tr><td class="path">database/postgres/</td><td>01 create, 02 seed, 03 verify, 04 migration history, migrations/</td></tr>
-  <tr><td class="path">samples/governance/</td><td>the 3 sample files, bad/ (error demo), carewell-hospitals/</td></tr>
-  <tr><td class="path">tests/</td><td>SecureShift.Tests (xUnit + API tests), web (Playwright), e2e (console scripts)</td></tr>
+  <tr><td class="path">frontend/</td><td><b>The pages - only HTML, CSS and JavaScript</b> (any static server; run\start-frontend.bat serves it on http://localhost:5500)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;js/config.js</td><td>API_BASE = the backend URL (http://localhost:5080) - the ONE place to change it</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;js/</td><td>api.js = THE data layer; common/ (core.js, ui.js, shell.js = menu and bell); pages/ (login.js ...)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;governance/</td><td>dashboard, analysis, identities, identity-detail, findings, roles, rules, reports, companies: .html + js/*.js</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;login.html ...</td><td>index.html (home + Book an Appointment), login.html, logout.html, profile.html; modernization/ (EMDT pages)</td></tr>
+  <tr><td class="path">backend/</td><td><b>The backend</b>: SecureShift.sln (every project targets net8.0)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;src/SecureShift.Api/</td><td>ASP.NET Core 8 Web API (http://localhost:5080): only /api/* and /swagger, no pages</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;&nbsp;&nbsp;Program.cs</td><td>start-up: services, CORS (Cors:AllowedOrigins), JWT, Swagger; GET / = {"name":"SecureShift API"}</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;&nbsp;&nbsp;Controllers/</td><td>21 controllers; Governance: GovernanceControllers.cs, AuditLogsAndNotificationsControllers.cs (bell), AuthController.cs (login)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;&nbsp;&nbsp;Contracts/, Security/</td><td>small response records; Security.cs (JWT, policies, ActiveUserHandler), ApiExceptionHandler.cs (errors &rarr; ProblemDetails)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;src/SecureShift.Application/</td><td>ALL business logic. Services/Governance/: GovernanceService, AnalysisService, GovernanceScoring, GovernanceInput (the 4 checks)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;src/SecureShift.Data/</td><td>EF Core: Models/Generated and Context/Generated (scaffolded, never edited), Partials/</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;src/SecureShift.Console/</td><td>the console app (same services) and the db commands (status, migrate ...)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;tools/SecureShift.FrontendHost/</td><td>the tiny static server that serves frontend/ on :5500 (no pages inside)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;database/postgres/</td><td>01 create, 02 seed, 03 verify, 04 migration history, migrations/ (V003__appointments.sql)</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;samples/governance/</td><td>the 3 sample files, bad/ (error demo), carewell-hospitals/</td></tr>
+  <tr><td class="path">&nbsp;&nbsp;tests/</td><td>SecureShift.Tests (xUnit + API + CORS tests), e2e (console scripts)</td></tr>
+  <tr><td class="path">tests/web/</td><td>Playwright: starts the frontend (:5500) and the backend (:5080) as two apps and clicks every page</td></tr>
   <tr><td class="path">docs/</td><td>FULLSTACK_FLOW.md, DATA_FLOW.md, FACULTY_QA.md, presentation/ (this guide and its generator)</td></tr>
 </table>
 
@@ -974,7 +989,7 @@ LIMIT 5;</pre></div>
 <div class="callout qa"><span class="ct">11. What if a user is deactivated while logged in? And what does logout do?</span>The next request gets 401 "Your account is no longer active. You have been logged out." because the user is read fresh every time. Logout writes the audit row and the browser deletes the token; the token itself is not stored on the server and would expire after 8 hours.</div>
 <div class="callout qa"><span class="ct">12. How are passwords stored?</span>As ASP.NET Core Identity V3 hashes (PBKDF2 with HMAC-SHA512, 100,000 iterations, random salt). Old upper-case SHA-256 hashes are accepted once and upgraded at that login. Plain passwords are never stored or logged.</div>
 <div class="callout qa"><span class="ct">13. Is every change saved safely?</span>Every write runs in one transaction with its audit row: the analysis ({{runInsertTotal}} rows in our run), the report (report + audit row), a company, a rule change. On an error everything is rolled back. The database adds CHECK, UNIQUE and foreign-key rules.</div>
-<div class="callout qa"><span class="ct">14. Why database-first EF Core, and how is the schema changed?</span>The faculty database already existed, so the C# classes are scaffolded from it and never edited by hand. A change is a numbered SQL file in <span class="mono">database/postgres/migrations</span>, applied by <span class="mono">db migrate</span>, then the classes are scaffolded again. We never run EF migrations or EnsureCreated.</div>
+<div class="callout qa"><span class="ct">14. Why database-first EF Core, and how is the schema changed?</span>The faculty database already existed, so the C# classes are scaffolded from it and never edited by hand. A change is a numbered SQL file in <span class="mono">backend/database/postgres/migrations</span>, applied by <span class="mono">db migrate</span>, then the classes are scaffolded again. Example: <span class="mono">V003__appointments.sql</span> adds the Appointments table; on the faculty database one <span class="mono">db migrate</span> (<span class="mono">run\db-migrate.bat</span>) records the baseline and applies it. We never run EF migrations or EnsureCreated.</div>
 <div class="callout qa"><span class="ct">15. How do you know it works?</span>xUnit tests compare the formulas with the prototype's numbers and run the real API in memory on a real PostgreSQL; Playwright clicks through the pages in a real browser (e.g. <span class="mono">tests/web/specs/10-cloudadmin.spec.js</span>); GitHub Actions runs everything on every push with a <span class="mono">postgres:16</span> database.</div>
 
 </div>

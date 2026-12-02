@@ -8,23 +8,30 @@ TCS Training · Cloud Domain · Group 3 (Nimbus) + Group 4 (ModernOps)
 | **Cloud Governance** | Group 3 · Nimbus | Compares the Azure permissions an identity was *given* with what it *used* in a fixed analysis period, gives a 0-100 Over-Privilege Score and builds a least-privilege custom role. |
 | **Application Modernization (EMDT)** | Group 4 · ModernOps | Onboards enterprises, classifies them with the EMSI score, maps application dependencies, assesses Technical Debt and Governance Risk, simulates modernization and sends plans to an Executive for approval. |
 
+> **Where the prototype is now (2026-12-03):** the original static prototype lives in the folder **`prototype/`** of the
+> repository (moved from the root, unchanged). All file paths in this document (`index.html`, `js/data/...`,
+> `governance/...`, `modernization/...`) are inside `prototype/`; for example the formulas are in
+> `prototype/js/data/emdt-calc.js`. It is still the functional spec and the source of the expected numbers for the C#
+> tests. The real web app (the same pages on the database, through the Web API) is in `frontend/`, the .NET code in
+> `backend/`; see the [README](../README.md).
+
 ## How to run the Sprint 4 console app (C# .NET 8 + PostgreSQL)
 
-The `src/` folder holds the complete console version of SecureShift (all 5 roles) on a PostgreSQL database.
+The `backend/src/` folder holds the complete console version of SecureShift (all 5 roles) on a PostgreSQL database.
 
 | I want to ... | Read |
 |---|---|
-| set it up on a laptop that has only .NET 8 (no Docker, no admin) | [docs/backend/TCS_LAPTOP_SETUP.md](docs/backend/TCS_LAPTOP_SETUP.md) |
+| set it up on a laptop that has only .NET 8 (no Docker, no admin) | [backend/docs/backend/TCS_LAPTOP_SETUP.md](../backend/docs/backend/TCS_LAPTOP_SETUP.md) |
 | run it with no Git, no build, no internet | `SecureShift-offline.zip` in the [sprint4-demo release](https://github.com/Yashvardhandhondge/Minrole/releases/tag/sprint4-demo) (paths B-D in TCS_LAPTOP_SETUP.md) |
-| know every menu and the exact keys to type | [docs/backend/USER_GUIDE.md](docs/backend/USER_GUIDE.md) |
-| the database commands, the faculty DB, tests, schema changes | [docs/backend/RUNNING.md](docs/backend/RUNNING.md) |
-| give a 10-minute live demo / watch the videos | [docs/demo/DEMO_SCRIPT.md](docs/demo/DEMO_SCRIPT.md), [docs/demo/](docs/demo/) |
-| the sprint status, decisions and fixed bugs | [docs/backend/PROGRESS.md](docs/backend/PROGRESS.md) |
+| know every menu and the exact keys to type | [backend/docs/backend/USER_GUIDE.md](../backend/docs/backend/USER_GUIDE.md) |
+| the database commands, the faculty DB, tests, schema changes | [backend/docs/backend/RUNNING.md](../backend/docs/backend/RUNNING.md) |
+| give a 10-minute live demo / watch the videos | [docs/demo/DEMO_SCRIPT.md](demo/DEMO_SCRIPT.md), [docs/demo/](demo/) |
+| the sprint status, decisions and fixed bugs | [backend/docs/backend/PROGRESS.md](../backend/docs/backend/PROGRESS.md) |
 
-Quick start (Windows PowerShell, in this folder):
+Quick start (Windows PowerShell, in the repository root):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\windows\run.ps1
+powershell -ExecutionPolicy Bypass -File backend\scripts\windows\run.ps1
 ```
 
 It starts a portable PostgreSQL 16 (port 5434), creates the tables and sample data the first time, and opens the
@@ -38,7 +45,7 @@ login screen. Log in with one of the 5 accounts below (the console uses the same
 
 ## 1. How to run
 
-1. Open the `secure-shift` folder in **VS Code**.
+1. Open the `prototype` folder of the repository in **VS Code** (before 2026-12-03 these files were in the root folder `secure-shift`).
 2. Right-click `index.html` and choose **Open with Live Server**. (Double-clicking also works.)
 3. Click **Login**, type one of the emails and passwords below, and press **LOGIN**. You land on the dashboard of that role.
 
@@ -136,7 +143,7 @@ Both modules use the same `--accent`, so every page looks like one project.
 
 ## 2d. What changed in v6 (Phase 2: database + layout fixes)
 
-**New `database/` folder (SQL Server 2019+ / Azure SQL Database):**
+**New `database/` folder (SQL Server 2019+ / Azure SQL Database; since 2026-12-03 it is `backend/database/`):**
 
 | File | What it does |
 | --- | --- |
@@ -179,6 +186,8 @@ The team decided not to send any emails. Login details are now given to users **
 | `database/01_create_schema.sql`, `02_seed_data.sql`, `03_sample_queries.sql`, `database/diagrams/*` | Yash |
 
 ## 3. Folder structure (72 code files + this README)
+
+(Since 2026-12-03 this tree is the folder `prototype/` of the repository; this README is `docs/PROTOTYPE_README.md`.)
 
 ```
 secure-shift/

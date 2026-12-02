@@ -1,6 +1,7 @@
 # SecureShift scaffold: builds the schema in a throwaway PostgreSQL 16 (01 + any migrations/V*.sql,
 # no seed data needed) and runs "dotnet ef dbcontext scaffold" to (re)generate
-#   src/SecureShift.Data/Models/Generated   and   src/SecureShift.Data/Context/Generated
+#   backend/src/SecureShift.Data/Models/Generated   and   backend/src/SecureShift.Data/Context/Generated
+# (every step runs in backend/, so the scaffold command below is exactly the one in CLAUDE.md)
 # The files are uploaded as the artifact "scaffold-output". Download them, copy them over, commit.
 #
 #   gh workflow run scaffold.yml --ref <branch>
@@ -18,6 +19,9 @@ jobs:
     name: Scaffold EF Core models from schema dev
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
 
     services:
       postgres:
@@ -87,13 +91,13 @@ jobs:
           set -o pipefail
           dotnet ef dbcontext scaffold "$SCAFFOLD_CONNECTION" Npgsql.EntityFrameworkCore.PostgreSQL --project src/SecureShift.Data --startup-project src/SecureShift.Console --schema dev --context SecureShiftDbContext --context-dir Context/Generated --output-dir Models/Generated --namespace SecureShift.Data.Models.Generated --context-namespace SecureShift.Data.Context.Generated --no-onconfiguring --no-build 2>&1 | tee scaffold-log.txt
 
-      - name: Check the result (32 entity classes + SecureShiftDbContext.cs)
+      - name: Check the result (33 entity classes + SecureShiftDbContext.cs)
         run: |
           models=$(find src/SecureShift.Data/Models/Generated -name '*.cs' | wc -l)
           {
             echo "## Scaffold result"
             echo ""
-            echo "Entity classes: **$models** (expected 32 = 28 tables + 4 views)"
+            echo "Entity classes: **$models** (expected 33 = 29 tables + 4 views)"
             echo ""
             echo '```'
             ls -1 src/SecureShift.Data/Models/Generated src/SecureShift.Data/Context/Generated
@@ -104,7 +108,7 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           test -f src/SecureShift.Data/Context/Generated/SecureShiftDbContext.cs
-          test "$models" -eq 32
+          test "$models" -eq 33
 
       - name: Build with the generated files
         run: dotnet build SecureShift.sln -c Release
@@ -114,7 +118,7 @@ jobs:
         with:
           name: scaffold-output
           path: |
-            src/SecureShift.Data/Models/Generated
-            src/SecureShift.Data/Context/Generated
-            scaffold-log.txt
+            backend/src/SecureShift.Data/Models/Generated
+            backend/src/SecureShift.Data/Context/Generated
+            backend/scaffold-log.txt
           if-no-files-found: error

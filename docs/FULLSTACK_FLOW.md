@@ -2,8 +2,8 @@
 
 ```mermaid
 flowchart LR
-  P["HTML page<br/>wwwroot/governance/reports.html"] --> J["js/api.js<br/>SS.api.post(...)<br/>fetch + Authorization: Bearer JWT"]
-  J -->|"HTTP JSON"| K["ASP.NET Core (SecureShift.Api)<br/>1 JWT check  2 policy + fresh user check<br/>3 controller"]
+  P["HTML page (frontend, :5500)<br/>frontend/governance/reports.html"] --> J["js/api.js<br/>SS.api.post(...)<br/>fetch(API_BASE + /api/...) + Authorization: Bearer JWT"]
+  J -->|"HTTP JSON (cross-origin, CORS)"| K["ASP.NET Core (SecureShift.Api, :5080)<br/>0 CORS  1 JWT check  2 policy + fresh user check<br/>3 controller"]
   K --> S["SecureShift.Application<br/>service (the business rules)"]
   S --> E["EF Core<br/>new DbContext per action"]
   E -->|"SQL"| D[("PostgreSQL<br/>schema dev")]
@@ -11,19 +11,26 @@ flowchart LR
 ```
 
 The **same** service code runs for the web page and for the console menu. Rules (validation messages, status
-changes, formulas) live **only** in `src/SecureShift.Application`; the page repeats the simple field checks so the
+changes, formulas) live **only** in `backend/src/SecureShift.Application`; the page repeats the simple field checks so the
 user sees red text at once, and the server checks everything again.
+
+The frontend and the backend are **two separate apps** (since 2026-12-03): the pages (`frontend/`, served on
+http://localhost:5500) call the API (`backend/src/SecureShift.Api`, http://localhost:5080) by its URL. The URL is in ONE
+file, `frontend/js/config.js` (`API_BASE`); the API allows the page's origin with **CORS** (`Cors:AllowedOrigins`). The API
+serves no pages. Details: [HOW-IT-CONNECTS.md](../HOW-IT-CONNECTS.md#11-how-the-frontend-finds-the-backend).
 
 | Layer | Folder / file | Job |
 |---|---|---|
-| Page | `src/SecureShift.Api/wwwroot/**/*.html` + `*/js/*.js` | the prototype's look; shows data, collects input, client-side field checks |
-| Data layer | `wwwroot/js/api.js` | the ONLY place that calls the server: `SS.api.get/post/put/del/upload`, JWT in `sessionStorage`, turns errors into messages |
-| Controller | `src/SecureShift.Api/Controllers/*.cs` (20) | HTTP in/out only: reads the request, calls one service method, returns a small record (`Contracts/*.cs`) |
-| Security | `src/SecureShift.Api/Security/Security.cs` | JWT login tokens, role policies, `ActiveUserHandler` (reads the user again on every request) |
-| Errors | `Security/ApiExceptionHandler.cs` | business rule refused -> 400 / 404 ProblemDetails with the console's message |
-| Service | `src/SecureShift.Application/Services/**` | the business logic, one transaction per write, audit rows |
-| EF Core | `src/SecureShift.Data` (scaffolded) | `SecureShiftDbContext` + one class per table |
-| Database | `database/postgres/*.sql` + `migrations/` | tables, CHECK rules, foreign keys |
+| Page | `frontend/**/*.html` + `*/js/*.js` | the prototype's look; shows data, collects input, client-side field checks |
+| Config | `frontend/js/config.js` | `API_BASE` = where the backend is (`http://localhost:5080`); loaded first on every page |
+| Data layer | `frontend/js/api.js` | the ONLY place that calls the server: `SS.api.get/post/put/del/upload` -> `fetch(API_BASE + "/api/...")`, JWT in `sessionStorage`, turns errors into messages |
+| CORS | `backend/src/SecureShift.Api/Program.cs` | `app.UseCors()` first: allows the frontend's origin (default :5500 and 127.0.0.1:5500), also on error answers |
+| Controller | `backend/src/SecureShift.Api/Controllers/*.cs` (21) | HTTP in/out only: reads the request, calls one service method, returns a small record (`Contracts/*.cs`) |
+| Security | `backend/src/SecureShift.Api/Security/Security.cs` | JWT login tokens, role policies, `ActiveUserHandler` (reads the user again on every request) |
+| Errors | `Security/ApiExceptionHandler.cs` | business rule refused -> 400 / 404 ProblemDetails with the console's message; a table of a newer migration missing -> 503 "Run 'db migrate' once" |
+| Service | `backend/src/SecureShift.Application/Services/**` | the business logic, one transaction per write, audit rows |
+| EF Core | `backend/src/SecureShift.Data` (scaffolded) | `SecureShiftDbContext` + one class per table |
+| Database | `backend/database/postgres/*.sql` + `migrations/` | tables, CHECK rules, foreign keys |
 
 ---
 
@@ -41,7 +48,29 @@ user sees red text at once, and the server checks everything again.
      longer active. You have been logged out."; role changed -> `401` "Your role was changed. Please log in again.";
    - `MustChangePassword` (temporary password) -> `403` until the password is changed (only me / change password / logout work);
    - checks the **policy** of the endpoint (`[Authorize(Policy = Policies.CloudAdmin)]` ...) -> `403` "You do not have access to this page."
-   The page sends you to the login page on 401 and to the password page on the temporary-password 403.
+   The page sends you to the frontend's own login page on 401 and to the password page on the temporary-password 403.
+   (These error answers carry the CORS header too, because `app.UseCors()` runs first, so the page can read them.)
+
+Only **two** endpoints work without a token (`[AllowAnonymous]`): `POST /api/auth/login` and `POST /api/appointments`
+(the public landing page's Book an Appointment form, see below). Every other endpoint needs a valid JWT. The login page has
+no "Remember Me": the token always lives only in sessionStorage.
+
+---
+
+## A request without login: Book an Appointment
+
+1. `index.html` (`js/pages/landing.js`) checks the 4 fields, then sends
+   `POST /api/appointments` `{"fullName": "...", "workEmail": "...", "product": "Both", "preferredDate": "2026-12-15"}`
+   (no `Authorization` header: the landing page is public).
+2. `AppointmentsController.Book` calls `AppointmentService.CreateAsync`, which checks every field again and does
+   `INSERT dev."Appointments"` (Status `New`) + `INSERT dev."AuditLogs"` ("Appointment Booked", under the first active Admin,
+   because `AuditLogs.UserId` cannot be empty) in **one transaction**.
+3. Answer `201 Created` + a message; only then does the page show the success popup. A wrong field gives `400` with one line
+   per field, shown under the inputs. If the database does not have the table yet (V003 not applied) the answer is
+   `503` "The database is not up to date ... Run 'db migrate' once (run\db-migrate.bat)".
+4. The **Admin** reads them on `modernization/appointments.html`: `GET /api/appointments?search=&status=` (newest first) and
+   `PUT /api/appointments/{id}/status` `{"status": "Contacted"}`. Both use the policy `Admin`: any other role gets `403`,
+   no token gets `401`.
 
 ---
 
@@ -52,7 +81,7 @@ fresh database (`db setup`).
 
 ### 1. The page
 
-`wwwroot/governance/js/reports.js` (page `governance/reports.html`): the Cloud Admin clicks **Generate New Report**,
+`frontend/governance/js/reports.js` (page `governance/reports.html`): the Cloud Admin clicks **Generate New Report**,
 chooses the company in the box (only companies that have an analysis are listed) and clicks **Generate**. The page calls:
 
 ```js
@@ -61,9 +90,14 @@ SS.api.post("/api/reports", { companyId: companyId })
 
 ### 2. The HTTP request (sent by `js/api.js`)
 
+`js/api.js` sends it to `API_BASE + "/api/reports"` = `http://localhost:5080/api/reports`. The page is on
+http://localhost:5500 (another origin), so the browser first asks the API with a CORS preflight (`OPTIONS /api/reports`)
+and sends the real request only when the answer says `Access-Control-Allow-Origin: http://localhost:5500`.
+
 ```http
 POST /api/reports HTTP/1.1
 Host: localhost:5080
+Origin: http://localhost:5500
 Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyNSIsInJvbGUiOiJjbG91ZGFkbWluIi...
 Content-Type: application/json
 
@@ -130,6 +164,7 @@ neither row is saved.
 
 ```http
 HTTP/1.1 200 OK
+Access-Control-Allow-Origin: http://localhost:5500
 Content-Type: application/json; charset=utf-8
 
 {"reportId":5,"code":"RPT-1111","analysisId":1,"analysisCode":"AN-2026-1110","period":"08/12/2026 - 11/09/2026",
@@ -157,9 +192,13 @@ Content-Type: application/problem+json
 
 ## Try it yourself
 
-- **Swagger**: run the API in Development (`dotnet run --project src\SecureShift.Api`), open http://localhost:5080/swagger,
+- **Run both apps**: `dotnet run --project backend\src\SecureShift.Api` (backend, http://localhost:5080) and, in a second
+  window, `dotnet run --project backend\tools\SecureShift.FrontendHost -- frontend 5500` (frontend); open
+  http://localhost:5500. In the ready-to-run zip: `run\start-backend.bat` + `run\start-frontend.bat`.
+- **Swagger**: run the API in Development (`dotnet run --project backend\src\SecureShift.Api`), open http://localhost:5080/swagger,
   call `POST /api/auth/login`, copy the `token`, click **Authorize**, paste it, then call any endpoint.
 - **See the SQL**: set the environment variable `Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command` to
   `Information` before starting the API; every SQL statement is printed in the console window.
-- **Tests that prove it**: `tests/SecureShift.Tests/Api/*.cs` (the real API in memory on a real PostgreSQL database) and
-  `tests/web/specs/*.spec.js` (Playwright clicks through every role in a real browser).
+- **Tests that prove it**: `backend/tests/SecureShift.Tests/Api/*.cs` (the real API in memory on a real PostgreSQL database;
+  `ApiCorsTests.cs` checks the CORS rules) and `tests/web/specs/*.spec.js` (Playwright clicks through every role in a real
+  browser, with the frontend on :5500 and the backend on :5080).

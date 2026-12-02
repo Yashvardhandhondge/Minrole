@@ -228,11 +228,11 @@ toc.push({ level: 0, no: '2', title: 'How the Work Flows', page: FLOW_PAGE });
     <div class="side" style="grid-template-columns:84mm 1fr"><div>${login.html}</div><div class="txt">
       ${purposeBox('Everyone signs in on the same page. SecureShift then opens the dashboard of your role.')}
       ${block('Parts of the screen', partsList(['**Email address:** your work email is your login name.', '**Password:** the eye icon shows or hides it.',
-        '**Login** signs you in.', '**Remember Me** keeps your email on this computer.', '**Forgot Password?** tells you to contact your Super Admin (no emails are sent).'], 3))}
+        '**Login** signs you in.', '**Forgot Password?** tells you to contact your Super Admin (no emails are sent).'], 3))}
     </div></div>
     <div class="side" style="grid-template-columns:1fr 62mm;margin-top:4mm"><div>
       ${block('Every screen after sign-in has', `<ul class="bul">
-        <li><b>Sidebar</b> on the left with only the screens of your role. The menu icon at the top folds it.</li>
+        <li><b>Sidebar</b> on the left with only the screens of your role. The menu icon at the top folds it (on a phone it opens the menu).</li>
         <li><b>Top bar</b> with the product name and your name and role.</li>
         <li><b>User menu</b> (click your name): My Profile, Change Password, Back to Home Page, Logout.</li>
         <li><b>Breadcrumb and title</b> that show where you are.</li>

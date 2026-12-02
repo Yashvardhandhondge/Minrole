@@ -1,5 +1,10 @@
 // Shared helpers for the browser tests.
+// The frontend (pages) and the backend (API) are two separate apps:
+//   BASE_URL = the frontend, e.g. http://localhost:5500 (playwright.config.js baseURL; page.goto('/login.html'))
+//   API_URL  = the backend,  e.g. http://localhost:5080 (direct API calls of the tests; the pages use js/config.js)
 const { expect } = require('@playwright/test');
+
+const API_URL = (process.env.API_URL || 'http://localhost:5080').replace(/\/+$/, '');
 
 /** The seeded logins (CLAUDE.md). */
 const USERS = {
@@ -61,4 +66,4 @@ async function lastToast(page, match) {
   return (await t.innerText()).trim();
 }
 
-module.exports = { USERS, watch, login, logout, settle, lastToast };
+module.exports = { USERS, API_URL, watch, login, logout, settle, lastToast };

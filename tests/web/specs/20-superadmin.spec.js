@@ -120,7 +120,11 @@ test.describe('Super Admin - user management writes', () => {
     await page.click('#uf-submit');
 
     await expect(page.locator('.modal h2', { hasText: 'User Created' })).toBeVisible();
-    tempPassword = (await page.locator('#temp-pw').innerText()).trim();
+    // the faculty's wording (no email is really sent) + the temporary password in a small "Demo only" box
+    await expect(page.locator('#created-msg')).toHaveText("User created successfully. Login credentials have been sent to the user's email.");
+    await expect(page.locator('#login-details')).not.toContainText('Share these login details');
+    await expect(page.locator('#demo-temp small')).toHaveText('Demo only: temporary password');
+    tempPassword = (await page.locator('#demo-temp #temp-pw').innerText()).trim();
     expect(tempPassword).toMatch(/^Temp@\d{4}x$/);
     await expect(page.locator('#login-details')).toContainText(NEW_USER.email);
     await expect(page.locator('#login-details')).toContainText('Architect');

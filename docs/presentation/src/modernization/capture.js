@@ -4,7 +4,7 @@
 // because this script writes data (a user, an enterprise, an application, a component, a link, an assessment,
 // a simulation, a plan and two executive decisions) exactly like a person would through the pages.
 //
-//   set BASE_URL=http://localhost:5092
+//   set BASE_URL=http://localhost:5500      (the frontend; the API runs on http://localhost:5080)
 //   node docs/presentation/src/modernization/capture.js <output folder>
 //
 // Writes <output folder>/shots/*.jpg and <output folder>/shots/manifest.json (image size + the numbered marks).
@@ -13,7 +13,8 @@ const path = require('path');
 const fs = require('fs');
 const { chromium } = require(path.resolve(__dirname, '../../../../tests/web/node_modules/@playwright/test'));
 
-const BASE = process.env.BASE_URL || 'http://localhost:5080';
+const BASE = process.env.BASE_URL || 'http://localhost:5500';   // the frontend (pages); they call the API on :5080 (js/config.js)
+const API = process.env.API_URL || 'http://localhost:5080';     // the backend (only for the extra demo appointments)
 const OUT = path.resolve(process.argv[2] || path.join(require('os').tmpdir(), 'secureshift-mod-guide'));
 const SHOTS = path.join(OUT, 'shots');
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -170,6 +171,7 @@ async function superAdmin(page) {
   // the user menu (top right): profile, change password, logout
   await page.click('#btn-user');
   await page.locator('body > .menu').waitFor();
+  await page.addStyleTag({ content: '#content { visibility: hidden !important; }' });   // only the menu, not the page behind it
   await snap(page, 'user-menu', { clip: ['.topbar .top-user', 'body > .menu'], pad: 6 });
   await page.mouse.click(700, 500);
 
@@ -186,7 +188,7 @@ async function superAdmin(page) {
   await snap(page, 'sa-add-user', { clip: '.modal', marks: ['#uf-name', '#uf-email', '#uf-phone', '#uf-role', '#uf-submit'] });
   await page.click('#uf-submit');
   await page.locator('.modal h2', { hasText: 'User Created' }).waitFor();
-  await snap(page, 'sa-user-created', { clip: '.modal', marks: ['#temp-pw', '#login-details', '#copy-details'] });
+  await snap(page, 'sa-user-created', { clip: '.modal', marks: ['#created-msg', '#demo-temp', '#copy-details'] });
   await page.click('#details-ok');
 
   // Edit user
@@ -238,6 +240,33 @@ async function superAdmin(page) {
   await open(page, '/modernization/audit-logs.html');
   await snap(page, 'sa-audit', { full: true, marks: ['#f-search', '#f-action', '#f-user', '#btn-clear', '#log-table table thead', '#log-table .table-foot'] });
   await logout(page);
+}
+
+/** A visitor books a demo on the public home page (no login); the Admin sees it on the Appointments page. */
+async function visitorBooks(page) {
+  console.log('Visitor books an appointment');
+  const d = new Date(Date.now() + 14 * 86400000);
+  const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  await page.goto('/index.html');
+  await page.waitForLoadState('networkidle');
+  await page.click('#btn-appointment');
+  await page.fill('#ap-name', 'Kavya Reddy');
+  await page.fill('#ap-email', 'kavya.reddy@adventureworks.com');
+  await page.selectOption('#ap-product', 'Application Modernization - EMDT');
+  await page.fill('#ap-date', day);
+  await snap(page, 'pub-book-appointment', { clip: '.modal', marks: ['#ap-name', '#ap-product', '#ap-date', '#ap-submit'] });
+  await page.click('#ap-submit');
+  await page.locator('#ap-success').waitFor();
+  await snap(page, 'pub-appointment-saved', { clip: '.modal', marks: ['#ap-success'] });
+  await page.click('#ap-ok');
+  // two more requests from other visitors (straight to the public API), so the Admin's list has some history
+  for (const v of [{ fullName: 'Arjun Menon', workEmail: 'arjun.menon@fabrikam.com', product: 'Cloud Governance', days: 7 },
+                   { fullName: 'Meera Iyer', workEmail: 'meera.iyer@contoso.com', product: 'Both', days: 21 }]) {
+    const t = new Date(Date.now() + v.days * 86400000);
+    const r = await page.request.post(API + '/api/appointments', { data: { fullName: v.fullName, workEmail: v.workEmail, product: v.product,
+      preferredDate: t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0') } });
+    if (r.status() !== 201) problems.push('extra appointment: ' + r.status());
+  }
 }
 
 async function admin(page) {
@@ -354,6 +383,16 @@ async function admin(page) {
   await page.locator('#twin-svg .g-node', { hasText: 'Trade Finance Portal' }).first().click();
   await page.waitForTimeout(500);
   await snap(page, 'ad-twin', { full: true, marks: ['.card .filters', '.toolbar', '.legend', '#graph', '#detail'] });
+
+  // Appointments booked on the home page (Account › Appointments, Admin only)
+  await open(page, '/modernization/appointments.html');
+  await page.locator('#ap-table tbody tr .badge').first().waitFor();
+  // the oldest request was already followed up: Mark As > Contacted (the real UI call)
+  await page.locator('#ap-table tbody tr', { hasText: 'Arjun Menon' }).locator('select').selectOption('Contacted');
+  await waitToast(page, 'marked as Contacted');
+  await page.locator('#ap-table tbody tr', { hasText: 'Arjun Menon' }).locator('.badge', { hasText: 'Contacted' }).waitFor();
+  await snap(page, 'ad-appointments', { height: 620, marks: ['.nav a[data-nav="appointments"]', '#filter-form',
+    '#ap-table table thead', '#ap-table tbody tr:first-child .badge', { sel: '#ap-table tbody tr:first-child select', at: 'tr' }] });
   await logout(page);
 }
 
@@ -423,7 +462,7 @@ async function executive(page) {
   await page.waitForURL(/review-plan\.html\?id=/);
   await page.waitForLoadState('networkidle');
   await page.waitForTimeout(600);
-  await snap(page, 'ex-review', { full: true, marks: ['#status-badge', '.card:has(#summary)', 'details.snapshot', '.card:has(#details)', '.card:has(#reco)', '.card:has(#affected)', '.card:has(#phases)', '#decision-card'] });
+  await snap(page, 'ex-review', { full: true, marks: ['#status-badge', '.card:has(#summary)', '.card:has(#details)', '.card:has(#reco)', '.card:has(#affected)', '.card:has(#phases)', '#decision-card'] });
 
   // Reject without a reason -> the message under the comment box
   await page.click('#btn-reject');
@@ -490,6 +529,7 @@ async function architectSeesDecision(page) {
   page.on('response', r => { if (r.url().includes('/api/') && r.status() >= 400) problems.push(`API ${r.status()} ${r.request().method()} ${r.url()}`); });
   try {
     await superAdmin(page);
+    await visitorBooks(page);
     await admin(page);
     await architect(page);
     await executive(page);
